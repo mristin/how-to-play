@@ -1,7 +1,7 @@
 # Authoring guide for the Catan slide decks
 
 Audience: an adult who knows the rules of base Catan (3-4 players) but keeps
-losing to their rival, a strong and experienced player. Ten weekly lectures
+losing to their rival, a strong and experienced player. Ten lectures
 teach them to win. Tone: friendly, direct, second person ("you"), concrete,
 occasionally humorous. The decks are also downloaded for self-study, so the
 slides must stand on their own (short but complete statements, not keywords
@@ -31,7 +31,7 @@ Visual check: `pdftoppm -r 45 -png main.pdf /some/scratch/dir/p` and look at the
 
 ## Required structure of every deck
 
-1. `\makelecturetitle`; a "last week / this week" frame; an `objectives` frame.
+1. `\makelecturetitle`; a "last lecture / this lecture" frame; an `objectives` frame.
 2. Content: roughly 35-55 frames grouped with `\section{...}` (no TOC needed,
    but you may add `\partslide{Part title}{subtitle}` dividers between parts).
    - One idea per frame. At most ~6 bullets or ~70 words of running text.
@@ -43,7 +43,7 @@ Visual check: `pdftoppm -r 45 -png main.pdf /some/scratch/dir/p` and look at the
      `practice[title]`, `summarybox[title]`. One or two per frame, never nested.
    - Tables with booktabs, small enough for the slide (`\small`/`\footnotesize`).
    - Use `columns` for diagram-left / text-right layouts.
-3. A `practice` frame (homework for this week's games) and a `summarybox` frame.
+3. A `practice` frame (homework for this lecture's games) and a `summarybox` frame.
 4. `\partslide{Quiz}{20 questions -- answers at the end}` then quiz frames:
    2-4 questions per frame, all 20 questions in total, numbered
    continuously with `\begin{quiz}{<first number on this frame>}`.

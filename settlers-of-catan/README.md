@@ -1,11 +1,11 @@
 # How to beat a stronger player at Catan
 
-A ten-week course for players who know the rules of base Catan but keep losing
-to a stronger player. One slide deck per week, full of board diagrams and
+A ten-lecture course for players who know the rules of base Catan but keep losing
+to a stronger player. One slide deck per lecture, full of board diagrams and
 step-by-step animations; each ends with a 20-question quiz and worked
-solutions, plus homework for that week's games.
+solutions, plus homework for that lecture's games.
 
-| Week | Lecture | Topic |
+| # | Lecture | Topic |
 |------|---------|-------|
 | 1  | [Dice and Probability](lecture-01-dice-and-probability/main.tex) | Pips, expected production, variance, the 7 |
 | 2  | [Evaluating Starting Spots](lecture-02-evaluating-starting-spots/main.tex) | Scoring intersections, diversity, scarcity |

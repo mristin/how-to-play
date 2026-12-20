@@ -6,7 +6,7 @@ Slide decks (LaTeX Beamer) on getting better at board games.
 
 | Game | Lectures |
 |------|----------|
-| [Catan](settlers-of-catan/README.md) | 10 weekly lectures, each with a 20-question quiz and solutions |
+| [Catan](settlers-of-catan/README.md) | 10 lectures, each with a 20-question quiz and solutions |
 
 ## Building locally
 
