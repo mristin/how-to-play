@@ -1,0 +1,1638 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{2}{Evaluating Starting Spots}{Where the game is won before the first roll}
+
+% ---------------------------------------------------------------------
+%  Local helpers for this deck
+% ---------------------------------------------------------------------
+% The example board used from the census section on (harbours omitted).
+\newcommand{\exampleboardhexes}{%
+  \catanhex{0}{-2}{sheep}{2}
+  \catanhex{1}{-2}{wood}{9}
+  \catanhex{2}{-2}{wood}{8}
+  \catanhex{-1}{-1}{wheat}{12}
+  \catanhex{0}{-1}{ore}{8}
+  \catanhex{1}{-1}{sheep}{4}
+  \catanhex{2}{-1}{wood}{3}
+  \catanhex{-2}{0}{brick}{11}
+  \catanhex{-1}{0}{wood}{5}
+  \catanhexplain{0}{0}{desert}
+  \catanhex{1}{0}{wheat}{6}
+  \catanhex{2}{0}{sheep}{11}
+  \catanhex{-2}{1}{wheat}{9}
+  \catanhex{-1}{1}{sheep}{6}
+  \catanhex{0}{1}{brick}{10}
+  \catanhex{1}{1}{ore}{10}
+  \catanhex{-2}{2}{ore}{5}
+  \catanhex{-1}{2}{wheat}{4}
+  \catanhex{0}{2}{brick}{3}
+}
+\newcommand{\exampleboardspots}{%
+  \spotat{-1}{0}{4}{A}
+  \spotat{-2}{1}{5}{B}
+  \spotat{1}{-2}{4}{C}
+  \spotat{-1}{1}{4}{D}
+  \spotat{1}{0}{4}{E}
+  \spotat{-1}{1}{5}{F}
+  \spotat{-2}{0}{5}{G}
+}
+% A red cross on corner k of hex (q,r): "nobody may build here".
+\newcommand{\blockedat}[3]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \begin{scope}[shift={({30+60*(#3)}:1)}]
+      \draw[catanred,line width=2pt] (-0.2,-0.2) -- (0.2,0.2) (-0.2,0.2) -- (0.2,-0.2);
+    \end{scope}
+  \end{scope}%
+}
+% A small pip-count bubble
+\tikzset{pipbubble/.style={circle,fill=catanaccent,text=white,inner sep=1pt,
+  minimum size=13pt,font=\scriptsize\bfseries}}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Last week, this week}{From arithmetic to decisions}
+  \begin{center}
+  \begin{tikzpicture}[box/.style={draw=catanaccent,rounded corners=2pt,
+      line width=0.8pt,text width=3.6cm,align=center,minimum height=1.7cm,font=\small}]
+    \node[box,fill=gray!8] (w1) at (0,0)
+      {\textbf{Week 1}\\ Dice and probability\\ pips, $p/36$, red \tok{6} \tok{8}};
+    \node[box,fill=catanwheat!25,visible on=<2->] (w2) at (4.6,0)
+      {\textbf{Week 2 (today)}\\ Evaluating starting spots\\ \emph{seeing value}};
+    \node[box,fill=gray!8,visible on=<3->] (w3) at (9.2,0)
+      {\textbf{Week 3}\\ Second settlement\\ and strategy};
+    \draw[catanarrow,visible on=<2->] (w1) -- (w2);
+    \draw[catanarrow,visible on=<3->] (w2) -- (w3);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<2-> Today we put last week's arithmetic to work on \alert{the most important decision}: your two starting settlements.
+    \item<4-> Uncomfortable truth: in many games you lost, the result was visible \alert{after setup}.
+    \item<4-> Your rival did not out-trade you on turn twenty. He sat on better corners from turn one.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{This week}
+  \begin{objectives}
+  \begin{itemize}
+    \item Explain why the opening placement is worth more than any later decision.
+    \item Score an intersection by total pips, resource diversity and number diversity.
+    \item Run a \emph{resource census} of the board and spot the scarce resource.
+    \item Judge how resource values shift from the early to the late game.
+    \item Recognise hazards: the desert, robber magnets, thin coastal spots.
+    \item Use a simple worksheet to pick a first settlement, with your second in mind.
+  \end{itemize}
+  \end{objectives}
+\end{frame}
+
+% =====================================================================
+\section{Why setup decides so much}
+\partslide{Part 1}{Why setup decides so much}
+
+\begin{frame}{Most mistakes can be repaired. Setup cannot.}{What a mistake costs you}
+  \begin{center}
+  \begin{tikzpicture}[bar/.style={minimum height=0.6cm,anchor=west,inner sep=0pt}]
+    \foreach \y/\lab/\len/\txt/\col/\s in {
+        0/A bad trade/1/1--2 cards/catanwheat/1,
+        -1/A wasted dev card/1.5/3 cards/catanore/2,
+        -2/A weak setup (3 pips less per settlement)/5/$\approx$ 10 cards/catanaccent/3} {
+      \node[anchor=east,font=\small,visible on=<\s->] at (-0.2,\y) {\lab};
+      \fill[\col,visible on=<\s->] (0,\y-0.28) rectangle (\len,\y+0.28);
+      \node[anchor=west,font=\small\bfseries,visible on=<\s->] at (\len+0.15,\y) {\txt};
+    }
+    \draw[gray] (0,0.5) -- (0,-2.5);
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<3-> Your two starting settlements are \alert{permanent}.
+    \item<3-> They decide your income for the whole game.
+    \item<3-> And you place them before a single die has been rolled.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Three reasons the opening is so powerful}
+  \begin{columns}[T]
+  \begin{column}{0.55\textwidth}
+  \begin{enumerate}
+    \item<1-> \textbf{Your entire early economy.} For several rounds, every card you get comes from these two corners. No \wood{}/\brick{}: no roads. No \wheat{}: no settlements or cities without trading.
+    \item<2-> \textbf{Income compounds.} A small head start snowballs, like interest in a bank account.
+    \item<3-> \textbf{Hard to escape.} New settlements must connect by road. A weak start usually has weak expansion spots nearby too.
+  \end{enumerate}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{sheep}{3}
+    \catanhex{1}{0}{ore}{12}
+    \catanhex{0}{1}{wood}{11}
+    \catanhex{-1}{1}{sheep}{10}
+    \catanhex{1}{-1}{wheat}{2}
+    \settlementat{0}{0}{5}{catanblue}
+    \only<3->{\roadat{0}{0}{4}{catanblue}\roadat{0}{1}{0}{catanblue}}
+    \node[callout,visible on=<1->] at (0.9,-3.2) {5 pips: a trickle of cards};
+    \node[callout,visible on=<3->] (far) at (3.2,1.4) {the good spots\\are far away};
+    \draw[catanarrow,visible on=<3->] (\cornerpt{0}{1}{0}) -- (far);
+  \end{tikzpicture}
+  \end{center}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Income compounds}{A small head start snowballs}
+  \begin{center}
+  \begin{tikzpicture}[st/.style={draw=catanaccent,fill=catanwheat!20,rounded corners=3pt,
+      line width=0.8pt,text width=2.7cm,align=center,minimum height=1cm,font=\small}]
+    \node[st] (a) at (0,1.6) {better income};
+    \node[st,visible on=<2->] (b) at (4,0) {earlier 3rd settlement};
+    \node[st,visible on=<3->] (c) at (0,-1.6) {even more income};
+    \node[st,visible on=<4->] (d) at (-4,0) {earlier city};
+    \draw[catanarrow,visible on=<2->] (a) to[bend left=20] (b);
+    \draw[catanarrow,visible on=<3->] (b) to[bend left=20] (c);
+    \draw[catanarrow,visible on=<4->] (c) to[bend left=20] (d);
+    \draw[catanarrow,visible on=<5->] (d) to[bend left=20] (a);
+    \node[font=\Large\bfseries,text=catanaccent,visible on=<5->] at (0,0) {snowball};
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<5->
+  \centering The player who starts ahead gets further ahead every round, unless you fix it \emph{now}.
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Three pips, ten cards}{How big is the effect?}
+  \begin{columns}[T]
+  \begin{column}{0.56\textwidth}
+  \begin{itemize}
+    \item<1-> A 4-player game: very roughly \textbf{60 rolls}.
+    \item<1-> $p$ pips pay $60\cdot\frac{p}{36}=\frac{5}{3}p$ cards per game.
+    \item<2-> You: \textbf{20 pips} (10 + 10): $\frac{5}{3}\times 20\approx 33$ cards.
+    \item<3-> Rival: \textbf{26 pips} (13 + 13): $\frac{5}{3}\times 26\approx 43$ cards.
+    \item<4-> About \alert{10 cards} = two and a half settlements, before any city!
+    \item<4-> You are not losing because he is lucky. He starts the race with a better car.
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+  \begin{center}
+  \begin{tikzpicture}[yscale=0.062,xscale=0.85]
+    \draw[gray,->] (0,0) -- (0,50) node[above,font=\scriptsize] {cards per game};
+    \draw[gray] (-0.2,0) -- (4.6,0);
+    \fill[catanblue,visible on=<2->] (0.6,0) rectangle (1.8,33);
+    \node[font=\small\bfseries,visible on=<2->] at (1.2,36) {33};
+    \node[font=\small,visible on=<2->] at (1.2,-5) {you};
+    \fill[catanred,visible on=<3->] (2.8,0) rectangle (4.0,43);
+    \node[font=\small\bfseries,visible on=<3->] at (3.4,46) {43};
+    \node[font=\small,visible on=<3->] at (3.4,-5) {rival};
+    \draw[dashed,gray,visible on=<4->] (1.8,33) -- (4.3,33);
+    \draw[catanaccent,line width=1.2pt,<->,visible on=<4->] (4.4,33) -- (4.4,43);
+    \node[callout,anchor=west,visible on=<4->] at (4.6,38) {$\approx$ 10\\cards};
+  \end{tikzpicture}
+  \end{center}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Take your time at setup}
+  \begin{keyidea}[The setup is the most leveraged decision]
+    Spend more thinking time on your two opening placements than on any other
+    moment of the game. Two or three minutes are perfectly fine. A strong player
+    would rather think hard now than trade desperately for twenty turns.
+  \end{keyidea}
+  \pause
+  \begin{versusrival}[He knows this already]
+    Your rival places quickly because he has seen hundreds of boards and recognises
+    good spots at a glance. His speed is not a sign that the decision is easy; it
+    is a sign that he has practised. Until you have practised too, take your time
+    and run this lecture's method explicitly.
+  \end{versusrival}
+\end{frame}
+
+% =====================================================================
+\section{Pips: the currency of an intersection}
+\partslide{Part 2}{Pips: the currency of an intersection}
+
+\begin{frame}{Pip values (recap of Lecture 1)}{Pip total = sum of the pips of the up to three tokens at a corner}
+  \begin{center}
+  \begin{tikzpicture}
+    \foreach \n in {2,...,12} {
+      \pgfmathtruncatemacro{\p}{6-abs(7-\n)}
+      \pgfmathsetmacro{\x}{(\n-2)*0.95}
+      \ifnum\n=7
+        \fill[gray!25] (\x-0.33,0) rectangle (\x+0.33,0.5*\p);
+        \node[font=\scriptsize,gray] at (\x,0.5*\p+0.25) {robber};
+      \else
+        \catansettokcol{\n}%
+        \ifnum\p=5
+          \fill[alt=<2->{fill=pipfive}{fill=pipfive!40}] (\x-0.33,0) rectangle (\x+0.33,0.5*\p);
+        \else
+          \fill[fill=\catantokcol!40] (\x-0.33,0) rectangle (\x+0.33,0.5*\p);
+        \fi
+        \node[font=\small\bfseries] at (\x,0.5*\p+0.25) {\p};
+      \fi
+      \ifnum\n=7 \node[font=\footnotesize\bfseries,gray] at (\x,-0.4) {7};\else \node at (\x,-0.4) {\tok{\n}};\fi
+    }
+    \node[font=\scriptsize,anchor=east] at (-0.5,-0.4) {token};
+    \node[font=\scriptsize,anchor=east] at (-0.5,1.2) {pips};
+    \node[callout,visible on=<2->] (red) at (8.6,3.2) {5-pip hexes: the best single hexes};
+    \draw[catanarrowthin,visible on=<2->] (red.south west) -- (5*0.95+0.1,2.6);
+    \draw[catanarrowthin,visible on=<2->] (red.south) -- (6*0.95+0.1,2.6);
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<3-> The desert has no token: \textbf{0 pips}. Sea: 0 pips too.
+    \item<3-> Pairs mirror each other: 2/12 = 1, 3/11 = 2, 4/10 = 3, 5/9 = 4, 6/8 = 5.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{How high can a spot go?}{13 pips is the ceiling on a standard board}
+  \begin{columns}[T]
+  \begin{column}{0.46\textwidth}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.85]
+    \catanhex{0}{0}{brick}{6}
+    \catanhex{1}{0}{wheat}{5}
+    \catanhex{0}{1}{ore}{9}
+    \catanhex{-1}{1}{sheep}{10}
+    \catanhex{-1}{0}{wood}{4}
+    \catanhex{0}{-1}{wheat}{3}
+    \catanhex{1}{-1}{wood}{11}
+    \only<2->{\highlighthex{0}{0}{catanaccent}\highlighthex{1}{0}{catanaccent}\highlighthex{0}{1}{catanaccent}}
+    \only<2->{\settlementat{0}{0}{5}{catanblue}}
+    \node[callout,visible on=<2->] (s) at (3.3,-2.6) {$5+4+4 = 13$};
+    \draw[catanarrow,visible on=<2->] (s) -- (\cornerpt{0}{0}{5});
+    \only<3->{\draw[catanred,dashed,line width=1.5pt] (\hexcenter{1}{0}) circle (0.5);}
+    \node[callout,draw=catanred,visible on=<3->] (no) at (3.9,0.1) {an \tok{8} here?\\illegal!};
+    \draw[catanarrowthin,catanred,visible on=<3->] (no) -- (\hexcenter{1}{0});
+  \end{tikzpicture}
+  \end{center}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> Official rule: red numbers never touch. No \tok{6} next to a \tok{6} or an \tok{8}.
+    \item<2-> So a corner touches at most \textbf{one} 5-pip hex. Best case: one red number plus two 4-pip numbers (\tok{5} or \tok{9}).
+    \item<3-> 14 or 15 would need two reds side by side.
+    \item<4-> Random generators or apps may allow touching reds. A 14- or 15-pip spot is then almost always the first thing to take (or the first thing your rival takes).
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What is a good pip total?}{Cards per round in a 4-player game: $4p/36 = p/9$}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \foreach \a/\b/\col/\lab/\cards/\s in {
+        5/8.95/catanred!70/{8 or less: weak}/{$<0.9$}/1,
+        8.95/10.95/catanorange!80/{9--10: acceptable}/{1.0--1.1}/2,
+        10.95/12.95/catansheep/{11--12: very good}/{1.2--1.33}/3,
+        12.95/13.95/catanwood!80/{13:\\ excellent}/{1.44}/4} {
+      \fill[\col,visible on=<\s->] ({(\a-5)*1.1},0) rectangle ({(\b-5)*1.1},0.8);
+      \node[font=\footnotesize\bfseries,align=center,text width=2.0cm,visible on=<\s->]
+        at ({((\a+\b)/2-5)*1.1},1.25) {\lab};
+      \node[font=\footnotesize,visible on=<\s->] at ({((\a+\b)/2-5)*1.1},-0.85) {\cards};
+    }
+    \foreach \t in {5,...,13} \node[font=\scriptsize] at ({(\t-4.5)*1.1},0.4) {\t};
+    \fill[gray!20,visible on=<5->] ({8.95*1.1},0) rectangle ({10.5*1.1},0.8);
+    \node[font=\scriptsize,align=center,visible on=<5->] at ({9.7*1.1},0.4) {14--15};
+    \node[font=\footnotesize,align=center,text width=1.6cm,visible on=<5->] at ({9.9*1.1},1.25) {random boards only};
+    \node[font=\scriptsize,anchor=east] at (-0.1,-0.85) {cards/round};
+    \node[font=\scriptsize,anchor=east] at (-0.1,0.4) {pips};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<1-> 8 or less needs a strong reason: a harbour, a scarce resource.
+    \item<2-> 9--10 pips are acceptable \emph{if} the spot brings something special.
+    \item<4-> 13 is often the best spot on the board.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Computing a pip total}{Worked example}
+  \begin{columns}[T]
+  \begin{column}{0.46\textwidth}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.85]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{brick}{9}
+    \catanhex{0}{1}{wood}{4}
+    \catanhex{-1}{1}{sheep}{10}
+    \catanhex{-1}{0}{ore}{3}
+    \catanhex{0}{-1}{sheep}{11}
+    \catanhex{1}{-1}{wood}{5}
+    \only<2->{\highlighthex{0}{0}{catanaccent}}
+    \only<3->{\highlighthex{1}{0}{catanaccent}}
+    \only<4->{\highlighthex{0}{1}{catanaccent}}
+    \settlementat{0}{0}{5}{catanblue}
+    \node[pipbubble,visible on=<2->] at ($(\hexcenter{0}{0})+(-0.45,0.45)$) {5};
+    \node[pipbubble,visible on=<3->] at ($(\hexcenter{1}{0})+(0.45,0.45)$) {4};
+    \node[pipbubble,visible on=<4->] at ($(\hexcenter{0}{1})+(0.45,-0.45)$) {3};
+  \end{tikzpicture}
+  \end{center}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{workedexample}[One corner, three numbers]
+    \begin{itemize}
+      \item<2-> \wheat{} on \tok{6}: 5 pips
+      \item<3-> \brick{} on \tok{9}: 4 pips
+      \item<4-> \wood{} on \tok{4}: 3 pips
+      \item<5-> Total: $5+4+3 = \mathbf{12}$ pips
+      \item<6-> Per round (4 players): $12/9 \approx 1.33$ cards
+      \item<6-> Per 60-roll game: $\frac{5}{3}\times 12 = 20$ cards
+    \end{itemize}
+  \end{workedexample}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Count pips, not tokens}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{ore}{2}
+    \catanhex{1}{0}{wheat}{12}
+    \catanhex{0}{1}{sheep}{3}
+    \spotat{0}{0}{5}{X}
+    \node[font=\small\bfseries,align=center] at (1,-3.1) {3 numbers, $1+1+2 =$ \alert{4 pips}};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{brick}{9}
+    \catanhexplain{0}{1}{sea}
+    \spotat{0}{0}{5}{Y}
+    \node[visible on=<2->,font=\small\bfseries,align=center] at (1,-3.1) {2 numbers, $5+4 =$ \alert{9 pips}};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \begin{uncoverenv}<3->
+  \begin{pitfall}[Counting tokens instead of pips]
+    ``This spot has three numbers, that one only two'' is not an evaluation.
+    The coastal Y beats X by a mile. Always add the pips.
+  \end{pitfall}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Pips are necessary, but not sufficient}{Two 13-pip spots can differ a lot; an 11 can beat a 13}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={draw=catanaccent,fill=white,rounded corners=2pt,
+      line width=0.8pt,text width=3.1cm,align=center,font=\small,minimum height=0.9cm}]
+    \node[c,fill=catanwheat!30,text width=2.4cm,minimum height=1.4cm,font=\bfseries] (p) at (0,0) {Pip total};
+    \node[c,visible on=<2->] (d) at (5.5,2.1) {diversity of resources and numbers};
+    \node[c,visible on=<3->] (s) at (5.5,0.7) {census: is it scarce on \emph{this} board?};
+    \node[c,visible on=<4->] (t) at (5.5,-0.7) {timing: early vs late resources};
+    \node[c,visible on=<5->] (h) at (5.5,-2.1) {hazards: desert, robber, coast};
+    \node[c,fill=catanblue!10,visible on=<6->] (v) at (10.6,0) {value of the spot\\(+ what is left for your second pick)};
+    \foreach \x/\s in {d/2,s/3,t/4,h/5} {
+      \draw[catanarrowthin,visible on=<\s->] (p.east) -- (\x.west);
+      \draw[catanarrowthin,visible on=<6->] (\x.east) -- (v.west);
+    }
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<6->
+  \centering The rest of this lecture is about these corrections.
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Diversity: resources and numbers}
+\partslide{Part 3}{Diversity: resources and numbers}
+
+\begin{frame}{Resource diversity}{Every build needs a mix}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{wood}{5}
+    \catanhex{1}{0}{wood}{9}
+    \catanhex{0}{1}{wheat}{10}
+    \settlementat{0}{0}{5}{catanblue}
+    \node[font=\small,align=center] at (1,-3.1) {11 pips: \wood{}, \wood{}, \wheat{}};
+    \node[callout,visible on=<2->] at (3.6,0.9) {a pile of wood\\to trade at\\poor rates};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{wood}{5}
+    \catanhex{1}{0}{brick}{9}
+    \catanhex{0}{1}{wheat}{10}
+    \settlementat{0}{0}{5}{catanblue}
+    \node[font=\small,align=center] at (1,-3.1) {11 pips: \wood{}, \brick{}, \wheat{}};
+    \node[callout,visible on=<3->] at (3.3,0.9) {roads on\\your own dice};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \begin{uncoverenv}<3->
+  \centering Same pips. Three \emph{different} resources give you more options than two of the same.
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Number diversity: five corners around a wheat 8}
+  \begin{columns}[T]
+  \begin{column}{0.34\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.75]
+    \catanhex{0}{0}{wheat}{8}
+    \catanhex{1}{0}{ore}{9}
+    \catanhex{0}{1}{sheep}{9}
+    \catanhex{-1}{1}{brick}{5}
+    \catanhex{-1}{0}{wood}{10}
+    \catanhex{0}{-1}{wood}{4}
+    \catanhex{1}{-1}{ore}{2}
+    \only<1->{\spotat{0}{0}{5}{A}}
+    \only<2->{\spotat{0}{0}{4}{B}}
+    \only<3->{\spotat{0}{0}{3}{C}}
+    \only<4->{\spotat{0}{0}{2}{D}}
+    \only<5->{\spotat{0}{0}{0}{E}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.64\textwidth}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}clcl@{}}
+    \toprule
+    Spot & Touches & Pips & Comment \\
+    \midrule
+    A & \wheat{} 8, \ore{} 9, \sheep{} 9 & 13 & two 9s: duplicate \\
+    \uncover<2->{B} & \uncover<2->{\wheat{} 8, \sheep{} 9, \brick{} 5} & \uncover<2->{13} & \uncover<2->{3 resources, 3 numbers} \\
+    \uncover<3->{C} & \uncover<3->{\wheat{} 8, \brick{} 5, \wood{} 10} & \uncover<3->{12} & \uncover<3->{road + settlement starter} \\
+    \uncover<4->{D} & \uncover<4->{\wheat{} 8, \wood{} 10, \wood{} 4} & \uncover<4->{11} & \uncover<4->{two \wood{} hexes} \\
+    \uncover<5->{E} & \uncover<5->{\wheat{} 8, \ore{} 9, \ore{} 2} & \uncover<5->{10} & \uncover<5->{two \ore{} hexes, a dud 2} \\
+    \bottomrule
+  \end{tabular}
+  \normalsize
+  \vspace{3mm}
+
+  \uncover<6->{A and B both have 13 pips: the same average. So is there any difference?}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Same average, different rhythm}{Spot A (8, 9, 9) versus spot B (8, 9, 5)}
+  \begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \foreach \n in {2,...,12} {
+      \pgfmathtruncatemacro{\p}{6-abs(7-\n)}
+      \pgfmathsetmacro{\x}{(\n-2)*0.6}
+      \fill[gray!25] (\x-0.22,0) rectangle (\x+0.22,0.55*\p);
+      \node[font=\scriptsize] at (\x,-0.25) {\n};
+    }
+    % A pays on 8 and 9
+    \fill[catanblue] (6*0.6-0.22,0) rectangle (6*0.6+0.22,0.55*5);
+    \fill[catanblue] (7*0.6-0.22,0) rectangle (7*0.6+0.22,0.55*4);
+    \node[font=\scriptsize\bfseries,text=catanblue] at (7*0.6,0.55*4+0.25) {$\times 2$};
+    \only<2->{\fill[catanorange] (3*0.6-0.22,0) rectangle (3*0.6+0.22,0.55*4);}
+    \node[font=\scriptsize,anchor=west] at (-0.3,3.3) {ways to roll each number (of 36)};
+    \node[callout,anchor=west] at (0.1,-0.95) {A pays on \textcolor{catanblue}{\textbf{8, 9}}: $\frac{9}{36}=25\%$ of rolls};
+    \node[callout,anchor=west,visible on=<2->] at (0.1,-1.6) {B pays on \textcolor{catanblue}{\textbf{8, 9}} + \textcolor{catanorange}{\textbf{5}}: $\frac{13}{36}\approx 36\%$};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+  \begin{itemize}
+    \item<1-> A pays less often, but when a 9 comes you get \textbf{two cards at once}.
+    \item<2-> B pays more often, in smaller amounts.
+    \item<3-> Same total in the long run. But B is the better spot. Why?
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Why steady beats lumpy}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={draw=catanaccent,fill=catanwheat!15,rounded corners=3pt,
+      line width=0.8pt,text width=3.8cm,align=center,minimum height=2.4cm,font=\small}]
+    \node[c] at (0,0) {\textbf{1. Steady building}\\[1mm] steady income lets you build steadily instead of waiting};
+    \node[c,visible on=<2->] at (4.4,0) {\textbf{2. Fewer fat hands}\\[1mm] lumps push you over 7 cards; a 7 then costs half your hand (Lecture 6)};
+    \node[c,visible on=<3->] at (8.8,0) {\textbf{3. No single point of failure}\\[1mm] if the 9s do not come for a while, A goes nearly silent};
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[Spread your numbers]
+    Prefer corners whose tokens show \emph{different} numbers, and later make your
+    second settlement cover numbers your first does not. Aim for a little income on
+    as many rolls as possible, not a jackpot on one number.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Do not forget spot C}{One pip fewer, but look at what it builds}
+  \begin{columns}[T]
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{wheat}{8}
+    \catanhex{1}{0}{ore}{9}
+    \catanhex{0}{1}{sheep}{9}
+    \catanhex{-1}{1}{brick}{5}
+    \catanhex{-1}{0}{wood}{10}
+    \catanhex{0}{-1}{wood}{4}
+    \catanhex{1}{-1}{ore}{2}
+    \only<2->{\highlighthex{0}{0}{catanaccent}\highlighthex{-1}{1}{catanaccent}\highlighthex{-1}{0}{catanaccent}}
+    \settlementat{0}{0}{3}{catanblue}
+    \roadat{-1}{1}{0}{catanblue}
+    \node[callout,visible on=<2->] (c) at (-2.4,-2.6) {\wood{} + \brick{} + \wheat{}};
+    \draw[catanarrowthin,visible on=<2->] (c) -- (\cornerpt{0}{0}{3});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{itemize}
+    \item<1-> C: \wheat{} 8, \brick{} 5, \wood{} 10 = 12 pips.
+    \item<2-> Three of the four settlement resources, and the full road pair.
+    \item<3-> Does C beat A (13 pips, duplicate 9s)? That depends on
+      \begin{itemize}
+        \item the board (next part: the census), and
+        \item what your second settlement adds (next week).
+      \end{itemize}
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{He reads your rhythm}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={draw=catanblue,fill=catanblue!6,rounded corners=3pt,
+      line width=0.8pt,text width=3.4cm,align=center,minimum height=1.2cm,font=\small}]
+    \node[c] (a) at (0,0) {a 9 is rolled};
+    \node[c,visible on=<2->] (b) at (4.6,0) {you sit on two 9s: suddenly a fat hand};
+    \node[c,visible on=<3->,draw=catanred,fill=catanred!6] (c) at (9.2,0.75) {he asks for trades: you are flush and eager};
+    \node[c,visible on=<3->,draw=catanred,fill=catanred!6] (d) at (9.2,-0.75) {he hopes for a 7: you are over seven cards};
+    \draw[catanarrow,visible on=<2->] (a) -- (b);
+    \draw[catanarrow,visible on=<3->] (b.east) -- (c.west);
+    \draw[catanarrow,visible on=<3->] (b.east) -- (d.west);
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<4->
+  \begin{versusrival}[Against a strong opponent]
+    A strong player watches which numbers pay you. With a duplicate he knows exactly
+    when to strike. Spread numbers make you far harder to read and far harder to punish.
+  \end{versusrival}
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Reading this board: the resource census}
+\partslide{Part 4}{Reading this board: the resource census}
+
+\begin{frame}{Fair share: what an average board gives each resource}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[font=\large] at (0,0) {58 pips $\div$ 18 producing hexes $\approx$ \textbf{3.2 pips per hex}};
+    \begin{scope}[shift={(-5.2,-1.6)},scale=0.32,visible on=<2->]
+      \catanhexplain{0}{0}{wood}\catanhexplain{1}{0}{sheep}\catanhexplain{2}{0}{wheat}\catanhexplain{3}{0}{wood}
+    \end{scope}
+    \node[anchor=west,visible on=<2->] at (-2.9,-1.6) {4 hexes (\wood{}, \sheep{}, \wheat{}): $4\times 3.2\approx$ \textbf{13 pips}};
+    \begin{scope}[shift={(-5.2,-2.7)},scale=0.32,visible on=<3->]
+      \catanhexplain{0}{0}{brick}\catanhexplain{1}{0}{ore}\catanhexplain{2}{0}{brick}
+    \end{scope}
+    \node[anchor=west,visible on=<3->] at (-2.9,-2.7) {3 hexes (\brick{}, \ore{}): $3\times 3.2\approx$ \textbf{10 pips}};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<4-> \textbf{Census}: for each resource, add the pips of all its hexes. One minute.
+    \item<5-> 3 or more pips \emph{below} fair share: \alert{scarce}. Clearly above: \textbf{plentiful}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Our example board}{We use it for the rest of the lecture}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.62]
+    \exampleboardhexes
+    \only<2->{\exampleboardspots}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> A legal 19-hex board: no 6 next to an 8.
+    \item<1-> Harbours omitted to keep it simple.
+    \item<2-> Seven candidate spots, lettered A to G.
+    \item<3-> Before scoring any spot: \alert{run the census}.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The census, resource by resource}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.56]
+    \exampleboardhexes
+    \only<1|handout:0>{\highlighthex{1}{-2}{black}\highlighthex{2}{-2}{black}\highlighthex{2}{-1}{black}\highlighthex{-1}{0}{black}}
+    \only<2|handout:0>{\highlighthex{-1}{-1}{black}\highlighthex{1}{0}{black}\highlighthex{-2}{1}{black}\highlighthex{-1}{2}{black}}
+    \only<3|handout:0>{\highlighthex{0}{-2}{black}\highlighthex{1}{-1}{black}\highlighthex{2}{0}{black}\highlighthex{-1}{1}{black}}
+    \only<4|handout:0>{\highlighthex{0}{-1}{black}\highlighthex{1}{1}{black}\highlighthex{-2}{2}{black}}
+    \only<5->{\highlighthex{-2}{0}{catanaccent}\highlighthex{0}{1}{catanaccent}\highlighthex{0}{2}{catanaccent}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccl@{}}
+    \toprule
+    Resource & Tokens & Pips & Fair & Verdict \\
+    \midrule
+    \wood{}  & 3, 5, 8, 9 & 2+4+5+4 = 15 & $\approx$13 & plentiful \\
+    \uncover<2->{\wheat{}} & \uncover<2->{4, 6, 9, 12} & \uncover<2->{3+5+4+1 = 13} & \uncover<2->{$\approx$13} & \uncover<2->{normal} \\
+    \uncover<3->{\sheep{}} & \uncover<3->{2, 4, 6, 11} & \uncover<3->{1+3+5+2 = 11} & \uncover<3->{$\approx$13} & \uncover<3->{a little short} \\
+    \uncover<4->{\ore{}} & \uncover<4->{5, 8, 10} & \uncover<4->{4+5+3 = 12} & \uncover<4->{$\approx$10} & \uncover<4->{plentiful} \\
+    \uncover<5->{\brick{}} & \uncover<5->{3, 10, 11} & \uncover<5->{2+3+2 = \alert{7}} & \uncover<5->{$\approx$10} & \uncover<5->{\alert{\textbf{scarce}}} \\
+    \midrule
+    Total & & 58 & & \\
+    \bottomrule
+  \end{tabular}
+  \normalsize
+  \vspace{3mm}
+
+  \uncover<5->{The story of this board is in the last line: \alert{brick is scarce}.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The census as a picture}{Pips per resource against fair share}
+  \begin{center}
+  \begin{tikzpicture}[x=0.36cm]
+    \foreach \y/\res/\p/\f/\col/\s in {
+        0/wood/15/13/catanwood/1, -0.8/wheat/13/13/catanwheat/1,
+        -1.6/sheep/11/13/catansheep/1, -2.4/ore/12/10/catanore/1,
+        -3.2/brick/7/10/catanbrick/1} {
+      \node[anchor=east,font=\small] at (-0.3,\y) {\csname\res\endcsname};
+      \fill[\col] (0,\y-0.28) rectangle (\p,\y+0.28);
+      \node[anchor=west,font=\small\bfseries] at (\p+0.2,\y) {\p};
+      \draw[black,line width=1.4pt,dashed,visible on=<2->] (\f,\y-0.38) -- (\f,\y+0.38);
+    }
+    \node[font=\scriptsize,visible on=<2->] at (13,0.65) {fair share};
+    \node[callout,anchor=west,visible on=<3->] (sc) at (19,-3.2) {3 below fair share:\\\textbf{scarce}};
+    \draw[catanarrowthin,visible on=<3->] (sc) -- (8.3,-3.2);
+    \node[callout,anchor=west,visible on=<3->] (pl) at (19,0.6) {above fair share:\\plentiful (wood, ore)};
+    \draw[catanarrowthin,visible on=<3->] (pl) -- (16.2,0);
+    \draw[catanarrowthin,visible on=<3->] (pl) -- (13.2,-2.4);
+  \end{tikzpicture}
+  \end{center}
+  \uncover<4->{\centering Four players share only 7 pips of brick, yet every road and every settlement needs one.\par}
+\end{frame}
+
+\begin{frame}{How scarce is 7 pips of brick?}{36 equally likely rolls; brick comes up on 7 of them}
+  \begin{center}
+  \begin{tikzpicture}
+    \foreach \i in {0,...,35} {
+      \pgfmathtruncatemacro{\row}{\i/12}
+      \pgfmathtruncatemacro{\col}{mod(\i,12)}
+      \draw[gray!60,fill=gray!10] (\col*0.55,-\row*0.55) rectangle ++(0.45,0.45);
+    }
+    \foreach \i/\s in {2/2,8/2,13/2,19/2,24/2,29/2,34/2} {
+      \pgfmathtruncatemacro{\row}{\i/12}
+      \pgfmathtruncatemacro{\col}{mod(\i,12)}
+      \fill[catanbrick,visible on=<\s->] (\col*0.55,-\row*0.55) rectangle ++(0.45,0.45);
+    }
+    \node[anchor=west,align=left,visible on=<3->] at (7,-0.3) {$7/36\approx 0.19$ per roll:\\ \textbf{one brick for the whole table}\\ \textbf{every five rolls}};
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[Scarce resources are worth more than their pips]
+    Others cannot get a scarce resource from the dice: they must buy it from you
+    (or from the bank at 4:1). Whoever controls the \brick{} 10 here is the most
+    popular trading partner and builds roads while everybody waits.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The census works both ways}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \begin{workedexample}[What the census does to ore]
+    Ore is plentiful here: 12 pips on only three hexes.
+    \begin{itemize}
+      \item<2-> Not useless: every city still needs three.
+      \item<3-> But ore spots will still be around on your \emph{second} pick.
+      \item<3-> And ore owners will be happy to trade it.
+    \end{itemize}
+  \end{workedexample}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \uncover<4->{\centering\small Pips of \wheat{} on two different boards\par}
+  \begin{center}
+  \begin{tikzpicture}[x=0.22cm,visible on=<4->]
+    \fill[catanwheat] (0,0) rectangle (18,0.5);
+    \node[anchor=west,font=\small] at (18.3,0.25) {18: one of many};
+    \fill[catanwheat] (0,-0.9) rectangle (8,-0.4);
+    \node[anchor=west,font=\small] at (8.3,-0.65) {8: a crown jewel};
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<5->
+  \begin{pitfall}[Evaluating spots in a vacuum]
+    ``Wheat on a 6 is always great'' is a default, not a judgment. The census
+    turns the default into a judgment.
+  \end{pitfall}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{What each resource is worth, and when}
+\partslide{Part 5}{What each resource is worth, and when}
+
+\begin{frame}{What every build costs}
+  \begin{center}
+  \begin{tikzpicture}[x=1.5cm,y=0.75cm]
+    \foreach \c/\res in {1/wood,2/brick,3/sheep,4/wheat,5/ore}
+      \node[font=\small] at (\c,0.8) {\csname\res\endcsname};
+    \foreach \r/\b/\s in {1/Road/1,2/Settlement/2,3/City/3,4/Development card/4}
+      \node[anchor=east,font=\small,visible on=<\s->] at (0.45,-\r+1) {\b};
+    % helper: draw n squares of colour at column c, row r
+    \foreach \r/\c/\n/\col/\s in {
+        1/1/1/catanwood/1, 1/2/1/catanbrick/1,
+        2/1/1/catanwood/2, 2/2/1/catanbrick/2, 2/3/1/catansheep/2, 2/4/1/catanwheat/2,
+        3/4/2/catanwheat/3, 3/5/3/catanore/3,
+        4/3/1/catansheep/4, 4/4/1/catanwheat/4, 4/5/1/catanore/4} {
+      \foreach \k in {1,...,\n}
+        \fill[\col,draw=black!60,visible on=<\s->] ({\c-0.42+(\k-1)*0.28},{-\r+1-0.2}) rectangle ++(0.24,0.4);
+    }
+    \draw[gray] (0.5,-3.55) -- (5.5,-3.55);
+    \foreach \c/\n in {1/2,2/2,3/2,5/2}
+      \node[font=\small,visible on=<5->] at (\c,-4.1) {\n};
+    \node[font=\small\bfseries,text=catanaccent,visible on=<5->] at (4,-4.1) {3};
+    \draw[catanaccent,line width=1.2pt,visible on=<5->] (4,-4.1) circle (0.25);
+    \node[anchor=east,font=\small,visible on=<5->] at (0.45,-4.1) {builds that use it};
+  \end{tikzpicture}
+  \end{center}
+  \uncover<5->{\centering \wheat{} is the only resource used in three of the four builds.\par}
+\end{frame}
+
+\begin{frame}{Resource value changes over the game}
+  \begin{center}
+  \begin{tikzpicture}
+    \draw[catanarrow,black!70] (0,0) -- (12.5,0) node[right,font=\small] {time};
+    \node[font=\scriptsize,below] at (1,-0.05) {setup};
+    \node[font=\scriptsize,below] at (11.5,-0.05) {end};
+    \fill[catanwood!70,visible on=<1->] (0,0.4) rectangle (6,0.9);
+    \fill[catanbrick!80,visible on=<1->] (0,0.9) rectangle (6,1.4);
+    \node[font=\small\bfseries,white,visible on=<1->] at (3,0.9) {wood + brick: roads, settlements};
+    \fill[catanore!80,visible on=<2->] (5,1.7) rectangle (12,2.2);
+    \fill[catanwheat!80,visible on=<2->] (5,2.2) rectangle (12,2.7);
+    \node[font=\small\bfseries,visible on=<2->] at (8.5,2.2) {ore + wheat: cities, dev cards};
+    \fill[catanwheat!50,visible on=<3->] (0,2.9) rectangle (12,3.3);
+    \node[font=\small\bfseries,visible on=<3->] at (6,3.1) {wheat: needed all game};
+    \fill[catansheep!40,visible on=<4->] (0,-0.85) rectangle (12,-0.6);
+    \node[font=\scriptsize,anchor=north,visible on=<4->] at (6,-0.85) {\sheep{}: one per settlement and per dev card; most often in surplus, cheapest to trade for};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<1-> Early: everybody races for roads and spots. No \wood{}/\brick{}: no expansion.
+    \item<2-> Later: good spots are gone (and you only have 5 settlements). Points come from cities and dev cards. No \ore{}: you hit a wall.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Two engines}
+  \begin{center}
+  \begin{tikzpicture}[r/.style={draw=black!60,rounded corners=2pt,minimum width=1.5cm,
+      minimum height=0.7cm,font=\small\bfseries},
+      e/.style={draw=catanaccent,fill=catanwheat!25,rounded corners=3pt,line width=1pt,
+      minimum width=2.6cm,minimum height=1cm,font=\small\bfseries},
+      o/.style={font=\small,align=left}]
+    \node[r,fill=catanwood!30] (w) at (0,1.5) {wood};
+    \node[r,fill=catanbrick!30] (b) at (0,0.6) {brick};
+    \node[e,visible on=<2->] (re) at (3.6,1.1) {road engine};
+    \node[o,anchor=west,visible on=<2->] at (5.2,1.1) {roads, settlements};
+    \draw[catanarrowthin,visible on=<2->] (w) -- (re);
+    \draw[catanarrowthin,visible on=<2->] (b) -- (re);
+    \node[r,fill=catanore!30,visible on=<3->] (o) at (0,-0.6) {ore};
+    \node[r,fill=catanwheat!40,visible on=<3->] (h) at (0,-1.5) {wheat};
+    \node[e,visible on=<4->] (ce) at (3.6,-1.05) {city engine};
+    \node[o,anchor=west,visible on=<4->] at (5.2,-1.05) {cities, dev cards};
+    \draw[catanarrowthin,visible on=<4->] (o) -- (ce);
+    \draw[catanarrowthin,visible on=<4->] (h) -- (ce);
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<5->
+  \begin{keyidea}[Complete a pair]
+    A spot that completes \wood{}+\brick{} or \ore{}+\wheat{} is worth more than its pips:
+    you can actually build with what it produces. Next week these become the
+    ``road'' and ``city'' strategies.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The all-sheep opening}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.85]
+    \catanhex{0}{0}{sheep}{6}
+    \catanhex{1}{0}{sheep}{9}
+    \catanhex{0}{1}{wood}{10}
+    \settlementat{0}{0}{5}{catanblue}
+    \node[callout,visible on=<1->] (p) at (3.0,-2.9) {$5+4+3 = 12$ pips. Fine?};
+    \draw[catanarrowthin] (p) -- (\cornerpt{0}{0}{5});
+    \node[callout,draw=catanred,visible on=<2->] at (3.9,0.3) {7 sheep in hand,\\no brick};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{pitfall}[Looks fine on pips]
+    \begin{itemize}
+      \item<1-> 12 pips on \sheep{}, \sheep{}, \wood{} looks strong.
+      \item<2-> But two sheep hexes produce the most commonly surplus resource twice over.
+      \item<3-> You become the player with seven sheep, begging your rival for a brick, and he will charge you accordingly.
+    \end{itemize}
+  \end{pitfall}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Hazards and edges}
+\partslide{Part 6}{Hazards: desert, robber magnets, coast}
+
+\begin{frame}{The desert}{A permanent zero}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhexplain{0}{0}{desert}
+    \catanhex{1}{0}{wheat}{8}
+    \catanhex{0}{1}{brick}{5}
+    \catanhex{-1}{1}{sheep}{10}
+    \catanhex{-1}{0}{wood}{9}
+    \catanhex{0}{-1}{ore}{3}
+    \catanhex{1}{-1}{sheep}{11}
+    \catanlabel{0}{0}{0 pips}
+    \settlementat{0}{0}{5}{catanblue}
+    \only<-2|handout:0>{\robberat{0}{0}}
+    \only<3->{\robberat{-1}{0}}
+    \only<2->{\highlighthex{0}{0}{catanaccent}}
+    \draw[catanarrow,visible on=<3->] ($(\hexcenter{0}{0})+(0.3,-0.4)$) to[bend right=30] ($(\hexcenter{-1}{0})+(0.45,-0.2)$);
+    \node[callout,visible on=<3->] at (-1.2,-3.0) {first 7: the robber leaves};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{itemize}
+    \item<1-> A spot next to the desert has at most \textbf{two} producing hexes.
+    \item<2-> The desert is a permanent zero: a third of the spot's potential is missing.
+    \item<3-> The robber \emph{starts} on the desert, and the first 7 usually moves it away.
+    \item<3-> The desert itself does not attract the robber. It just costs you a hex.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Robber magnets}{The robber goes where it hurts the most}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{11}
+    \catanhex{0}{1}{sheep}{3}
+    \catanhex{-1}{1}{wood}{9}
+    \catanhex{-1}{0}{brick}{4}
+    \catanhex{0}{-1}{ore}{10}
+    \catanhex{1}{-1}{sheep}{5}
+    \settlementat{0}{0}{5}{catanblue}
+    \only<2->{\robberat{0}{0}}
+    \only<2->{\highlighthex{0}{0}{catanred}}
+    \node[callout,visible on=<1->] (a) at (2.9,-2.6) {$5+2+2 = 9$ pips};
+    \draw[catanarrowthin] (a) -- (\cornerpt{0}{0}{5});
+    \node[callout,draw=catanred,visible on=<2->] at (-0.9,2.9) {robbed: 9 $\to$ 4 pips};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{itemize}
+    \item<1-> On each 7 the mover picks the most painful hex: usually a \tok{6} or \tok{8} shared by the leader.
+    \item<2-> A spot that relies on one red number is \textbf{fragile}: block that hex and you are nearly broke.
+  \end{itemize}
+  \begin{uncoverenv}<3->
+  \begin{keyidea}[Ask at setup]
+    If the robber sits on my best hex for three rounds, do I still have an income?
+  \end{keyidea}
+  \end{uncoverenv}
+  \uncover<3->{\small (Full robber treatment: Lecture 6.)}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Coast and harbours}{A harbour is only worth what you feed it}
+  \begin{rulebox}[Harbours]
+    2:1 harbour: two cards of \emph{its} resource for any one card. \quad
+    3:1 harbour: any three identical cards for one.
+  \end{rulebox}
+  \begin{center}
+  \begin{tikzpicture}[h/.style={draw=black!60,rounded corners=2pt,minimum width=2.2cm,
+      minimum height=0.8cm,font=\small\bfseries,align=center},
+      port/.style={draw=catansea!80!black,fill=catansea!40,circle,minimum size=1.3cm,
+      font=\small\bfseries,align=center}]
+    \node[h,fill=catanbrick!40] (b) at (0,0) {\brick{} \tok{6}};
+    \node[port,visible on=<2->] (pb) at (3.4,0) {2:1\\brick};
+    \draw[catanarrow,visible on=<2->] (b) -- (pb);
+    \node[font=\small\bfseries,text=catanwood,visible on=<2->] at (5.4,0) {an engine};
+    \node[h,fill=gray!15] (n) at (7.8,0) {no \ore{} at all};
+    \node[port,visible on=<3->] (po) at (11.2,0) {2:1\\ore};
+    \draw[catanarrow,gray,dashed,visible on=<3->] (n) -- (po);
+    \node[font=\small\bfseries,text=catanred,visible on=<3->] at (11.2,-1.0) {a decoration};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<4-> Coastal corners touch only one or two land hexes: low pips.
+    \item<4-> At setup a harbour is a \textbf{tie-breaker}. Full port strategy: Lectures 3 and 5.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Desert, robber magnet and harbour in one picture}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.72]
+    \catanhexplain{0}{0}{desert}
+    \catanlabel{0}{0}{desert}
+    \catanhex{1}{0}{brick}{6}
+    \catanhex{0}{1}{wheat}{9}
+    \catanhex{1}{1}{ore}{5}
+    \catanhex{-1}{1}{wood}{10}
+    \catanhex{-1}{0}{sheep}{4}
+    \catanhex{0}{-1}{wood}{3}
+    \catanhex{1}{-1}{sheep}{11}
+    \catanhexplain{2}{-1}{sea}
+    \catanhexplain{2}{0}{sea}
+    \draw[catansea!50!black,line width=1.2pt] (\hexcenter{2}{0}) -- (\cornerpt{2}{0}{3});
+    \draw[catansea!50!black,line width=1.2pt] (\hexcenter{2}{0}) -- (\cornerpt{2}{0}{2});
+    \node[draw=catansea!50!black,fill=white,font=\tiny\bfseries,inner sep=1.5pt,align=center]
+      at (\hexcenter{2}{0}) {2:1\\brick};
+    \only<1->{\spotat{1}{0}{4}{T}}
+    \only<2->{\spotat{0}{0}{5}{P}}
+    \only<3->{\spotat{1}{0}{5}{Q}}
+    \only<4->{\spotat{0}{0}{4}{R}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \footnotesize
+  \begin{tabular}{@{}clc@{}}
+    \toprule
+    Spot & Touches & Pips \\
+    \midrule
+    T & \brick{} 6, \wheat{} 9, \ore{} 5 & 13 \\
+    \uncover<2->{P} & \uncover<2->{desert, \brick{} 6, \wheat{} 9} & \uncover<2->{9} \\
+    \uncover<3->{Q} & \uncover<3->{\brick{} 6, \ore{} 5, sea (2:1 brick)} & \uncover<3->{9} \\
+    \uncover<4->{R} & \uncover<4->{desert, \wheat{} 9, \wood{} 10} & \uncover<4->{7} \\
+    \bottomrule
+  \end{tabular}
+  \normalsize
+  \begin{itemize}
+    \item<1-> T: excellent, but the 6 is a robber magnet.
+    \item<2-> P: 5 of its 9 pips on one hex: fragile.
+    \item<3-> Q: a harbour fed by its own \brick{} 6.
+    \item<4-> R: weak: desert plus two modest numbers.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Comparing P, Q and T}{Where do the pips come from?}
+  \begin{center}
+  \begin{tikzpicture}[x=0.55cm]
+    \foreach \y/\lab/\s in {0/T/1,-0.9/P/2,-1.8/Q/3}
+      \node[font=\bfseries,visible on=<\s->] at (-0.8,\y) {\lab};
+    % T
+    \fill[catanbrick] (0,-0.3) rectangle (5,0.3); \node[white,font=\scriptsize\bfseries] at (2.5,0) {brick 6: 5};
+    \fill[catanwheat] (5,-0.3) rectangle (9,0.3); \node[font=\scriptsize\bfseries] at (7,0) {wheat 9: 4};
+    \fill[catanore] (9,-0.3) rectangle (13,0.3); \node[font=\scriptsize\bfseries] at (11,0) {ore 5: 4};
+    % P
+    \begin{scope}[visible on=<2->]
+    \fill[catanbrick] (0,-1.2) rectangle (5,-0.6); \node[white,font=\scriptsize\bfseries] at (2.5,-0.9) {brick 6: 5};
+    \fill[catanwheat] (5,-1.2) rectangle (9,-0.6); \node[font=\scriptsize\bfseries] at (7,-0.9) {wheat 9: 4};
+    \draw[dashed,gray] (9,-1.2) rectangle (13,-0.6); \node[font=\scriptsize,gray] at (11,-0.9) {desert: 0};
+    \end{scope}
+    % Q
+    \begin{scope}[visible on=<3->]
+    \fill[catanbrick] (0,-2.1) rectangle (5,-1.5); \node[white,font=\scriptsize\bfseries] at (2.5,-1.8) {brick 6: 5};
+    \fill[catanore] (5,-2.1) rectangle (9,-1.5); \node[font=\scriptsize\bfseries] at (7,-1.8) {ore 5: 4};
+    \draw[catansea!60!black,fill=catansea!40] (9,-2.1) rectangle (13,-1.5); \node[font=\scriptsize\bfseries] at (11,-1.8) {2:1 brick port};
+    \end{scope}
+    \node[callout,anchor=west,visible on=<2->] at (13.6,-0.9) {more than half\\from one hex};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<4-> P and Q both have 9 pips. P leans on the \brick{} \tok{6} and has the desert as third neighbour.
+    \item<4-> Q turns every spare pair of bricks into any card. If brick is scarce, Q is genuinely strong; P is not.
+    \item<5-> T beats both, as long as you accept that it will be robbed often.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{He robs the obvious target}{Two 8-pip spots, robber on the best hex}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[y=0.36cm]
+    \draw[gray] (0,0) -- (5.2,0);
+    \foreach \x/\lab/\pa/\pb/\pc in {1/{one big:\\\tok{8} \tok{3} \tok{12}}/5/2/1,
+                                     3.8/{three medium:\\\tok{10} \tok{4} \tok{11}}/3/3/2} {
+      \fill[catanore!50] (\x-0.5,0) rectangle (\x+0.5,\pa+\pb+\pc);
+      \fill[catanred!70,alt=<2->{catanred!25}{catanred!70}] (\x-0.5,\pb+\pc) rectangle (\x+0.5,\pa+\pb+\pc);
+      \node[font=\scriptsize,align=center] at (\x,-1.6) {\lab};
+    }
+    \node[font=\small\bfseries] at (1,8.6) {8};
+    \node[font=\small\bfseries] at (3.8,8.6) {8};
+    \node[font=\scriptsize,visible on=<2->] at (1,5.5) {robbed};
+    \node[font=\scriptsize,visible on=<2->] at (3.8,6.5) {robbed};
+    \node[font=\small\bfseries,text=catanred,visible on=<2->] at (2.0,4.5) {$\to$ 3};
+    \node[font=\small\bfseries,text=catanwood,visible on=<2->] at (4.8,6.2) {$\to$ 5};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{versusrival}[Against a strong opponent]
+    \begin{itemize}
+      \small
+      \item<1-> One big number and little else? He just robs your 6 or 8, every time.
+      \item<2-> Robbed, the big-number spot keeps 3 pips; the medium one keeps 5.
+      \item<3-> Three medium numbers often beat one great and two weak ones, even at equal pips.
+    \end{itemize}
+  \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{A spot-scoring worksheet}
+\partslide{Part 7}{A spot-scoring worksheet}
+
+\begin{frame}{The worksheet}{Deliberately crude: it forces you to look at every factor}
+  \footnotesize
+  \begin{tabular}{@{}clr@{}}
+    \toprule
+    Step & Rule & Points \\
+    \midrule
+    1 & \textbf{Pips.} Start with the pip total. & $p$ \\
+    \uncover<2->{2} & \uncover<2->{\textbf{Resource diversity.} Three different resources / two hexes of one resource.} & \uncover<2->{$+1$ / $-1$} \\
+    \uncover<3->{3} & \uncover<3->{\textbf{Number duplicates.} For each repeated number.} & \uncover<3->{$-1$} \\
+    \uncover<4->{4} & \uncover<4->{\textbf{Scarcity.} For each hex of a scarce resource (3+ pips below fair share).} & \uncover<4->{$+2$} \\
+    \uncover<5->{5} & \uncover<5->{\textbf{Engine.} The spot gives a complete pair: \wood{}+\brick{} or \ore{}+\wheat{}.} & \uncover<5->{$+1$} \\
+    \uncover<6->{6} & \uncover<6->{\textbf{Fragility.} One hex gives more than half the pips (red number by desert or sea).} & \uncover<6->{$-1$} \\
+    \uncover<7->{7} & \uncover<7->{\textbf{Harbour.} A 2:1 harbour matching a resource you will produce well.} & \uncover<7->{$+1$} \\
+    \bottomrule
+  \end{tabular}
+  \normalsize
+  \vspace{3mm}
+
+  \uncover<8->{The goal is not the ``true'' value of a spot. The goal is to stop looking only at the red numbers.}
+\end{frame}
+
+\begin{frame}{Scoring the seven spots of the example board}{Brick is scarce (7 vs $\approx$10). No harbours, nothing fragile.}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}clcccccc@{}}
+    \toprule
+    Spot & Touches & Pips & Div. & Dup. & Scarce & Engine & Score \\
+    \midrule
+    A & \wood{} 5, \wheat{} 9, \sheep{} 6  & 13 & $+1$ & 0    & 0    & 0    & 14 \\
+    B & \wheat{} 9, \sheep{} 6, \ore{} 5   & 13 & $+1$ & 0    & 0    & $+1$ & \textbf{15} \\
+    C & \wood{} 9, \ore{} 8, \sheep{} 4    & 12 & $+1$ & 0    & 0    & 0    & 13 \\
+    D & \sheep{} 6, \ore{} 5, \wheat{} 4   & 12 & $+1$ & 0    & 0    & $+1$ & 14 \\
+    E & \wheat{} 6, \brick{} 10, \ore{} 10 & 11 & $+1$ & $-1$ & $+2$ & $+1$ & 14 \\
+    F & \sheep{} 6, \brick{} 10, \wheat{} 4 & 11 & $+1$ & 0   & $+2$ & 0    & 14 \\
+    G & \brick{} 11, \wood{} 5, \wheat{} 9 & 10 & $+1$ & 0    & $+2$ & $+1$ & 14 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item<2-> Only E, F and G touch the scarce \brick{}: each collects $+2$ and closes the gap on raw pips.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Raw pips versus worksheet score}
+  \begin{center}
+  \begin{tikzpicture}[y=0.22cm]
+    \foreach \v in {0,5,10,15} {
+      \draw[gray!40] (0,\v) -- (10.2,\v);
+      \node[font=\scriptsize,anchor=east] at (0,\v) {\v};
+    }
+    \foreach \i/\lab/\p/\sc in {1/A/13/14,2/B/13/15,3/C/12/13,4/D/12/14,5/E/11/14,6/F/11/14,7/G/10/14} {
+      \pgfmathsetmacro{\x}{\i*1.35}
+      \fill[catanore!70] (\x-0.45,0) rectangle (\x+0.45,\p);
+      \node[font=\scriptsize] at (\x,\p/2) {\p};
+      \fill[catanwood!70,visible on=<2->] (\x-0.45,\p) rectangle (\x+0.45,\sc);
+      \node[font=\scriptsize\bfseries,visible on=<2->] at (\x,\sc+1.2) {\sc};
+      \node[font=\small\bfseries] at (\x,-1.5) {\lab};
+    }
+    \fill[catanore!70] (10.8,12) rectangle ++(0.4,1.6); \node[anchor=west,font=\scriptsize] at (11.3,12.8) {raw pips};
+    \fill[catanwood!70,visible on=<2->] (10.8,9) rectangle ++(0.4,1.6); \node[anchor=west,font=\scriptsize,visible on=<2->] at (11.3,9.8) {net bonus};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<1-> On raw pips, A and B lead and G looks clearly worse.
+    \item<2-> After the worksheet: B still first, but \alert{five spots bunch at 14}.
+    \item<3-> The 10-pip G caught up with the 13-pip A: scarce brick plus the full road pair.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{How G catches up}{Step by step for spot G: brick 11, wood 5, wheat 9}
+  \begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}[y=0.24cm]
+    \draw[gray] (0,0) -- (6.4,0);
+    \fill[catanore!70] (0.2,0) rectangle (1.2,10);
+    \node[font=\scriptsize\bfseries] at (0.7,11) {10};
+    \node[font=\scriptsize,align=center] at (0.7,-2) {pips};
+    \fill[catanwood!70,visible on=<2->] (1.7,10) rectangle (2.7,11);
+    \node[font=\scriptsize\bfseries,visible on=<2->] at (2.2,12) {+1};
+    \node[font=\scriptsize,align=center,visible on=<2->] at (2.2,-2) {3 res.};
+    \fill[catanbrick,visible on=<3->] (3.2,11) rectangle (4.2,13);
+    \node[font=\scriptsize\bfseries,visible on=<3->] at (3.7,14) {+2};
+    \node[font=\scriptsize,align=center,visible on=<3->] at (3.7,-2) {scarce};
+    \fill[catanwheat,visible on=<4->] (4.7,13) rectangle (5.7,14);
+    \node[font=\scriptsize\bfseries,visible on=<4->] at (5.2,15) {+1};
+    \node[font=\scriptsize,align=center,visible on=<4->] at (5.2,-2) {engine};
+    \draw[dashed,catanaccent,line width=1pt,visible on=<5->] (0,14) -- (6.6,14) node[right,font=\scriptsize\bfseries] {14 = A};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+  \begin{itemize}
+    \item<1-> Pips: $2+4+4 = 10$.
+    \item<2-> Three different resources: $+1$.
+    \item<3-> One hex of scarce \brick{}: $+2$.
+    \item<4-> \wood{} + \brick{}: road pair, $+1$.
+    \item<5-> Total 14: level with A.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A checklist, not an oracle}
+  \begin{center}
+  \begin{tikzpicture}[x=1.2cm]
+    \draw[->,gray] (9.5,0) -- (16.5,0) node[right,font=\small] {score};
+    \foreach \v in {10,...,16} \draw (\v,0.08) -- (\v,-0.08) node[below,font=\scriptsize] {\v};
+    \fill[catanwheat!50,visible on=<2->] (13.5,0.25) rectangle (15.5,0.9);
+    \node[font=\scriptsize,visible on=<2->] at (14.5,1.15) {1 point: noise};
+    \fill[catanwood!50,visible on=<3->] (11,-0.95) rectangle (14,-1.55);
+    \node[font=\scriptsize,visible on=<3->] at (12.5,-1.8) {3 points: a real difference};
+    \foreach \v/\l in {14/A,15/B,13/C} \node[circle,fill=catanaccent,text=white,inner sep=1pt,font=\tiny\bfseries] at (\v,0.55) {\l};
+    \node[circle,fill=catanaccent,text=white,inner sep=1pt,font=\tiny\bfseries,visible on=<3->] at (11,-1.25) {X};
+    \node[circle,fill=catanaccent,text=white,inner sep=1pt,font=\tiny\bfseries,visible on=<3->] at (14,-1.25) {Y};
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<4->
+  \begin{pitfall}[Treating the score as gospel]
+    Use the score to build a short list of two or three candidates. Then decide
+    between them with the reasoning in the next part: what will be left for your
+    second pick?
+  \end{pitfall}
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Choosing your first settlement}
+\partslide{Part 8}{Choosing your first settlement}
+
+\begin{frame}{The snake draft}{How many placements happen between your two picks?}
+  \begin{center}
+  \begin{tikzpicture}
+    \foreach \i/\s in {1/1,2/2,3/3,4/4,5/4,6/3,7/2,8/1} {
+      \node[draw=black!60,fill=gray!8,rounded corners=2pt,minimum width=1.25cm,
+        minimum height=0.95cm,font=\scriptsize,align=center] (p\i) at (\i*1.55,0)
+        {pick \i\\[-1pt] seat \s};
+    }
+    \foreach \i in {1,...,7} {
+      \pgfmathtruncatemacro{\j}{\i+1}
+      \draw[->,gray] (p\i) -- (p\j);
+    }
+    \foreach \k/\n in {1/6,2/4,3/2,4/0} {
+      \pgfmathtruncatemacro{\a}{\k}
+      \pgfmathtruncatemacro{\b}{9-\k}
+      \pgfmathtruncatemacro{\h}{\k==1 ? 1 : 0}
+      \only<\k|handout:\h>{
+        \node[draw=black,fill=catanblue,text=white,rounded corners=2pt,minimum width=1.25cm,
+          minimum height=0.95cm,font=\scriptsize\bfseries,align=center] at (p\a) {you\\[-1pt] pick \a};
+        \node[draw=black,fill=catanblue,text=white,rounded corners=2pt,minimum width=1.25cm,
+          minimum height=0.95cm,font=\scriptsize\bfseries,align=center] at (p\b) {you\\[-1pt] pick \b};
+        \node[font=\small\bfseries,text=catanaccent] at (7,-1.0) {seat \k: \n\ placements by others in between};
+      }
+    }
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  \footnotesize
+  \centering
+  \begin{tabular}{cccl}
+    \toprule
+    Seat & Your picks (of 8) & In between & What that means \\
+    \midrule
+    1 & 1st and 8th & 6 & best first spot, slim pickings later \\
+    2 & 2nd and 7th & 4 & \\
+    3 & 3rd and 6th & 2 & \\
+    4 & 4th and 5th & 0 & you choose a matching pair at once \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Best spot or irreplaceable spot?}
+  \begin{center}
+  \begin{tikzpicture}[q/.style={draw=catanaccent,fill=catanwheat!20,rounded corners=3pt,
+      line width=0.8pt,text width=3.6cm,align=center,font=\small,minimum height=1cm},
+      a/.style={draw=catanblue,fill=catanblue!8,rounded corners=3pt,line width=0.8pt,
+      text width=3.3cm,align=center,font=\small,minimum height=1cm}]
+    \node[q] (q1) at (0,0) {Does your best candidate lead by \textbf{2+ points}?};
+    \node[a,visible on=<2->] (y) at (5,0.9) {\textbf{Take it.}};
+    \node[q,visible on=<3->] (q2) at (5,-1.0) {Will its resources still be there on your next pick?};
+    \node[a,visible on=<4->] (n1) at (10,-0.1) {no (scarce): \textbf{take it now}};
+    \node[a,visible on=<4->] (n2) at (10,-1.9) {yes (plentiful): fill it in later};
+    \draw[catanarrowthin,visible on=<2->] (q1.east) -- node[above left,font=\scriptsize] {yes} (y.west);
+    \draw[catanarrowthin,visible on=<3->] (q1.east) -- node[below left,font=\scriptsize,align=center] {no: within\\ about 1 point} (q2.west);
+    \draw[catanarrowthin,visible on=<4->] (q2.east) -- (n1.west);
+    \draw[catanarrowthin,visible on=<4->] (q2.east) -- (n2.west);
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<5->
+  \begin{keyidea}[The replaceability rule]
+    Ask of each candidate: if I do not take this now, will something similar still
+    be there on my next pick? Plentiful resources will be. Scarce ones will not.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Example: you are in seat 1}{Six placements before your second pick}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.6]
+    \exampleboardhexes
+    \only<2|handout:0>{\highlighthex{0}{-1}{black}\highlighthex{1}{1}{black}\highlighthex{-2}{2}{black}}
+    \only<3->{\highlighthex{-2}{0}{catanaccent}\highlighthex{0}{1}{catanaccent}\highlighthex{0}{2}{catanaccent}}
+    \exampleboardspots
+    \only<4->{\settlementat{-1}{1}{5}{catanblue}\blockedat{-1}{1}{4}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \small
+  \begin{itemize}
+    \item<1-> Worksheet: B 15; A, D, E, F, G 14. B leads by only \textbf{one} point.
+    \item<2-> B's resources (\wheat{}, \sheep{}, \ore{}) are normal to plentiful: spots like C or other corners at the \ore{} 8 and \ore{} 10 will still be there.
+    \item<3-> Brick spots are few: E, F on the \brick{} 10, G on the \brick{} 11, weak corners on the \brick{} 3. Your rival has done the census too.
+    \item<4-> Take \textbf{F} (\sheep{} 6, \brick{} 10, \wheat{} 4). It also blocks D, an ore-and-wheat spot your rival might like.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Why F and not E?}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.5cm,y=0.5cm]
+    \node[font=\small\bfseries] at (-1.2,1) {F};
+    \node at (1,1) {\tok{6}}; \node at (2.6,1) {\tok{10}}; \node at (4.2,1) {\tok{4}};
+    \node[font=\small,anchor=west] at (5.4,1) {3 numbers};
+    \node[font=\small\bfseries] at (-1.2,-0.8) {E};
+    \node at (1,-0.8) {\tok{6}}; \node at (2.6,-0.8) {\tok{10}}; \node at (4.2,-0.8) {\tok{10}};
+    \draw[catanred,line width=1.2pt,rounded corners,visible on=<2->] (1.8,-1.7) rectangle (5.0,0.1);
+    \node[font=\small,anchor=west,visible on=<2->,text=catanred,align=left] at (5.4,-0.8) {brick and ore\\on the same roll};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> E is reasonable too: same pips, city pair.
+    \item<2-> But its two 10s mean the brick and the ore come on the same roll: a duplicate.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+  \begin{uncoverenv}<3->
+  \begin{workedexample}[Verdict for seat 1]
+    Take F first; look for \ore{} and \wood{} with your second pick. You will not get B
+    (someone will grab it), but you will be the player with brick on a brick-poor
+    board, and everybody will have to deal with you.
+  \end{workedexample}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Example: you are in seat 4}{Back-to-back picks: build a matched pair}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.6]
+    \exampleboardhexes
+    \exampleboardspots
+    \only<1->{\settlementat{-2}{1}{5}{catanblue}}
+    \only<2->{\settlementat{1}{0}{4}{catanblue}}
+    \only<4->{\highlighthex{-1}{1}{catanred}\highlighthex{1}{0}{catanred}}
+    \only<4->{\robberat{1}{0}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{itemize}
+    \item<1-> Suppose B and E are both still open when your turn comes. They are far apart, so you may own both.
+    \item<2-> B + E: $13 + 11 = $ \textbf{24 pips}.
+    \item<3-> Every resource except \wood{}; the scarce brick; the city engine twice over.
+    \item<4-> Price: both touch a red \tok{6}. A 6 pays you two cards, but you are a juicy robber target.
+    \item<5-> No \wood{}: you need a trade or a well-chosen third settlement before building roads.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Denial: the spot others want}{The distance rule blocks every adjacent corner}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.72]
+    \catanhex{-2}{0}{brick}{11}
+    \catanhex{-1}{0}{wood}{5}
+    \catanhexplain{0}{0}{desert}
+    \catanhex{-2}{1}{wheat}{9}
+    \catanhex{-1}{1}{sheep}{6}
+    \catanhex{0}{1}{brick}{10}
+    \catanhex{-2}{2}{ore}{5}
+    \catanhex{-1}{2}{wheat}{4}
+    \spotat{-1}{0}{4}{A}
+    \spotat{-2}{1}{5}{B}
+    \spotat{-1}{1}{4}{D}
+    \spotat{-2}{0}{5}{G}
+    \only<2|handout:0>{\settlementat{-2}{1}{5}{catanblue}\blockedat{-1}{0}{4}\blockedat{-1}{1}{4}}
+    \only<3->{\settlementat{-1}{0}{4}{catanblue}\blockedat{-2}{1}{5}\blockedat{-2}{0}{5}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> B, A and D all touch the \sheep{} \tok{6}.
+    \item<2-> Whoever takes B removes \textbf{both} A and D from the draft.
+    \item<3-> Likewise, A blocks B and G.
+    \item<4-> When two candidates are close, prefer the one that also takes away a spot your rival would love.
+    \item<4-> Not spite: just counting two effects of one move.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How a strong opponent exploits a weak opening}{Recognise it from the other side of the table}
+  \begin{center}
+  \begin{tikzpicture}[c/.style={draw=catanred,fill=catanred!5,rounded corners=3pt,
+      line width=0.8pt,text width=6.2cm,align=left,font=\small,minimum height=1.45cm}]
+    \node[c] at (0,0.85) {\textbf{No brick on a brick-poor board.} He refuses brick, or sells it 2-for-1. You build no roads; he takes the spots near you.};
+    \node[c,visible on=<2->] at (6.7,0.85) {\textbf{You sit on one big number.} He robs it at every 7, and you have nothing else.};
+    \node[c,visible on=<3->] at (0,-0.85) {\textbf{Great first spot, no plan for the second.} He sits after you in the snake and takes exactly the spot you hoped for.};
+    \node[c,visible on=<4->] at (6.7,-0.85) {\textbf{Your opening reveals your plan.} Wood + brick: he cuts your roads. Ore + wheat: nobody trades you wood and brick.};
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<5->
+  \begin{versusrival}[The cure for all four]
+    Run the census, score the spots, and choose your first settlement with your second one in mind.
+  \end{versusrival}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The method in three steps}
+  \begin{center}
+  \begin{tikzpicture}[s/.style={draw=catanaccent,fill=catanwheat!20,line width=1pt,
+      text width=3.5cm,align=center,minimum height=2.4cm,font=\small,rounded corners=3pt}]
+    \node[s] (a) at (0,0) {\textbf{1. Census}\\[1mm] pips per resource; circle the scarce one\\(1 minute)};
+    \node[s,visible on=<2->] (b) at (4.6,0) {\textbf{2. Score}\\[1mm] worksheet for 3--4 candidates; short list};
+    \node[s,visible on=<3->] (c) at (9.2,0) {\textbf{3. Choose}\\[1mm] lead of 2+? take it. Else take the irreplaceable one};
+    \draw[catanarrow,visible on=<2->] (a) -- (b);
+    \draw[catanarrow,visible on=<3->] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  \uncover<4->{\centering And while you choose: what will be left for your second pick?\par}
+\end{frame}
+
+% =====================================================================
+\section{Wrap-up}
+
+\begin{frame}{Homework}{Play two games this week, or practise setup on random boards in an app}
+  \begin{practice}
+    \small
+    \begin{enumerate}\small
+      \item \textbf{Census first.} Before anybody places, write down the pips per resource. Circle the scarce one.
+      \item \textbf{Short list.} Score your top 3--4 candidates with the worksheet; write the scores down.
+      \item \textbf{Replaceability.} Before your first pick, predict what is left for your second. Compare afterwards.
+      \item \textbf{Score his spots too.} Your rival's two settlements versus yours: who won the setup?
+      \item \textbf{After the game.} Your total pips, how many different numbers, turns to first road and third settlement.
+    \end{enumerate}
+    Keep the notes: in Lecture 9 we use this habit to track the whole table.
+  \end{practice}
+\end{frame}
+
+\begin{frame}{Summary (1/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item The two starting settlements are your most leveraged decision: three pips per settlement are worth about ten cards over a game.
+    \item Pip total first: 6 and 8 are 5-pip hexes; on a standard board 13 pips is the ceiling, 11--12 is a strong opening.
+    \item Prefer three different resources and three different numbers: same average, but steadier and harder to punish.
+    \item Run a resource census: fair share is about 13 pips for a four-hex resource, about 10 for a three-hex one. A scarce resource is worth more than its pips.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+\begin{frame}{Summary (2/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item \wood{} and \brick{} drive the early game; \ore{} and \wheat{} the late game; \wheat{} is needed in three of the four builds.
+    \item Desert spots lose a third of their potential; a spot relying on one red number is a robber magnet.
+    \item Harbours are a tie-breaker at setup, and only if you produce what they trade.
+    \item Worksheet: pips, diversity, duplicates, scarcity, engine, fragility, harbour.
+    \item Choose your first settlement with your second in mind: if the top spot does not clearly lead, take the irreplaceable one.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+
+\begin{frame}{Quiz (1/9)}
+  \begin{quiz}{1}
+    \item How many pips does a hex with a 6 or 8 token have?
+      \begin{choices}\item 3 \item 4 \item 5 \item 6\end{choices}
+    \item On a standard board (red numbers never adjacent), what is the highest possible pip total of a single intersection?
+      \begin{choices}\item 12 \item 13 \item 14 \item 15\end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (2/9)}
+  \begin{quiz}{3}
+    \item An intersection touches \tok{6}, \tok{9} and \tok{4}. What is its pip total, and roughly how many cards per round does a settlement there produce in a four-player game?
+    \item Spot X touches \tok{8}, \tok{9}, \tok{9}; spot Y touches \tok{8}, \tok{9}, \tok{5}. Which is true?
+      \begin{choices}
+        \item X produces more cards on average.
+        \item Same average, but Y pays out on more rolls.
+        \item Y produces more cards on average.
+        \item Same average, but X pays out on more rolls.
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (3/9)}
+  \begin{quiz}{5}
+    \item For spots X and Y of the previous question, compute the probability that a single roll pays each of them at least one card.
+    \item What is the ``fair share'' of pips for a resource with four hexes, and for one with three hexes? Where do the numbers come from?
+    \item A board's census shows \ore{}: 7 pips. Which conclusion is best?
+      \begin{choices}
+        \item Ore does not matter on this board; ignore it.
+        \item Ore is scarce; an ore spot is worth more than its pips suggest.
+        \item Ore is plentiful; you can get it later.
+        \item The census only matters for brick.
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (4/9)}
+  \begin{quiz}{8}
+    \item Which resource is used in three of the four build types?
+      \begin{choices}\item \wood{} \item \sheep{} \item \wheat{} \item \ore{}\end{choices}
+    \item Which pair of resources matters most in the early game?
+      \begin{choices}\item \ore{} and \wheat{} \item \wood{} and \brick{} \item \sheep{} and \ore{} \item \wheat{} and \sheep{}\end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (5/9)}
+  \begin{quiz}{10}
+    \item What is the main drawback of an intersection next to the desert?
+      \begin{choices}
+        \item The robber must return to the desert after every 7.
+        \item It only has two producing hexes, so a third of its potential is missing.
+        \item You cannot build roads next to the desert.
+        \item It cannot receive starting resources.
+      \end{choices}
+    \item A spot touches the \tok{6} and has the desert and a \tok{3} as its other neighbours. Which worksheet penalty applies, and why does it matter against a strong opponent?
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (6/9)}
+  \begin{quiz}{12}
+    \item In a four-player snake draft, how many placements by other players happen between the two picks of the player in seat 1?
+      \begin{choices}\item 0 \item 2 \item 4 \item 6\end{choices}
+    \item What is the special advantage of seat 4 during setup?
+      \begin{choices}
+        \item It places first in the second round and also rolls first.
+        \item It places its two settlements back to back, so it can pick a matching pair.
+        \item It receives starting resources for both settlements.
+        \item It may ignore the distance rule once.
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (7/9)}{Questions 14--17 and 20 use the example board}
+  \begin{columns}[c]
+  \begin{column}{0.34\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.5]
+    \exampleboardhexes
+    \exampleboardspots
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.64\textwidth}
+  \begin{quiz}{14}
+    \item What are the pip total and the resources of spot C?
+    \item Why can you not own both A and B?
+      \begin{choices}
+        \item They are on the same hex, which is not allowed.
+        \item They are adjacent corners: the distance rule forbids it.
+        \item One player may not touch the same number twice.
+        \item The desert lies between them.
+      \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (8/9)}{Example board (brick is scarce)}
+  \begin{columns}[c]
+  \begin{column}{0.34\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.5]
+    \exampleboardhexes
+    \exampleboardspots
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.64\textwidth}
+  \begin{quiz}{16}
+    \item Compute the worksheet score of spot E (\wheat{} 6, \brick{} 10, \ore{} 10) step by step.
+    \item Seat 1: B scores 15 and F scores 14. By the replaceability rule, which do you take?
+      \begin{choices}
+        \item B: the higher score always wins.
+        \item F: the scores are close and brick will be gone by your second pick.
+        \item B, because ore is plentiful.
+        \item Neither; take the spot with the most red numbers.
+      \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (9/9)}
+  \begin{columns}[c]
+  \begin{column}{0.64\textwidth}
+  \begin{quiz}{18}
+    \item When is a 2:1 harbour a good reason to choose a coastal starting spot?
+      \begin{choices}
+        \item Always; harbours are the strongest spots on the board.
+        \item Never during setup.
+        \item When you will produce plenty of the resource that harbour trades.
+        \item Only if the harbour is a generic 3:1 harbour.
+      \end{choices}
+    \item Yours totals 20 pips (10 per settlement), your rival's 26. Roughly how many more cards does he expect over a 60-roll game?
+    \item Example board: which lettered spots become illegal for everybody once someone builds on B?
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.34\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.5]
+    \exampleboardhexes
+    \exampleboardspots
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+
+\begin{frame}{Solutions (1/5)}
+  \begin{solutions}{1}
+    \item \answer{(c) 5.} The 6 and the 8 can each be rolled in 5 ways out of 36. That is why they are red and the best single hexes.
+    \item \answer{(b) 13.} A corner touches at most one red number on a standard board, so the best is $5+4+4=13$. 14 or 15 would need two reds side by side, which the official placement forbids.
+    \item \answer{12 pips, about 1.33 cards per round.} $5+4+3=12$; per round of four rolls a settlement yields about $4\cdot 12/36 = 12/9\approx 1.33$ cards.
+    \item \answer{(b).} Both have 13 pips, so the average is equal. Y covers three numbers and pays on 13 of 36 rolls; X covers two and pays on 9 of 36 (two cards when a 9 comes).
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/5)}
+  \begin{solutions}{5}
+    \item \answer{X: $9/36 = 25\%$; Y: $13/36\approx 36\%$.} X pays on an 8 or a 9 ($5+4$ ways), Y on an 8, 9 or 5 ($5+4+4$ ways).
+    \item \answer{About 13 and about 10.} 58 pips on 18 producing hexes is about 3.2 per hex; four hexes give about 13, three hexes about 10.
+    \item \answer{(b).} Ore has three hexes, fair share about 10; at 7 pips it is 3 below, so scarce. Scarce resources must be bought from their owners. (c) is the opposite of the truth; (a) ignores that every city needs three ore.
+    \item \answer{(c) \wheat{}.} Wheat is needed for settlements, cities and development cards. Every other resource appears in only two builds.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/5)}
+  \begin{solutions}{9}
+    \item \answer{(b) \wood{} and \brick{}.} Early on everyone builds roads and settlements, which both need wood and brick. Ore and wheat dominate later.
+    \item \answer{(b).} The desert never produces, so the spot has only two producing hexes. (a) is false: the robber only \emph{starts} on the desert.
+    \item \answer{Fragility, $-1$.} The \tok{6} gives 5 of the spot's 7 pips, more than half. When your rival robs that hex the spot is almost silent, and it is the obvious target.
+    \item \answer{(d) 6.} Seat 1 places 1st and 8th; placements 2--7 happen in between, so many good spots will be gone.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/5)}
+  \begin{solutions}{13}
+    \item \answer{(b).} Seat 4 places 4th and 5th, so it can choose two complementary settlements without interference. The other options are not rules.
+    \item \answer{12 pips: \wood{}, \ore{}, \sheep{}.} C touches \wood{} 9 (4 pips), \ore{} 8 (5 pips) and \sheep{} 4 (3 pips).
+    \item \answer{(b).} A and B are neighbouring corners (they share the edge between the \wheat{} 9 and the \sheep{} 6). Sharing a hex alone is perfectly legal.
+    \item \answer{14.} Pips $5+3+3=11$; three resources $+1$; repeated 10 $-1$; one hex of scarce brick $+2$; \ore{}+\wheat{} city pair $+1$. Total $11+1-1+2+1 = 14$.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/5)}
+  \begin{solutions}{17}
+    \item \answer{(b).} A one-point lead is noise. Ore, wheat and sheep spots will still exist after six placements; brick spots will not. (a) ignores the snake; (d) is a pip-only habit.
+    \item \answer{(c).} A 2:1 harbour only pays if you feed it, ideally from a strong hex of its resource. Generic 3:1 harbours are weaker than matched 2:1 ones.
+    \item \answer{About 10 cards.} Over 60 rolls a pip yields $60/36 = 5/3$ cards: $\frac{5}{3}\times 26\approx 43$ against $\frac{5}{3}\times 20\approx 33$. Two and a half settlements' worth.
+    \item \answer{A and D.} B is adjacent to A and to D (all three surround the \sheep{} 6). C, E, F and G are not adjacent to B and stay legal.
+  \end{solutions}
+\end{frame}
+
+\end{document}

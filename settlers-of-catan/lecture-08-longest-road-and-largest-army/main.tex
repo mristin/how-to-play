@@ -1,0 +1,1777 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{8}{Longest Road and Largest Army}{The two-point swings that decide close games}
+
+% ---------------------------------------------------------------------
+%  Deck-local helpers
+% ---------------------------------------------------------------------
+% A thick cross over edge k of hex (q,r): "this segment does not count".
+\newcommand{\crossroad}[3]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \begin{scope}[shift={({60+60*(#3)}:0.866)}]
+      \draw[catanaccent,line width=2.2pt] (-0.2,-0.2) -- (0.2,0.2) (-0.2,0.2) -- (0.2,-0.2);
+    \end{scope}
+  \end{scope}%
+}
+% A dashed (planned, not yet built) road on edge k of hex (q,r).
+\newcommand{\ghostroadat}[4]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \draw[line width=2.6pt,#4,dash pattern=on 3pt off 2pt,shorten <=5.6pt,shorten >=5.6pt]
+      ({30+60*(#3)}:1) -- ({90+60*(#3)}:1);
+  \end{scope}%
+}
+% A dashed (planned) settlement on corner k of hex (q,r).
+\newcommand{\ghostsettlementat}[4]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \node[draw=#4,fill=white,minimum size=7pt,inner sep=0pt,line width=0.9pt,
+      dash pattern=on 1.5pt off 1pt] at ({30+60*(#3)}:1) {};
+  \end{scope}%
+}
+\tikzset{
+  flow/.style={draw=catanaccent,fill=white,rounded corners=2pt,align=center,
+    font=\scriptsize,inner sep=3pt,line width=0.7pt},
+  flowyes/.style={flow,fill=catansheep!25},
+  flowno/.style={flow,fill=catanred!10},
+  dot/.style={circle,fill=black!70,inner sep=0pt,minimum size=4pt},
+}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Last week, this week}
+  \begin{columns}[T]
+  \begin{column}{0.47\textwidth}
+    \begin{workedexample}[Last week: development cards]
+      What is in the deck, when to buy, and how to time each card.
+    \end{workedexample}
+  \end{column}
+  \begin{column}{0.47\textwidth}
+    \begin{keyidea}[This week: the two special cards]
+      The \alert{Longest Road} and the \alert{Largest Army}: 2\VP\ each, and
+      both can change hands in the middle of a turn.
+    \end{keyidea}
+  \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<2-> Close games are often decided not by who built the most, but by
+      who held one of these cards at the right moment.
+    \item<3-> Good news: these races are pure counting, and counting can be learned in a week.
+    \item<4-> Your rival plays them on instinct. Count better and you see the steal
+      coming, refuse races you cannot win, and win the ones you choose.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Objectives}
+  \begin{objectives}
+  \begin{itemize}
+    \item Know the exact rules for both special cards, including ties and broken roads.
+    \item Understand why taking a special card from the leader is a 4\VP\ swing.
+    \item Compare the cost per victory point of every way to score.
+    \item Count the length of any road network correctly, including forks and loops.
+    \item Break an opponent's road, and build roads that are hard to break.
+    \item Decide which race to contest, which to concede, and when to make the late steal.
+  \end{itemize}
+  \end{objectives}
+\end{frame}
+
+% =====================================================================
+\section{Why two cards decide so many games}
+\partslide{Part 1}{Why two cards decide so many games}
+
+\begin{frame}{Points that can move}{Buildings stay put. Special cards travel.}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanblue,line width=1pt,rounded corners,minimum width=2.2cm,minimum height=1cm,
+      font=\small\bfseries] (you) at (0,0) {You};
+    \node[draw=catanred,line width=1pt,rounded corners,minimum width=2.2cm,minimum height=1cm,
+      font=\small\bfseries] (rival) at (4.4,0) {Rival};
+    % settlements stay
+    \node[draw=black,fill=catanblue,minimum size=8pt,inner sep=0pt] at (0,-1.3) {};
+    \node[font=\scriptsize,align=center] at (0,-1.9) {settlement: 1\VP\\stays forever};
+    \node[draw=black,fill=catanred,minimum size=8pt,inner sep=0pt] at (4.4,-1.3) {};
+    \node[font=\scriptsize,align=center] at (4.4,-1.9) {settlement: 1\VP\\stays forever};
+    % special card
+    \node[draw=catanaccent,fill=catanwheat!40,line width=1pt,rounded corners=2pt,
+      minimum width=1.3cm,minimum height=1.7cm,font=\scriptsize\bfseries,align=center]
+      (card) at (4.4,2.1) {Longest\\Road\\[1mm]2\VP};
+    \node[draw=catanaccent,fill=catanwheat!40,line width=1pt,rounded corners=2pt,
+      minimum width=1.3cm,minimum height=1.7cm,font=\scriptsize\bfseries,align=center,
+      visible on=<2->] (card2) at (0,2.1) {Longest\\Road\\[1mm]2\VP};
+    \draw[catanarrow,visible on=<2->] (card.west) to[bend right=25] node[above,font=\scriptsize]{taken!} (card2.east);
+    \draw[catanarrowthin,gray] (card) -- (rival);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> A settlement is 1\VP. A city upgrade is 1\VP.
+    \item<1-> Each special card is \alert{2\VP}.
+    \item<2-> The real reason they matter: they can be \alert{taken away}.
+    \item<3-> No one can remove your settlement from the board. The special cards
+      move from player to player.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The 4-point swing}{One action, four points of difference}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[yscale=0.42,xscale=1]
+    \draw[gray!50] (-0.3,0) -- (4.3,0);
+    \foreach \y in {2,4,6,8,10} {\draw[gray!25] (-0.3,\y) -- (4.3,\y);
+      \node[font=\tiny,gray,left] at (-0.3,\y) {\y};}
+    \draw[catanaccent,dashed,line width=0.8pt] (-0.3,10) -- (4.3,10) node[right,font=\tiny]{win};
+    % you
+    \fill[catanblue] (0,0) rectangle (1.2,7);
+    \fill[catanblue!45,visible on=<2->] (0,7) rectangle (1.2,9);
+    \draw[catanblue,visible on=<2->] (0,7) rectangle (1.2,9);
+    \node[font=\small\bfseries] at (0.6,-0.9) {You};
+    \node[font=\small\bfseries] at (0.6,7.6) {\only<1|handout:0>{7}};
+    \node[font=\small\bfseries] at (0.6,8.1) {\only<2->{9}};
+    % rival
+    \fill[catanred] (2.6,0) rectangle (3.8,6);
+    \fill[alt=<1|handout:0>{catanred}{catanred!12}] (2.6,6) rectangle (3.8,8);
+    \draw[catanred,dashed,visible on=<2->] (2.6,6) rectangle (3.8,8);
+    \node[font=\small\bfseries] at (3.2,-0.9) {Rival};
+    \node[font=\small\bfseries] at (3.2,8.6) {\only<1|handout:0>{8}};
+    \node[font=\small\bfseries] at (3.2,6.6) {\only<2->{6}};
+    \draw[catanarrow,visible on=<2->] (2.5,7) to[bend right=30] (1.3,8);
+    \node[callout,visible on=<3->] at (2,12) {gap: $-1$ \;$\to$\; $+3$};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> Before: you 7, your rival 8, and he holds a special card.
+    \item<2-> You take it: you \alert{gain 2}, he \alert{loses 2}. Now 9--6.
+    \item<3-> The gap between you moved by \alert{4 points} in one action.
+  \end{itemize}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[The 4-point swing]
+    No other move in the base game changes the score difference by four.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{20\% of a win, without warning}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {1,...,10} {
+      \pgfmathsetmacro{\x}{(\i-1)*1.05}
+      \ifnum\i<9
+        \draw[fill=catanblue!25,draw=catanblue] (\x,0) rectangle ++(0.95,0.8);
+      \else
+        \draw[fill=catanwheat!60,draw=catanaccent,line width=1pt] (\x,0) rectangle ++(0.95,0.8);
+      \fi
+      \node[font=\scriptsize] at (\x+0.475,0.4) {\i};
+    }
+    \draw[|-|,gray] (0,-0.1) -- (8.35,-0.1)
+      node[midway,below=2pt,font=\scriptsize]{settlements and cities};
+    \draw[|-|,gray] (8.4,-0.1) -- (10.45,-0.1)
+      node[midway,below=2pt,font=\scriptsize\bfseries,text=catanaccent]{one special card};
+  \end{tikzpicture}
+  \vspace{3mm}
+  \begin{itemize}
+    \item<2-> A typical winning total: a handful of settlements and cities, plus
+      2--4 points from somewhere else.
+    \item<3-> A special card is \alert{20\%} of the points you need to win.
+    \item<4-> It can be gained at the very end of the game, in the middle of a turn,
+      without warning.
+    \item<5-> That is why strong players always know who is ``one road'' or ``one
+      knight'' away from a card.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Longest Road: the exact rules}
+  \begin{rulebox}[Longest Road]
+  \begin{itemize}
+    \item<1-> You need a \emph{continuous} road of \alert{at least 5} segments to claim the card.
+    \item<2-> Only the single longest continuous path counts. Branches do not add to it.
+    \item<3-> To take the card from its holder you need a \emph{strictly longer}
+      road. A \alert{tie keeps} the card with the current holder.
+    \item<4-> A road is broken only by an \emph{opponent's} settlement or city on an
+      intersection in the middle of it. Roads never break roads, and your own
+      settlements never break your own road.
+    \item<5-> The card is claimed immediately, even in the middle of your turn,
+      and a player who reaches 10\VP\ this way wins on the spot.
+  \end{itemize}
+  \end{rulebox}
+\end{frame}
+
+\begin{frame}{When the holder's road is broken}{The official procedure, step by step}
+  \centering
+  \begin{tikzpicture}[node distance=6mm and 8mm]
+    \node[flow,text width=3.2cm] (start) {The holder's road is broken};
+    \node[flow,text width=4.0cm,below=of start,visible on=<2->] (q1)
+      {Does the holder still have the longest road (or is tied for longest)?};
+    \node[flowyes,text width=2.6cm,right=12mm of q1,visible on=<3->] (keep)
+      {The holder \textbf{keeps} the card};
+    \node[flow,text width=4.0cm,below=of q1,visible on=<4->] (q2)
+      {Does exactly one other player now have the longest road of 5 or more?};
+    \node[flowyes,text width=2.6cm,right=12mm of q2,visible on=<5->] (take)
+      {That player \textbf{takes} it};
+    \node[flowno,text width=3.6cm,left=12mm of q2,visible on=<6->] (aside)
+      {Several others tie for longest, or nobody has 5+: the card is \textbf{set aside}};
+    \node[flow,text width=3.6cm,below=4mm of aside,visible on=<7->] (wait)
+      {\ldots until one player has a unique longest road of at least 5};
+    \draw[catanarrowthin,visible on=<2->] (start) -- (q1);
+    \draw[catanarrowthin,visible on=<3->] (q1) -- node[above,font=\scriptsize]{yes} (keep);
+    \draw[catanarrowthin,visible on=<4->] (q1) -- node[right,font=\scriptsize]{no} (q2);
+    \draw[catanarrowthin,visible on=<5->] (q2) -- node[above,font=\scriptsize]{yes} (take);
+    \draw[catanarrowthin,visible on=<6->] (q2) -- node[above,font=\scriptsize]{no} (aside);
+    \draw[catanarrowthin,visible on=<7->] (aside) -- (wait);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Largest Army: the exact rules}
+  \begin{rulebox}[Largest Army]
+  \begin{itemize}
+    \item<1-> The first player to have \alert{3 played knights} takes the card.
+    \item<2-> To take the card from its holder you need \emph{strictly more}
+      played knights. Equal is not enough.
+    \item<3-> Only knights face up in front of you count. Knights in your hand count for nothing.
+    \item<4-> At most one development card per turn, and not one bought this turn:
+      you add \alert{at most one knight per turn}.
+    \item<5-> Played knights are never lost, so the card only changes hands when
+      someone plays a knight.
+  \end{itemize}
+  \end{rulebox}
+\end{frame}
+
+\begin{frame}{An asymmetry worth exploiting}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\small\bfseries,anchor=east] at (-0.4,1.6) {Largest Army};
+    \foreach \n/\x in {3/0,4/2,5/4} {\node[circle,draw=catanaccent,line width=0.9pt,
+      fill=white,font=\small\bfseries,minimum size=8mm] (a\n) at (\x,1.6) {\n};}
+    \draw[catanarrow] (a3) -- (a4);
+    \draw[catanarrow] (a4) -- (a5);
+    \node[font=\scriptsize,anchor=west] at (4.6,1.6) {only moves \alert{forward}};
+    \node[font=\small\bfseries,anchor=east,visible on=<2->] at (-0.4,0) {Longest Road};
+    \foreach \n/\x in {3/0,7/4} {\node[circle,draw=catanaccent,line width=0.9pt,
+      fill=white,font=\small\bfseries,minimum size=8mm,visible on=<2->] (r\n) at (\x,0) {\n};}
+    \draw[catanarrow,catanred,visible on=<2->] (r7) to[bend left=35]
+      node[below,font=\scriptsize,text=black]{one opponent settlement} (r3);
+    \node[font=\scriptsize,anchor=west,visible on=<2->] at (4.6,0) {can move \alert{backwards}};
+  \end{tikzpicture}
+  \vspace{4mm}
+  \begin{itemize}
+    \item<1-> Once you hold the army, the only threat is someone playing \emph{more} knights than you.
+    \item<2-> The Longest Road can shrink: a single settlement can cut your road in half.
+    \item<3-> We will exploit both facts in this lecture.
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{What a special card really costs}
+\partslide{Part 2}{What a special card really costs}
+
+\begin{frame}{Every VP has a price}{Rough numbers for a 4-player game; ``cards'' = resource cards}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.0}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.5cm} c c >{\raggedright\arraybackslash}X}
+  \toprule
+  VP source & Typical price & VP & Cards/VP & Side effects \\
+  \midrule
+  Settlement & 4 cards + about 2 roads (4 cards) & 1 & $\approx 8$ & New production, harbour access, blocks spots \\
+  City & 5 cards (3 \ore, 2 \wheat) & 1 & 5 & Doubles production of that corner \\
+  Dev card (VP card only) & 3 cards per draw, 5 of 25 are VP & 1 & $\approx 15$ & Other draws are knights or progress cards \\
+  Longest Road (uncontested) & 5 roads = 10 cards & 2 & 5 & Roads reach new spots; can be stolen or broken \\
+  Longest Road (contested) & 7--9 roads = 14--18 cards & 2 & 7--9 & Arms race; nothing left for settlements \\
+  Largest Army & about 5.4 dev cards = 16 cards & 2 & $\approx 8$ & 3 robber moves, plus about 1 VP card and 1--2 progress cards \\
+  \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Cards per victory point, side by side}{Shorter bar = cheaper point}
+  \centering
+  \begin{tikzpicture}[x=0.55cm,y=0.62cm]
+    \foreach \lab/\v/\y/\c/\s in {
+        Settlement/8/0/catanbrick/1,
+        City/5/1/catanore/2,
+        Dev card (VP only)/15/2/catanwheat/3,
+        Longest Road (uncontested)/5/3/catanwood/4,
+        Longest Road (contested)/7/4/catanwood/5,
+        Largest Army/8/5/catanaccent/6} {
+      \node[anchor=east,font=\footnotesize,visible on=<\s->] at (-0.2,-\y) {\lab};
+      \fill[\c,visible on=<\s->] (0,-\y-0.3) rectangle (\v,-\y+0.3);
+    }
+    \fill[catanwood!40,visible on=<5->] (7,-4.3) rectangle (9,-3.7);
+    \node[font=\scriptsize,anchor=west,visible on=<1->] at (8.1,0) {$\approx 8$};
+    \node[font=\scriptsize,anchor=west,visible on=<2->] at (5.1,-1) {5};
+    \node[font=\scriptsize,anchor=west,visible on=<3->] at (15.1,-2) {$\approx 15$};
+    \node[font=\scriptsize,anchor=west,visible on=<4->] at (5.1,-3) {5};
+    \node[font=\scriptsize,anchor=west,visible on=<5->] at (9.1,-4) {7--9};
+    \node[font=\scriptsize,anchor=west,visible on=<6->] at (8.1,-5) {$\approx 8$};
+    \draw[gray] (0,0.5) -- (0,-5.5);
+    \foreach \t in {0,5,10,15} {\draw[gray] (\t,-5.5) -- (\t,-5.65)
+      node[below,font=\tiny]{\t};}
+    \node[callout,anchor=west,visible on=<7->] at (11.2,-4)
+      {cheap only if\\nobody fights you};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Where the Largest Army price comes from}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.62]
+    \foreach \i in {0,...,24} {
+      \pgfmathtruncatemacro{\col}{mod(\i,5)}
+      \pgfmathtruncatemacro{\row}{\i/5}
+      \ifnum\i<14
+        \draw[alt=<2->{fill=catanaccent!70}{fill=gray!15},draw=black!60]
+          (\col*1.1,-\row*1.4) rectangle ++(0.9,1.2);
+        \node[font=\tiny\bfseries] at (\col*1.1+0.45,-\row*1.4+0.6) {K};
+      \else\ifnum\i<19
+        \draw[fill=catanwheat!50,draw=black!60] (\col*1.1,-\row*1.4) rectangle ++(0.9,1.2);
+        \node[font=\tiny\bfseries] at (\col*1.1+0.45,-\row*1.4+0.6) {VP};
+      \else
+        \draw[fill=catansea!40,draw=black!60] (\col*1.1,-\row*1.4) rectangle ++(0.9,1.2);
+        \node[font=\tiny\bfseries] at (\col*1.1+0.45,-\row*1.4+0.6) {P};
+      \fi\fi
+    }
+  \end{tikzpicture}
+
+  {\scriptsize K = knight (14), VP = victory point (5), P = progress (6)}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{itemize}
+    \item<2-> Each card is a knight with probability $\frac{14}{25} = 0.56$.
+    \item<3-> Expected draws for 3 knights: $3 / 0.56 \approx 5.4$ cards.
+    \item<4-> At 3 resource cards each: $5.4 \times 3 \approx 16$ cards.
+    \item<5-> On the way you pull, on average, about one VP card and one or two
+      progress cards.
+  \end{itemize}
+  \begin{uncoverenv}<6->
+  \begin{keyidea}
+    The Largest Army is rarely ``only'' 2\VP.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Roads are worth zero on their own}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\small] (road) at (0,2) {1 road = \wood\ + \brick};
+    \node[font=\small,below=3mm of road] (zero) {= \alert{0\VP}};
+    \node[font=\small,below=6mm of zero,visible on=<2->] (five) {5 roads = 10 cards};
+    \node[font=\small,below=3mm of five,visible on=<2->,align=center] (chance)
+      {= 0\VP\ + a \emph{chance}\\at 2\VP};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{uncoverenv}<3->
+  \begin{keyidea}[Roads are worth zero on their own]
+    The Longest Road is cheap only when the roads were going to be built
+    anyway --- to reach new settlement spots or a harbour.
+  \end{keyidea}
+  \end{uncoverenv}
+  \begin{itemize}
+    \item<4-> A road that does two jobs at once is the \alert{best} road in the game.
+    \item<5-> A road built only to win a road race is the \alert{most expensive} road in the game.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The dual-purpose discount}{Five roads you needed anyway}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.88]
+    \catanhex{-1}{0}{sheep}{10}
+    \catanhex{0}{0}{wood}{8}
+    \catanhex{1}{0}{brick}{5}
+    \catanhex{2}{0}{wheat}{9}
+    \catanhex{-1}{1}{ore}{3}
+    \catanhex{0}{1}{wheat}{4}
+    \catanhex{1}{1}{sheep}{6}
+    \roadat{0}{0}{2}{catanblue}
+    \only<2->{\roadat{0}{0}{3}{catanblue}\roadat{0}{0}{4}{catanblue}}
+    \only<3->{\roadat{1}{0}{3}{catanblue}\roadat{1}{0}{4}{catanblue}}
+    \settlementat{0}{0}{3}{catanblue}
+    \only<1|handout:0>{\spotat{0}{0}{5}{A}\spotat{1}{0}{5}{B}}
+    \only<2|handout:0>{\spotat{1}{0}{5}{B}}
+    \only<2->{\settlementat{0}{0}{5}{catanblue}}
+    \only<3->{\settlementat{1}{0}{5}{catanblue}}
+    \only<4->{\roadnum{0}{0}{2}{1}\roadnum{0}{0}{3}{2}\roadnum{0}{0}{4}{3}
+      \roadnum{1}{0}{3}{4}\roadnum{1}{0}{4}{5}}
+    \node[callout,visible on=<4->] (c) at (3.2,1.9) {5 segments: card for 0 extra};
+    \draw[catanarrow,visible on=<4->] (c) -- (\cornerpt{1}{0}{5});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> You plan two new spots, A and B, each two roads away, in a line.
+    \item<2-> Roads 2--3 reach A: needed for the settlement anyway.
+    \item<3-> Roads 4--5 reach B: also needed anyway.
+    \item<4-> Your initial road is the fifth segment. The marginal price of
+      2\VP\ was \alert{0 cards}.
+    \item<5-> Compare: 5 roads into empty desert cost 10 cards for 0 new production.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The road race money pit}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.7cm,y=0.33cm]
+    \draw[gray] (0,0) -- (8.6,0);
+    \foreach \v/\x/\c/\s/\who in {6/0.3/catanred/1/Rival,7/2.3/catanblue/2/You,
+        8/4.3/catanred/3/Rival,9/6.3/catanblue/4/You} {
+      \fill[\c,visible on=<\s->] (\x,0) rectangle (\x+1.4,\v);
+      \node[font=\scriptsize\bfseries,visible on=<\s->] at (\x+0.7,\v+0.8) {\v};
+      \node[font=\scriptsize,visible on=<\s->] at (\x+0.7,-0.9) {\who};
+    }
+    \node[callout,visible on=<5->] at (4.3,13) {8--10 cards each\\on roads to nowhere};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{uncoverenv}<5->
+  \begin{pitfall}[The road race money pit]
+    While you two escalate, the third player --- or your rival's city plan ---
+    quietly wins.
+  \end{pitfall}
+  \end{uncoverenv}
+  \begin{itemize}
+    \item<6-> If your roads stopped leading to settlement spots, stop and ask:
+      ``Would these 4 cards build a city instead?''
+    \item<7-> Usually the answer is yes.
+    \item<8-> And each player has only 15 roads in total.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Counting a road correctly}
+\partslide{Part 3}{Counting a road correctly}
+
+\begin{frame}{The counting rule}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> Most mistakes in road races are \alert{counting} mistakes.
+    \item<2-> People count every segment and announce ``I have 9''.
+    \item<3-> The rule counts only the longest path you can trace \alert{without
+      using any segment twice}.
+    \item<4-> You may pass through an intersection more than once (that is how loops work).
+    \item<5-> You cannot ``jump'' from one branch to another.
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[dot] (a) at (0,0) {};
+    \node[dot] (b) at (1.2,0) {};
+    \node[dot] (c) at (2.4,0) {};
+    \node[dot] (d) at (3.6,0) {};
+    \node[dot] (e) at (2.4,1.2) {};
+    \node[dot] (f) at (2.4,-1.2) {};
+    \draw[catanwheat,line width=9pt,line cap=round,line join=round,opacity=0.7,visible on=<3->]
+      (a.center) -- (b.center) -- (c.center) -- (e.center);
+    \draw[catanblue,line width=2.5pt] (a) -- (b) -- (c) -- (d) (c) -- (e) (c) -- (f);
+    \node[callout,visible on=<3->] at (0.6,1.2) {a path: 3};
+    \draw[catanred,dashed,line width=1pt,-{Stealth},visible on=<5->] (e) to[bend left=40] (d);
+    \node[font=\bfseries,text=catanred,visible on=<5->] at (3.6,1.05) {$\times$};
+    \node[callout,visible on=<5->,draw=catanred] at (3.6,-1.2) {no jumping};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Counting a straight road, segment by segment}
+  \begin{columns}[c]
+  \begin{column}{0.58\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    \catanhex{0}{0}{wheat}{9}
+    \catanhex{1}{0}{wood}{4}
+    \catanhex{2}{0}{ore}{6}
+    \catanhex{3}{0}{sheep}{11}
+    \catanhex{0}{1}{brick}{10}
+    \catanhex{1}{1}{wood}{3}
+    \catanhex{2}{1}{wheat}{5}
+    \only<1->{\roadat{0}{0}{1}{catanblue}}
+    \only<2->{\roadat{0}{0}{0}{catanblue}}
+    \only<3->{\roadat{1}{0}{1}{catanblue}}
+    \only<4->{\roadat{1}{0}{0}{catanblue}}
+    \only<5->{\roadat{2}{0}{1}{catanblue}}
+    \only<6->{\roadat{2}{0}{0}{catanblue}}
+    \only<7->{\roadat{3}{0}{1}{catanblue}}
+    \settlementat{0}{0}{2}{catanblue}
+    \only<1->{\roadnum{0}{0}{1}{1}}
+    \only<2->{\roadnum{0}{0}{0}{2}}
+    \only<3->{\roadnum{1}{0}{1}{3}}
+    \only<4->{\roadnum{1}{0}{0}{4}}
+    \only<5->{\roadnum{2}{0}{1}{5}}
+    \only<6->{\roadnum{2}{0}{0}{6}}
+    \only<7->{\roadnum{3}{0}{1}{7}}
+    \node[callout,visible on=<5->] (c5) at (3.6,2.4) {5: you may claim the card};
+    \draw[catanarrowthin,visible on=<5->] (c5) -- (\cornerpt{2}{0}{1});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.38\textwidth}
+  \begin{itemize}
+    \item<1-> Count out loud: one number per segment.
+    \item<4-> 4 segments: still nothing.
+    \item<5-> 5 continuous segments: the minimum for the card.
+    \item<7-> 7 now. To take it from you, a rival needs 8.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Forks: 9 segments, but how long?}
+  \begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    \catanhex{0}{0}{wheat}{9}
+    \catanhex{1}{0}{wood}{11}
+    \catanhex{2}{0}{brick}{4}
+    \catanhex{-1}{1}{sheep}{5}
+    \catanhex{0}{1}{ore}{10}
+    \catanhex{1}{1}{wood}{3}
+    \catanhex{2}{1}{wheat}{8}
+    \roadat{0}{0}{3}{catanblue}
+    \roadat{0}{0}{4}{catanblue}
+    \roadat{0}{0}{1}{catanblue}
+    \roadat{0}{0}{0}{catanblue}
+    \roadat{0}{0}{5}{catanblue}
+    \roadat{1}{0}{3}{catanblue}
+    \roadat{1}{0}{4}{catanblue}
+    \roadat{2}{0}{3}{catanblue}
+    \roadat{2}{0}{4}{catanblue}
+    \settlementat{0}{0}{3}{catanblue}
+    \settlementat{2}{0}{5}{catanblue}
+    \only<2->{\fill[catanaccent] (\cornerpt{0}{0}{5}) circle (0.14);}
+    \only<3->{\roadnum{0}{0}{1}{1}\roadnum{0}{0}{0}{2}\roadnum{0}{0}{5}{3}}
+    \only<4->{\roadnum{1}{0}{3}{4}\roadnum{1}{0}{4}{5}\roadnum{2}{0}{3}{6}\roadnum{2}{0}{4}{7}}
+    \only<5->{\crossroad{0}{0}{3}\crossroad{0}{0}{4}}
+    \node[callout,visible on=<2->] (j) at (2.6,-3.1) {junction: 3 arms};
+    \draw[catanarrowthin,visible on=<2->] (j) -- (\cornerpt{0}{0}{5});
+    \node[callout,visible on=<5->,draw=catanred] (dead) at (-1.6,-2.9) {dead branch};
+    \draw[catanarrowthin,visible on=<5->] (dead) -- (\cornerpt{0}{0}{4});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+  \begin{itemize}
+    \item<1-> 9 blue segments. Count them? Wrong question.
+    \item<2-> One junction: the lower-right corner of the \wheat\ hex.
+    \item<3-> Arm up and around the \wheat\ hex: 3.
+    \item<4-> Arm to the right: 4. Path: $3 + 4 = $ \alert{7}.
+    \item<5-> The left arm (2) is wasted for Longest Road purposes.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The fork rule}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[dot,minimum size=7pt,fill=catanaccent] (j) at (0,0) {};
+    \draw[catanwheat,line width=9pt,line cap=round,line join=round,opacity=0.7,visible on=<2->]
+      (0,2) -- (j.center) -- (2.4,-1);
+    \draw[catanblue,line width=2.5pt] (j) -- (-2,-1);
+    \draw[catanblue,line width=2.5pt] (j) -- (0,2);
+    \draw[catanblue,line width=2.5pt] (j) -- (2.4,-1);
+    \node[font=\scriptsize] at (-1.3,-1.1) {arm 2};
+    \node[font=\scriptsize] at (-0.55,1.5) {arm 3};
+    \node[font=\scriptsize] at (1.7,-1.2) {arm 4};
+    \node[callout,visible on=<2->] at (1.8,1.2) {$3 + 4 = 7$};
+    \draw[catanred,line width=2pt,visible on=<3->] (-1.2,-0.4) -- (-0.8,-0.8) (-1.2,-0.8) -- (-0.8,-0.4);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{uncoverenv}<1->
+  \begin{keyidea}[The fork rule]
+    At every junction, a path uses \alert{at most two} of the three arms: it comes
+    in along one and leaves along another.
+  \end{keyidea}
+  \end{uncoverenv}
+  \begin{itemize}
+    \item<2-> With one junction: the answer is the sum of the two longest arms.
+    \item<3-> To count any network quickly: find the ends (dead ends and
+      settlements at the tips), try the paths between pairs of ends, keep the longest.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Loops: the exception that makes counting fun}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \catanhex{1}{-1}{sheep}{5}
+    \catanhex{2}{-1}{wheat}{10}
+    \catanhex{0}{0}{wood}{4}
+    \catanhexplain{1}{0}{desert}
+    \catanhex{2}{0}{brick}{9}
+    \catanhex{0}{1}{ore}{6}
+    \catanhex{1}{1}{wheat}{3}
+    \catanhex{2}{1}{wood}{8}
+    \foreach \k in {0,...,5} {\roadat{1}{0}{\k}{catanblue}}
+    \roadat{2}{0}{3}{catanblue}
+    \roadat{2}{0}{4}{catanblue}
+    \only<2->{\roadnum{2}{0}{4}{1}\roadnum{2}{0}{3}{2}}
+    \only<3->{\roadnum{1}{0}{5}{3}}
+    \only<4->{\roadnum{1}{0}{0}{4}}
+    \only<5->{\roadnum{1}{0}{1}{5}}
+    \only<6->{\roadnum{1}{0}{2}{6}}
+    \only<7->{\roadnum{1}{0}{3}{7}}
+    \only<8->{\roadnum{1}{0}{4}{8}}
+    \only<3->{\fill[catanaccent] (\cornerpt{1}{0}{5}) circle (0.12);}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> A ring of 6 around a hex, with a tail of 2 leaving one corner.
+    \item<2-> Start at the end of the tail: 1, 2.
+    \item<3-> At the ring corner, walk around the hex: 3, 4, 5, \ldots
+    \item<8-> \ldots back to the same corner: \alert{8}. You passed the corner twice,
+      but used every segment only once.
+  \end{itemize}
+  \begin{uncoverenv}<9->
+  \begin{keyidea}
+    Loops count fully: ring (6) + tail (2) = 8.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Counting before you build}{Your rival holds the card with 7. You have 8 segments.}
+  \begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{-1}{1}{wheat}{6}
+    \catanhex{0}{0}{sheep}{4}
+    \catanhex{1}{0}{wheat}{10}
+    \catanhex{2}{0}{wood}{9}
+    \catanhex{3}{0}{brick}{5}
+    \catanhex{0}{1}{ore}{3}
+    \catanhex{1}{1}{wood}{11}
+    \catanhex{2}{1}{sheep}{8}
+    \catanhex{3}{1}{wheat}{2}
+    \roadat{0}{0}{3}{catanblue}\roadat{0}{0}{4}{catanblue}
+    \roadat{0}{0}{5}{catanblue}\roadat{0}{0}{0}{catanblue}
+    \roadat{1}{0}{3}{catanblue}\roadat{1}{0}{4}{catanblue}
+    \roadat{2}{0}{3}{catanblue}\roadat{2}{0}{4}{catanblue}
+    \only<3->{\roadat{3}{0}{3}{catanblue}}
+    \only<4->{\roadat{3}{0}{4}{catanblue}}
+    \settlementat{0}{0}{3}{catanblue}
+    \settlementat{0}{0}{1}{catanblue}
+    \only<2->{\roadnum{0}{0}{0}{1}\roadnum{0}{0}{5}{2}\roadnum{1}{0}{3}{3}
+      \roadnum{1}{0}{4}{4}\roadnum{2}{0}{3}{5}\roadnum{2}{0}{4}{6}
+      \crossroad{0}{0}{3}\crossroad{0}{0}{4}}
+    \only<3->{\roadnum{3}{0}{3}{7}}
+    \only<4->{\roadnum{3}{0}{4}{8}}
+    \node[callout,visible on=<3-3|handout:0>] (t) at (5.6,2.1) {7 = 7: tie, rival keeps it};
+    \node[callout,visible on=<4->] (w) at (5.6,2.1) {8 > 7: the card is yours};
+    \draw[catanarrowthin,visible on=<3->] (5.6,1.8) -- (\cornerpt{3}{0}{4});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+  \begin{itemize}
+    \item<1-> Arms of 2, 2 and 4 at one junction.
+    \item<2-> It counts $2 + 4 = 6$, \alert{not 8}.
+    \item<3-> One more road on the long arm: $2 + 5 = 7$. Tie: the card stays with him.
+    \item<4-> You need \alert{two} roads (or Road Building) to reach 8.
+    \item<5-> Count first, then decide if it is worth 4 cards.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Announcing the wrong number}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[callout,font=\small] (a) at (0,1.6) {``I have 9!''};
+    \node[font=\small,visible on=<2->] at (0,0.7) {really: 7};
+    \draw[catanred,line width=1.5pt,visible on=<2->] (-1,1.6) -- (1,1.6);
+    \node[draw=catanred,line width=1pt,rounded corners,font=\scriptsize,align=center,
+      visible on=<3->] at (0,-0.6) {over-count yours:\\you build too few};
+    \node[draw=catanred,line width=1pt,rounded corners,font=\scriptsize,align=center,
+      visible on=<4->] at (0,-1.7) {under-count his:\\you feel safe, wrongly};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{pitfall}[Announcing the wrong number]
+    Many families let players claim the card by announcing their length.
+  \end{pitfall}
+  \begin{itemize}
+    \item<3-> Over-count your own road and you build too few roads and fail to take the card.
+    \item<4-> Under-count your rival's and you think you are safe when you are not.
+    \item<5-> Count \alert{both} networks out loud, segment by segment, at the moment
+      it matters. Strong players do not mind; they do it themselves.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Breaking roads and defending your own}
+\partslide{Part 4}{Breaking roads and defending your own}
+
+\begin{frame}{One settlement breaks a road}
+  \begin{columns}[c]
+  \begin{column}{0.58\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \catanhex{0}{0}{brick}{6}
+    \catanhex{1}{0}{wood}{9}
+    \catanhex{2}{0}{sheep}{10}
+    \catanhex{3}{0}{wood}{5}
+    \catanhex{-1}{1}{wheat}{4}
+    \catanhex{0}{1}{sheep}{11}
+    \catanhex{1}{1}{ore}{8}
+    \catanhex{2}{1}{wheat}{3}
+    \roadat{0}{0}{3}{catanred}\roadat{0}{0}{4}{catanred}
+    \roadat{1}{0}{3}{catanred}\roadat{1}{0}{4}{catanred}
+    \roadat{2}{0}{3}{catanred}\roadat{2}{0}{4}{catanred}
+    \roadat{3}{0}{3}{catanred}
+    \only<2->{\roadat{0}{1}{4}{catanblue}}
+    \only<3->{\roadat{0}{1}{5}{catanblue}}
+    \settlementat{0}{0}{3}{catanred}
+    \settlementat{3}{0}{4}{catanred}
+    \only<2->{\settlementat{0}{1}{4}{catanblue}}
+    \only<4->{\settlementat{1}{0}{4}{catanblue}}
+    \only<1-3|handout:0>{\roadnum{0}{0}{3}{1}\roadnum{0}{0}{4}{2}\roadnum{1}{0}{3}{3}
+      \roadnum{1}{0}{4}{4}\roadnum{2}{0}{3}{5}\roadnum{2}{0}{4}{6}\roadnum{3}{0}{3}{7}}
+    \only<5->{\roadnum{0}{0}{3}{1}\roadnum{0}{0}{4}{2}\roadnum{1}{0}{3}{3}
+      \roadnum{1}{0}{4}{1}\roadnum{2}{0}{3}{2}\roadnum{2}{0}{4}{3}\roadnum{3}{0}{3}{4}}
+    \node[callout,visible on=<4->] (s) at (3.4,-3.6) {break!};
+    \draw[catanarrow,visible on=<4->] (s) -- (\cornerpt{1}{0}{4});
+    \node[callout,visible on=<5->] at (0.4,1.5) {piece of 3};
+    \node[callout,visible on=<5->] at (4.6,1.5) {piece of 4};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.38\textwidth}
+  \begin{itemize}
+    \item<1-> Red: a straight zigzag of 7. He holds the card.
+    \item<2-> Blue builds two roads up from below \ldots
+    \item<4-> \ldots and a settlement in the middle of the zigzag: the bottom corner of the \wood\ 9 hex.
+    \item<5-> Red's road splits into \alert{3 and 4}. Not even 5!
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What happened to the card?}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[node distance=4mm]
+    \node[flow,text width=4.4cm,font=\footnotesize] (r) {Red's longest road: 4 (less than 5)};
+    \node[flowno,text width=4.4cm,below=of r,visible on=<2->] (a)
+      {Nobody else has 5+: card \textbf{set aside}};
+    \node[flowyes,text width=4.4cm,below=of a,visible on=<3->] (b)
+      {Blue has a road of 5 elsewhere: blue \textbf{takes} it};
+    \node[callout,below=5mm of b,visible on=<4->] (c) {Either way, red loses 2\VP};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> 4 is not enough to hold the card at all.
+    \item<2-> If nobody else has a road of 5 or more, the card is set aside.
+    \item<3-> If blue has, say, a road of 5 elsewhere, blue takes it.
+    \item<4-> Red loses 2\VP\ to a single settlement \ldots
+    \item<5-> \ldots that \alert{also} earns blue production from three hexes.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Where to break}{Two candidate spots on your rival's fork}
+  \begin{columns}[c]
+  \begin{column}{0.54\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \catanhex{0}{0}{wheat}{9}
+    \catanhex{1}{0}{wood}{11}
+    \catanhex{2}{0}{brick}{4}
+    \catanhex{-1}{1}{sheep}{5}
+    \catanhex{0}{1}{ore}{10}
+    \catanhex{1}{1}{wood}{3}
+    \catanhex{2}{1}{wheat}{8}
+    \roadat{0}{0}{3}{catanred}\roadat{0}{0}{4}{catanred}
+    \roadat{0}{0}{1}{catanred}\roadat{0}{0}{0}{catanred}\roadat{0}{0}{5}{catanred}
+    \roadat{1}{0}{3}{catanred}\roadat{1}{0}{4}{catanred}
+    \roadat{2}{0}{3}{catanred}\roadat{2}{0}{4}{catanred}
+    \settlementat{0}{0}{3}{catanred}
+    \settlementat{2}{0}{5}{catanred}
+    \only<1-2|handout:0>{\spotat{1}{0}{5}{A}}
+    \only<1-3|handout:0>{\spotat{0}{0}{5}{B}}
+    \only<3|handout:0>{\settlementat{1}{0}{5}{catanblue}}
+    \only<4->{\settlementat{0}{0}{5}{catanblue}}
+    \node[callout,visible on=<3-3|handout:0>] at (2.8,1.7) {A: longest left is $3+2=5$};
+    \node[callout,visible on=<4->] at (2.8,1.7) {B: pieces 2, 3, 4: longest 4};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+  \begin{keyidea}[Where to break]
+    Legal only where you can build a settlement: empty, at distance two from
+    every building, connected to one of your roads.
+  \end{keyidea}
+  \begin{itemize}
+    \item<2-> Best break: the one leaving the longest remaining piece as short as possible.
+    \item<4-> Usually near the middle, or at a \alert{junction}: it cuts a fork into three pieces at once.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Watch the approach}{Now it is your road of 7, and his road coming closer}
+  \begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \catanhex{0}{0}{brick}{6}
+    \catanhex{1}{0}{wood}{9}
+    \catanhex{2}{0}{sheep}{10}
+    \catanhex{3}{0}{wood}{5}
+    \catanhex{-1}{1}{wheat}{4}
+    \catanhex{0}{1}{sheep}{11}
+    \catanhex{1}{1}{ore}{8}
+    \catanhex{2}{1}{wheat}{3}
+    \roadat{0}{0}{3}{catanblue}\roadat{0}{0}{4}{catanblue}
+    \roadat{1}{0}{3}{catanblue}\roadat{1}{0}{4}{catanblue}
+    \roadat{2}{0}{3}{catanblue}\roadat{2}{0}{4}{catanblue}
+    \roadat{3}{0}{3}{catanblue}
+    \settlementat{0}{0}{3}{catanblue}
+    \settlementat{3}{0}{4}{catanblue}
+    \roadat{0}{1}{4}{catanred}
+    \settlementat{0}{1}{4}{catanred}
+    \only<2-3|handout:0>{\ghostroadat{0}{1}{5}{catanred}\ghostsettlementat{1}{0}{4}{catanred}}
+    \only<4->{\settlementat{1}{0}{4}{catanblue}}
+    \node[callout,visible on=<2-3|handout:0>] (d) at (3.6,-3.6) {one road, then a settlement};
+    \draw[catanarrowthin,visible on=<2-3|handout:0>] (d) -- (\cornerpt{1}{0}{4});
+    \node[callout,visible on=<4->] (o) at (3.6,-3.6) {occupied first};
+    \draw[catanarrowthin,visible on=<4->] (o) -- (\cornerpt{1}{0}{4});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+  \small
+  \begin{itemize}
+    \item<1-> Your rival knows this trick too.
+    \item<2-> His road heading at the middle of yours is going to \alert{your road}, not to a nice spot.
+    \item<3-> Count the roads he needs to reach a legal break point.
+  \end{itemize}
+  \begin{uncoverenv}<4->
+  \begin{versusrival}
+    ``One road, then a settlement'' = danger. Occupy the spot first, or make
+    sure your road is still longest after the break.
+  \end{versusrival}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A road that cannot be broken}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \catanhex{1}{-1}{sheep}{5}
+    \catanhex{2}{-1}{wheat}{10}
+    \catanhex{0}{0}{wood}{4}
+    \catanhexplain{1}{0}{desert}
+    \catanhex{2}{0}{brick}{9}
+    \catanhex{0}{1}{ore}{6}
+    \catanhex{1}{1}{wheat}{3}
+    \catanhex{2}{1}{wood}{8}
+    \foreach \k in {0,...,5} {\roadat{1}{0}{\k}{catanblue}}
+    \roadat{2}{0}{3}{catanblue}
+    \roadat{2}{0}{4}{catanblue}
+    \settlementat{1}{0}{5}{catanblue}
+    \settlementat{1}{0}{2}{catanblue}
+    \only<2-3|handout:0>{\spotat{1}{0}{0}{A}\spotat{1}{0}{1}{B}\spotat{1}{0}{3}{C}\spotat{1}{0}{4}{D}}
+    \only<4->{\foreach \k in {0,1,3,4} {
+      \begin{scope}[shift={(\cornerpt{1}{0}{\k})}]
+        \draw[catanred,line width=1.8pt] (-0.15,-0.15) -- (0.15,0.15) (-0.15,0.15) -- (0.15,-0.15);
+      \end{scope}}}
+    \only<5->{\begin{scope}[shift={(\cornerpt{2}{0}{4})}]
+        \draw[catanred,line width=1.8pt] (-0.15,-0.15) -- (0.15,0.15) (-0.15,0.15) -- (0.15,-0.15);
+      \end{scope}}
+    \node[callout,visible on=<3->] (jn) at (4.3,1.6) {junction};
+    \draw[catanarrowthin,visible on=<3->] (jn) -- (\cornerpt{1}{0}{5});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \small
+  \begin{itemize}
+    \item<1-> Ring of 6 around the desert + tail of 2: length 8.
+    \item<2-> Blue settlements on the junction and the opposite corner.
+    \item<3-> Every other ring corner (A--D) is next to one of them \ldots
+    \item<4-> \ldots so the distance rule forbids building there.
+    \item<5-> The tail's middle corner is next to the junction too.
+  \end{itemize}
+  \begin{uncoverenv}<6->
+  \begin{keyidea}
+    This network of 8 cannot be broken at all.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Loops survive a break; lines do not}{Even without protecting settlements}
+  \centering
+  \begin{tikzpicture}
+    % straight line of 8
+    \node[font=\small\bfseries,anchor=west] at (-0.2,1.0) {Straight line of 8};
+    \foreach \i in {0,...,8} {\node[dot] (l\i) at (\i*0.75,0) {};}
+    \foreach \i [evaluate=\i as \j using int(\i+1)] in {0,...,7} {
+      \draw[catanblue,line width=2.5pt] (l\i) -- (l\j);}
+    \node[draw=black,fill=catanred,minimum size=8pt,inner sep=0pt,visible on=<2->] at (l4) {};
+    \draw[|-|,gray,visible on=<2->] (0,-0.25) -- (2.95,-0.25)
+      node[midway,below=2pt,font=\scriptsize]{4};
+    \draw[|-|,gray,visible on=<2->] (3.05,-0.25) -- (6,-0.25)
+      node[midway,below=2pt,font=\scriptsize]{4};
+    % loop
+    \begin{scope}[shift={(9.6,0.1)}]
+      \node[font=\small\bfseries] at (0.4,1.6) {Ring of 6 + tail of 2};
+      \foreach \k in {0,...,5} {\node[dot] (h\k) at ({30+60*\k}:0.9) {};}
+      \foreach \k [evaluate=\k as \m using {int(mod(\k+1,6))}] in {0,...,5} {
+        \draw[catanblue,line width=2.5pt] (h\k) -- (h\m);}
+      \node[dot] (t1) at ($(h5)+(0.75,-0.35)$) {};
+      \node[dot] (t2) at ($(t1)+(0.75,0.35)$) {};
+      \draw[catanblue,line width=2.5pt] (h5) -- (t1) -- (t2);
+      \node[draw=black,fill=catanred,minimum size=8pt,inner sep=0pt,visible on=<3->] at (h0) {};
+      \node[callout,visible on=<4->] at (0.2,-1.6) {still 6 or 7};
+    \end{scope}
+  \end{tikzpicture}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<2-> A straight line of 8 broken in the middle drops to 4.
+    \item<3-> An opponent settlement on one ring corner \ldots
+    \item<4-> \ldots still leaves a path of 6 or 7 around the rest of the ring and the tail.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Defensive road building}
+  \begin{keyidea}[Defensive road building]
+  \begin{itemize}
+    \item<1-> Put your own settlements on the junctions and middle intersections of
+      your road; the distance rule then protects the neighbouring corners too.
+    \item<2-> Prefer roads along the coast or along hexes your opponents do not
+      care about; fewer opponent roads can reach them.
+    \item<3-> Loops and ``thick'' shapes survive a break; long straight lines do not.
+    \item<4-> Keep a margin: hold the card with a road at least 2 longer than the next
+      player, so a single new road from him is not enough.
+  \end{itemize}
+  \end{keyidea}
+\end{frame}
+
+% =====================================================================
+\section{When to chase the Longest Road}
+\partslide{Part 5}{When to chase the Longest Road --- and when not}
+
+\begin{frame}{Who should chase the road?}
+  \begin{columns}[c]
+  \begin{column}{0.47\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanwood,line width=1pt,rounded corners,fill=catanwood!8,text width=4.6cm,
+      align=center,font=\footnotesize] (w) at (0,1.2)
+      {\textbf{\wood--\brick\ player}\\(expansion archetype, Week~3)\\roads anyway, card falls in your lap};
+    \node[draw=catanore,line width=1pt,rounded corners,fill=catanore!10,text width=4.6cm,
+      align=center,font=\footnotesize,visible on=<2->] (o) at (0,-1.0)
+      {\textbf{\ore--\wheat\ city player}\\every road costs a trade};
+    \node[font=\Large,text=catanwood!80!black] at (2.9,1.2) {$\checkmark$};
+    \node[font=\Large,text=catanred,visible on=<2->] at (2.9,-1.0) {$\times$};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.49\textwidth}
+  \begin{itemize}
+    \item<1-> Heavy \wood\ and \brick: you build roads anyway, your roads lead to
+      settlement spots, and the card falls into your lap.
+    \item<2-> \ore--\wheat\ city player: every road costs you a trade.
+      Chasing the card is usually a mistake.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Chase it, or leave it alone?}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{p{6.4cm}p{6.4cm}}
+  \toprule
+  \textbf{Chase the Longest Road when \ldots} & \textbf{Leave it alone when \ldots} \\
+  \midrule
+  you produce plenty of \wood\ and \brick & you must trade for every \wood\ and \brick \\
+  your roads also reach open settlement spots or a harbour & the roads would go into dead territory \\
+  no one else has more than 4--5 roads in a line & someone is already at 7 or more with spare resources \\
+  your network can be shaped into a loop or protected by settlements & your road would be a long line with open break points \\
+  you hold a Road Building card & you are going for cities and development cards \\
+  \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{The Road Building surprise}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanaccent,fill=catansea!30,line width=1pt,rounded corners=2pt,
+      minimum width=1.5cm,minimum height=2cm,font=\scriptsize\bfseries,align=center]
+      (rb) at (0,0) {Road\\Building};
+    \node[font=\small,visible on=<2->,align=center] (r) at (3,0.6) {2 free roads};
+    \node[font=\small,visible on=<2->,align=center] (c) at (3,-0.4) {= 4 cards' worth};
+    \draw[catanarrow,visible on=<2->] (rb) -- (r.west);
+    \node[callout,visible on=<3->] at (1.6,-1.7) {no trade, no warning};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{itemize}
+    \item<1-> The Road Building card gives you two free roads.
+    \item<2-> That is 4 cards' worth, without asking anyone for a trade.
+    \item<3-> And without warning: development cards are hidden.
+    \item<4-> Best late-game use: turn a road that is \alert{1 shorter} than the
+      holder's into one that is \alert{1 longer}, in one move.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Stealing with Road Building}{You 8\VP, rival 8\VP\ with the Longest Road (7); your road is 6}
+  \begin{columns}[c]
+  \begin{column}{0.58\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \catanhex{0}{0}{wood}{9}
+    \catanhex{1}{0}{wheat}{6}
+    \catanhex{2}{0}{ore}{10}
+    \catanhex{3}{0}{sheep}{4}
+    \catanhex{0}{1}{brick}{5}
+    \catanhex{1}{1}{sheep}{3}
+    \catanhex{2}{1}{wheat}{11}
+    \catanhex{3}{1}{wood}{8}
+    \roadat{0}{0}{1}{catanred}\roadat{0}{0}{0}{catanred}
+    \roadat{1}{0}{1}{catanred}\roadat{1}{0}{0}{catanred}
+    \roadat{2}{0}{1}{catanred}\roadat{2}{0}{0}{catanred}
+    \roadat{3}{0}{1}{catanred}
+    \settlementat{0}{0}{2}{catanred}
+    \roadat{0}{1}{3}{catanblue}\roadat{0}{1}{4}{catanblue}
+    \roadat{1}{1}{3}{catanblue}\roadat{1}{1}{4}{catanblue}
+    \roadat{2}{1}{3}{catanblue}\roadat{2}{1}{4}{catanblue}
+    \only<3->{\roadat{3}{1}{3}{catanblue}\roadat{3}{1}{4}{catanblue}}
+    \settlementat{0}{1}{3}{catanblue}
+    \roadnum{0}{0}{1}{1}\roadnum{0}{0}{0}{2}\roadnum{1}{0}{1}{3}\roadnum{1}{0}{0}{4}
+    \roadnum{2}{0}{1}{5}\roadnum{2}{0}{0}{6}\roadnum{3}{0}{1}{7}
+    \only<2->{\roadnum{0}{1}{3}{1}\roadnum{0}{1}{4}{2}\roadnum{1}{1}{3}{3}
+      \roadnum{1}{1}{4}{4}\roadnum{2}{1}{3}{5}\roadnum{2}{1}{4}{6}}
+    \only<3->{\roadnum{3}{1}{3}{7}\roadnum{3}{1}{4}{8}}
+    \node[callout,visible on=<4->] (w) at (5.2,-3.9) {8 > 7: you take it, 10\VP!};
+    \draw[catanarrowthin,visible on=<4->] (w) -- (\cornerpt{3}{1}{5});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.38\textwidth}
+  \begin{itemize}
+    \item<1-> Red holds the card with 7 (top).
+    \item<2-> You: 6 (bottom), plus Road Building bought last turn.
+    \item<3-> Play it: two segments on the end of your road.
+    \item<4-> 8 beats 7: 10\VP, you win.
+    \item<5-> He saw no \wood\ or \brick\ in your hand. A hidden card is a threat he cannot see.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Wasting Road Building early}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \draw[catanarrow,gray] (0,0) -- (5,0);
+    \node[font=\scriptsize,below] at (0.3,0) {early};
+    \node[font=\scriptsize,below] at (4.7,0) {endgame};
+    \node[callout,visible on=<2->] at (0.9,1.0) {only if it reaches\\a spot you need};
+    \node[callout,visible on=<3->,draw=catanwood] at (3.9,1.0) {2\VP\ steal or\\surprise settlement};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{pitfall}[Wasting Road Building early]
+    Many players play it the moment they draw it: two roads toward nothing in particular.
+  \end{pitfall}
+  \begin{itemize}
+    \item<2-> Early on it is fine if the two roads reach a settlement spot you need.
+    \item<3-> Otherwise, consider holding it: in the endgame it is a 2\VP\ steal or a surprise settlement.
+    \item<4-> (Week~7 covers dev card timing in general.)
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{The Largest Army race}
+\partslide{Part 6}{The Largest Army race}
+
+\begin{frame}{A race of purchases}
+  \centering
+  \begin{tikzpicture}[node distance=10mm]
+    \node[flow,font=\footnotesize] (res) {\ore\ + \wheat\ + \sheep};
+    \node[flow,font=\footnotesize,right=of res,visible on=<2->] (dev) {development card};
+    \node[flowyes,font=\footnotesize,right=of dev,visible on=<3->] (k) {knight: 56\%};
+    \draw[catanarrow,visible on=<2->] (res) -- (dev);
+    \draw[catanarrow,visible on=<3->] (dev) -- (k);
+  \end{tikzpicture}
+  \vspace{5mm}
+  \begin{itemize}
+    \item<1-> Each development card is an \ore--\wheat--\sheep\ bundle.
+    \item<3-> Each has a 56\% chance of being a knight.
+    \item<4-> The player with a steady supply of those three resources wins this race.
+    \item<5-> The \ore--\wheat\ player who does not want to chase roads should usually take it.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{How many knights do you need?}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1.3cm,y=0.5cm]
+    \foreach \n/\x/\s/\lab in {3/0/1/{first to 3},4/1/2/{beat 3 with 4},5/2/3/{beat 4 with 5}} {
+      \fill[catanaccent!70,visible on=<\s->] (\x,0) rectangle (\x+0.85,\n);
+      \node[font=\small\bfseries,visible on=<\s->] at (\x+0.425,\n+0.6) {\n};
+      \node[font=\tiny,align=center,text width=1.1cm,visible on=<\s->] at (\x+0.425,-1) {\lab};
+    }
+    \draw[gray] (-0.1,0) -- (3,0);
+    \node[callout,visible on=<4->] at (1.4,7.6) {typical end: 3 or 4};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> 3 knights take the card if nobody else has three.
+    \item<2-> Then it escalates: when your rival has 3, you need 4 \ldots
+    \item<3-> \ldots when he has 4, you need 5.
+    \item<4-> In a typical 4-player game the card ends with 3 or 4 knights; 5 or more is rare.
+    \item<5-> Only 14 knights in the deck of 25, shared among all players.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tracking the knights}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {1,...,14} {
+      \pgfmathsetmacro{\x}{(\i-1)*0.9}
+      \ifnum\i<4 \def\kc{catanred}\def\ks{2}\else
+      \ifnum\i<6 \def\kc{catanblue}\def\ks{3}\else
+      \ifnum\i<7 \def\kc{catanorange}\def\ks{4}\else
+      \ifnum\i<8 \def\kc{catanwhite}\def\ks{4}\else
+      \def\kc{gray!20}\def\ks{5}\fi\fi\fi\fi
+      \node[circle,draw=black!70,minimum size=7mm,fill=gray!8] (k\i) at (\x,0) {};
+      \node[circle,draw=black!70,minimum size=7mm,fill=\kc,visible on=<\ks->,
+        font=\scriptsize\bfseries] at (\x,0) {K};
+    }
+    \node[font=\scriptsize,below=1mm of k2,visible on=<2->] {rival: 3};
+    \node[font=\scriptsize,below=1mm of k4,xshift=4mm,visible on=<3->] {you: 2};
+    \node[font=\scriptsize,below=1mm of k6,xshift=4mm,visible on=<4->] {others: 1 + 1};
+    \draw[|-|,gray,visible on=<5->]
+      ([yshift=2mm]k8.north west) -- ([yshift=2mm]k14.north east)
+      node[midway,above=2pt,font=\scriptsize]{$14 - 7 = 7$ unseen: in the deck or in hands};
+  \end{tikzpicture}
+  \vspace{3mm}
+  \begin{itemize}
+    \item<1-> Count every knight played face up, by everybody.
+    \item<6-> Track how many development cards each player has bought and not played.
+    \item<7-> Bought 3, played none: a serious army threat. Never buys: no threat.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{One knight per turn}{Rival: 3 played. You: 2 played, 2 in hand.}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=0.42cm]
+    \foreach \t/\x/\yv/\s in {now/0/2/1,{your next turn}/2.4/3/2,{turn after}/4.8/4/3} {
+      \fill[catanred,visible on=<\s->] (\x,0) rectangle (\x+0.8,3);
+      \fill[catanblue,visible on=<\s->] (\x+0.9,0) rectangle (\x+1.7,\yv);
+      \node[font=\scriptsize\bfseries,visible on=<\s->] at (\x+0.4,3.6) {3};
+      \node[font=\scriptsize\bfseries,visible on=<\s->] at (\x+1.3,\yv+0.6) {\yv};
+      \node[font=\scriptsize,visible on=<\s->,align=center] at (\x+0.85,-1) {\t};
+    }
+    \draw[gray] (-0.2,0) -- (6.7,0);
+    \node[callout,visible on=<2->] at (3.25,7) {tie: he keeps it};
+    \node[callout,visible on=<3->,draw=catanwood] at (5.65,9.4) {4 > 3: yours};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+  \begin{itemize}
+    \item<1-> You cannot take the card this turn.
+    \item<2-> Next turn: 3 played. A tie --- he keeps it.
+    \item<3-> The turn after: 4. Two full rounds, and he sees it coming.
+  \end{itemize}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[One knight per turn]
+    Plan army steals a turn or two ahead.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Army or robber relief?}{A knight moves the robber and adds to your army}
+  \centering
+  \begin{tikzpicture}
+    \draw[catanarrow,gray] (0,0) -- (12,0);
+    \node[font=\scriptsize,below] at (1,0) {early and mid game};
+    \node[font=\scriptsize,below] at (11,0) {late game};
+    \node[draw=catanwood,line width=1pt,rounded corners,fill=white,text width=5.2cm,
+      font=\footnotesize,visible on=<2->] at (3,1.6)
+      {\textbf{Play it now} if the robber sits on your best hex. Lost production compounds:
+      three turns blocked on a \tok{6} or \tok{8} cost more than the army is worth.};
+    \node[draw=catanblue,line width=1pt,rounded corners,fill=white,text width=5.2cm,
+      font=\footnotesize,visible on=<4->] at (9,1.6)
+      {\textbf{Hold it} if it would take the army: a knight in your hand is a hidden
+      2\VP\ threat. Play it on the turn it wins.};
+  \end{tikzpicture}
+  \vspace{3mm}
+  \begin{itemize}
+    \item<3-> Early, playing the knight also brings you closer to 3: the two purposes agree.
+    \item<5-> Late, your rival counts your \emph{played} knights and feels safe. Do not
+      give him a turn to answer.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The knight bluff}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i/\lab/\s in {0/Monopoly/2,1/VP/2,2/?/1} {
+      \node[draw=black!70,fill=catansea!30,minimum width=1.1cm,minimum height=1.6cm,
+        rounded corners=2pt,rotate=(\i-1)*12] (c\i) at (\i*0.75,0) {};
+    }
+    \node[font=\scriptsize,align=center,visible on=<2->] at (0.75,-1.6)
+      {really: Monopoly\\and a VP card};
+    \node[callout,visible on=<1->,draw=catanred] at (0.75,1.6) {``Is that 3 knights?''};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{versusrival}[The knight bluff]
+    Your rival tracks your played knights, but he cannot see what you are holding.
+  \end{versusrival}
+  \begin{itemize}
+    \item<2-> Two or three unplayed development cards make him nervous about the
+      army --- even if they are Monopoly and a VP card.
+    \item<3-> Nervous opponents spend resources defending the wrong thing.
+    \item<4-> Do not reveal what you have.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Racing a knight factory}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.55cm,y=0.5cm]
+    \node[font=\scriptsize,anchor=east] at (-0.2,1) {rival};
+    \node[font=\scriptsize,anchor=east] at (-0.2,0) {you};
+    \foreach \i in {1,...,6} {\fill[catanred,visible on=<\i->] (\i-1,0.7) rectangle (\i-0.2,1.3);}
+    \foreach \i in {1,4} {\fill[catanblue,visible on=<\i->] (\i-1,-0.3) rectangle (\i-0.2,0.3);}
+    \foreach \i in {1,...,6} {\node[font=\tiny] at (\i-0.6,-1) {\i};}
+    \node[font=\scriptsize] at (3,-1.8) {turns (one dev card bought = one bar)};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{pitfall}[Racing a knight factory]
+    Your rival has a strong \ore--\wheat--\sheep\ economy and buys a development
+    card every turn. One card every three turns will not win the army race.
+  \end{pitfall}
+  \begin{itemize}
+    \item<5-> Concede the army, and make him pay for it: every card he buys is a card that is not a city.
+    \item<6-> Spend your resources on what he is not contesting.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{The endgame}
+\partslide{Part 7}{The endgame: the late steal and choosing your race}
+
+\begin{frame}{The late steal}{The most important practical lesson of the week}
+  \begin{keyidea}[The late steal]
+    A special card taken on your winning turn \alert{cannot be answered}.
+  \end{keyidea}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<2-> At 8\VP: taking the Longest Road or the Largest Army wins immediately.
+    \item<3-> At 7\VP: a settlement plus a special card in the same turn wins.
+    \item<4-> Plan your last turn so the final 2\VP\ come from a special card taken
+      from the leader --- ideally from your rival.
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.42cm,y=0.42cm]
+    \foreach \i in {1,...,10} {\draw[gray!60] (\i-1,0) rectangle (\i,1);}
+    \fill[catanblue!60,visible on=<2->] (0,0) rectangle (8,1);
+    \fill[catanwheat,visible on=<2->] (8,0) rectangle (10,1);
+    \node[font=\tiny,visible on=<2->] at (9,0.5) {card};
+    \node[font=\scriptsize,anchor=east] at (-0.2,0.5) {8\VP};
+    \foreach \i in {1,...,10} {\draw[gray!60,visible on=<3->] (\i-1,-2) rectangle (\i,-1);}
+    \fill[catanblue!60,visible on=<3->] (0,-2) rectangle (7,-1);
+    \fill[catanblue!30,visible on=<3->] (7,-2) rectangle (8,-1);
+    \fill[catanwheat,visible on=<3->] (8,-2) rectangle (10,-1);
+    \node[font=\tiny,visible on=<3->] at (7.5,-1.5) {S};
+    \node[font=\tiny,visible on=<3->] at (9,-1.5) {card};
+    \node[font=\scriptsize,anchor=east,visible on=<3->] at (-0.2,-1.5) {7\VP};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Why the late steal works so well}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \foreach \n/\y/\t/\s in {1/1.6/{4-point swing}/1,2/0.3/{prepared in secret}/2,
+        3/-1.0/{attention goes to 9\VP}/3} {
+      \node[circle,fill=catanaccent,text=white,font=\small\bfseries,minimum size=7mm,
+        visible on=<\s->] at (0,\y) {\n};
+      \node[anchor=west,font=\footnotesize,visible on=<\s->] at (0.5,\y) {\t};
+    }
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.6\textwidth}
+  \begin{itemize}
+    \item<1-> You reach 10 and the leader drops by 2 at the same moment.
+    \item<2-> A Road Building card or a knight in your hand is invisible, and a road
+      one segment short of the holder's looks harmless.
+    \item<3-> Opponents block the player who is \emph{visibly} at 9\VP. Sitting at 8
+      with a hidden steal, you get less attention than you deserve.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Three ways to the last two points}{You 8\VP. Rival 9\VP\ with the Largest Army (3 knights). Your road 6; orange holds the Longest Road with 6.}
+  \centering
+  \begin{tikzpicture}[node distance=7mm and 4mm]
+    \node[flow,text width=3.6cm,font=\footnotesize] (s) {Your turn at 8\VP};
+    \node[flow,text width=3.6cm,below left=9mm and 5mm of s,visible on=<2->] (a)
+      {Build one road to 7: 7 beats orange's 6. Cost: 2 cards};
+    \node[flow,text width=3.6cm,below=9mm of s,visible on=<3->] (b)
+      {Play a knight bought earlier: 4 beats his 3. Cost: 0 cards this turn};
+    \node[flow,text width=3.6cm,below right=9mm and 5mm of s,visible on=<4->] (c)
+      {Build a settlement};
+    \node[flowyes,text width=3.6cm,below=of a,visible on=<2->] (ra) {10\VP: you win};
+    \node[flowyes,text width=3.6cm,below=of b,visible on=<3->] (rb) {10\VP, rival drops to 7: you win};
+    \node[flowno,text width=3.6cm,below=of c,visible on=<4->] (rc) {9\VP, and your rival at 9 gets another turn. Bad.};
+    \draw[catanarrowthin,visible on=<2->] (s) -- (a);
+    \draw[catanarrowthin,visible on=<3->] (s) -- (b);
+    \draw[catanarrowthin,visible on=<4->] (s) -- (c);
+    \draw[catanarrowthin,visible on=<2->] (a) -- (ra);
+    \draw[catanarrowthin,visible on=<3->] (b) -- (rb);
+    \draw[catanarrowthin,visible on=<4->] (c) -- (rc);
+  \end{tikzpicture}
+  \vspace{2mm}
+
+  \uncover<5->{\small In the endgame, \alert{check the special cards first}, before settlements and cities.}
+\end{frame}
+
+\begin{frame}{Which race to contest}{You will rarely win both. Pick one; concede the other --- at a price.}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{p{4.4cm}p{4.0cm}p{4.4cm}}
+  \toprule
+  \textbf{Your situation} & \textbf{Contest} & \textbf{Concede} \\
+  \midrule
+  Heavy \wood\ and \brick & Longest Road & Largest Army \\
+  Heavy \ore, \wheat, \sheep & Largest Army & Longest Road \\
+  Rival already has road of 8+ & Largest Army & Longest Road (or break it) \\
+  Rival has 4+ knights played & Longest Road & Largest Army \\
+  Rival holds both cards & The cheaper one to take & The other, for now \\
+  \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Never let him hold both cheaply}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.36cm,y=0.5cm]
+    \node[font=\scriptsize,anchor=east] at (-0.3,0.5) {rival};
+    \fill[catanred] (0,0) rectangle (4,1);
+    \fill[alt=<2->{catanwheat!25}{catanwheat}] (4,0) rectangle (6,1);
+    \fill[catanwheat] (6,0) rectangle (8,1);
+    \node[font=\tiny] at (5,0.5) {LR};
+    \node[font=\tiny] at (7,0.5) {LA};
+    \node[font=\scriptsize,anchor=west] at (10.3,0.5) {\only<1|handout:0>{8}\only<2->{6}};
+    \node[font=\scriptsize,anchor=east] at (-0.3,-1) {you};
+    \fill[catanblue] (0,-1.5) rectangle (7,-0.5);
+    \fill[catanwheat,visible on=<2->] (7,-1.5) rectangle (9,-0.5);
+    \node[font=\tiny,visible on=<2->] at (8,-1) {LR};
+    \node[font=\scriptsize,anchor=west] at (10.3,-1) {\only<1|handout:0>{7}\only<2->{9}};
+    \foreach \i in {0,...,10} {\draw[gray!40] (\i,-1.7) -- (\i,-1.8);}
+    \draw[catanarrow,visible on=<2->] (5,1.4) to[bend left=40] (8,1.4);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{versusrival}[Never let him hold both cheaply]
+    With both cards he has 4\VP\ that did not come from buildings: he is
+    probably 2--3 turns from winning.
+  \end{versusrival}
+  \begin{itemize}
+    \item<2-> Taking either card is a 4-point swing in your favour.
+    \item<3-> One well-timed road or knight does more than any city.
+    \item<4-> Ask the other players for help: everyone has a reason to take a card
+      from the leader (Week~9: table talk).
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Fighting on two fronts}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.5cm,y=0.5cm]
+    \node[font=\scriptsize,anchor=east] at (-0.2,1) {roads};
+    \node[font=\scriptsize,anchor=east] at (-0.2,0) {knights};
+    \fill[catanblue,visible on=<1->] (0,0.7) rectangle (4,1.3);
+    \fill[catanblue,visible on=<1->] (0,-0.3) rectangle (3,0.3);
+    \fill[catanred,visible on=<2->] (0,2.2) rectangle (6,2.8);
+    \node[font=\scriptsize,anchor=east,visible on=<2->] at (-0.2,2.5) {rival};
+    \draw[catanaccent,dashed,line width=1pt] (5,-0.8) -- (5,3.2) node[above,font=\tiny]{finish};
+    \node[callout,visible on=<3->] at (2.5,-1.8) {second in both: 0\VP};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{pitfall}[Fighting on two fronts]
+    Half your resources on roads and half on development cards usually means
+    second in both races: 0\VP\ from either, and nothing built.
+  \end{pitfall}
+  \begin{itemize}
+    \item<4-> Commit to one race early.
+    \item<5-> Treat the other as a defensive concern only: break his road when it
+      is cheap, or force him to buy more knights than he wanted.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Wrap-up}
+
+\begin{frame}{Homework}
+  \begin{practice}
+  \begin{itemize}
+    \item \textbf{Count out loud.} Every time anyone builds a road, recount that player's
+      longest road. At the end, write down the final lengths and whether you counted right.
+    \item \textbf{Track knights.} Tally played knights per player and unplayed development
+      cards in each hand. How many of the 14 were still unseen at the end?
+    \item \textbf{Choose one race by your third turn.} Write down which race you contest and
+      which you concede. After the game, did that choice hold up?
+    \item \textbf{Look for one break point.} Find the best intersection to break your rival's
+      longest road and count the roads to reach it. Do it at least once if it is cheap.
+    \item \textbf{Prepare a late steal.} Try once to finish with a special card on your
+      winning turn. Note what you had to hide.
+  \end{itemize}
+  \end{practice}
+\end{frame}
+
+\begin{frame}{Summary (1/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Each special card is worth 2\VP; taking one from the leader is a 4\VP\ swing.
+    \item Longest Road: at least 5 continuous segments; branches do not count; ties keep
+      the holder; only opponent settlements and cities break a road.
+    \item Largest Army: at least 3 played knights; you need strictly more than the
+      holder; only one knight per turn.
+    \item Roads alone are worth 0\VP. The Longest Road is cheap only when the roads also
+      reach settlement spots or harbours.
+    \item At a fork a path uses at most two arms; loops count fully.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+\begin{frame}{Summary (2/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Break a long road with a settlement near its middle or at a junction; defend
+      yours with loops and settlements on key intersections.
+    \item Road Building and unplayed knights are hidden threats --- the best tools for a
+      late steal.
+    \item In the endgame, check the special cards before settlements and cities.
+    \item Contest one race and concede the other; never let your rival hold both cheaply.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+
+\begin{frame}{Quiz (1/9)}
+  \begin{quiz}{1}
+  \item What is the minimum length of a continuous road that can claim the Longest Road card?
+  \begin{choices}
+    \item 4 segments \item 5 segments \item 6 segments \item 7 segments
+  \end{choices}
+  \item You are at 7\VP\ and your rival is at 8\VP\ holding the Longest Road. You take
+    it from him. By how much does the gap between you change?
+  \begin{choices}
+    \item 1 point \item 2 points \item 3 points \item 4 points
+  \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (2/9)}
+  \begin{quiz}{3}
+  \item Your rival holds the Longest Road with a road of 6. You extend your road from 5 to 6. What happens?
+  \begin{choices}
+    \item You take the card.
+    \item The card is set aside.
+    \item Your rival keeps the card.
+    \item You both get 1\VP.
+  \end{choices}
+  \item Your rival holds the Largest Army with 4 played knights. How many played knights
+    do you need to take it?
+  \begin{choices}
+    \item 3 \item 4 \item 5 \item 6
+  \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (3/9)}
+  \begin{columns}[T]
+  \begin{column}{0.56\textwidth}
+  \begin{quiz}{5}
+  \item How many knights are in the base game development deck?
+  \begin{choices}
+    \item 10 \item 12 \item 14 \item 16
+  \end{choices}
+  \item Red has the 7-segment network on the right. How long is red's longest road?
+  \item In the network of Q6, suppose you could legally build a settlement on the
+    junction J. What would red's longest road be afterwards?
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \catanhex{0}{0}{wood}{5}
+    \catanhex{1}{0}{brick}{8}
+    \catanhex{2}{0}{sheep}{4}
+    \catanhex{0}{1}{wheat}{9}
+    \catanhex{1}{1}{ore}{10}
+    \catanhex{2}{1}{wood}{6}
+    \roadat{0}{0}{4}{catanred}
+    \roadat{1}{0}{3}{catanred}
+    \roadat{1}{0}{4}{catanred}
+    \roadat{1}{0}{5}{catanred}
+    \roadat{1}{0}{0}{catanred}
+    \roadat{2}{0}{3}{catanred}
+    \roadat{2}{0}{4}{catanred}
+    \settlementat{0}{0}{4}{catanred}
+    \settlementat{1}{0}{1}{catanred}
+    \settlementat{2}{0}{5}{catanred}
+    \spotat{1}{0}{5}{J}
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (4/9)}
+  \begin{quiz}{8}
+  \item Suppose the Longest Road is uncontested and you build exactly 5 roads only to
+    claim it. How many resource cards per victory point did it cost you?
+  \item Why is a road built as a loop harder to break than a straight line of the same length?
+  \begin{choices}
+    \item Opponents may not build settlements next to loops.
+    \item After one break, most of the loop is still one continuous path.
+    \item Loops count double.
+    \item Roads in a loop cannot be blocked by the robber.
+  \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (5/9)}
+  \begin{quiz}{10}
+  \item Your rival has 3 played knights and holds the Largest Army. You have 1 played
+    knight and 2 knights in hand, all bought on earlier turns. What can you achieve this turn?
+  \begin{choices}
+    \item Take the Largest Army by playing both knights.
+    \item Tie your rival at 3 and share the card.
+    \item Only go to 2 played knights; the army stays with your rival.
+    \item Take the army by playing one knight.
+  \end{choices}
+  \item Your rival holds the Longest Road with 8. Orange breaks it; your rival's longest is
+    now 5. You and the white player both have roads of 6. What happens to the card?
+  \begin{choices}
+    \item Your rival keeps it.
+    \item It goes to you, because you were second before the break.
+    \item It is set aside until someone has a unique longest road.
+    \item It goes to orange, who broke the road.
+  \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (6/9)}
+  \begin{quiz}{12}
+  \item What is usually the best late-game use of a Road Building card?
+  \begin{choices}
+    \item Play it immediately for two roads toward any open spot.
+    \item Hold it to take the Longest Road (or build a surprise settlement) on a winning turn.
+    \item Discard it to avoid the robber.
+    \item Trade it to another player.
+  \end{choices}
+  \item How many development cards do you expect to buy to collect 3 knights, and how
+    many resource cards is that? Show the calculation.
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (7/9)}
+  \begin{quiz}{14}
+  \item You buy a knight on this turn. Can you play it immediately to take the Largest Army?
+  \begin{choices}
+    \item Yes, if it gives you the Largest Army.
+    \item Yes, if you have not rolled yet.
+    \item No, a development card cannot be played on the turn it was bought (only a VP card that wins may be revealed).
+    \item No, knights can only be played after rolling.
+  \end{choices}
+  \item You have 8\VP. Your rival has 8\VP\ and holds the Longest Road with 7. You have a
+    road of 6, a Road Building card bought last turn, and no \wood\ or \brick. What do
+    you do, and what is the result?
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (8/9)}
+  \begin{quiz}{16}
+  \item For which player is chasing the Longest Road usually the worst idea?
+  \begin{choices}
+    \item A player with two \wood\ hexes and one \brick\ hex.
+    \item A player who needs roads to reach two open settlement spots.
+    \item An \ore--\wheat\ city player with no \brick\ production.
+    \item A player holding a Road Building card.
+  \end{choices}
+  \item What is a ``dual-purpose road'', and why does it make the Longest Road cheaper?
+  \item During a game, 9 knights have been played face up in total. How many knights
+    could still be in the deck or in players' hands?
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (9/9)}
+  \begin{quiz}{19}
+  \item You are at 7\VP. Your rival is at 8\VP\ and holds both special cards. You have a
+    road 1 shorter than his and 2 played knights to his 3. Which approach is best?
+  \begin{choices}
+    \item Ignore the special cards and build a city.
+    \item Take whichever special card is cheaper for you to take; it is a 4-point swing.
+    \item Try to take both cards over the next two turns, splitting resources evenly.
+    \item Build a settlement next to his road to annoy him.
+  \end{choices}
+  \item Early in the game, the robber sits on your best \tok{8} hex and you hold a knight
+    you bought last turn. You have 0 played knights. What should you usually do?
+  \begin{choices}
+    \item Hold the knight for the endgame steal.
+    \item Play it now: move the robber off your hex and start your army.
+    \item Wait until someone else moves the robber.
+    \item Trade the knight away.
+  \end{choices}
+  \end{quiz}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+
+\begin{frame}{Solutions (1/5)}
+  \begin{solutions}{1}
+  \item \answer{(b) 5 segments.} The Longest Road needs at least 5 continuous segments.
+    A road of 4 never earns the card, no matter how many other players have less.
+  \item \answer{(d) 4 points.} You gain 2\VP\ and he loses 2\VP: 7--8 becomes 9--6.
+    The gap goes from 1 behind to 3 ahead, a swing of 4.
+  \item \answer{(c) Your rival keeps the card.} Ties keep the current holder. You need a
+    strictly longer road (7) to take it.
+  \item \answer{(c) 5.} You must strictly exceed the holder. With 4 you only tie, and
+    ties keep the card with your rival.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/5)}
+  \begin{solutions}{5}
+  \item \answer{(c) 14.} The deck has 25 cards: 14 knights, 5 VP cards, 2 Road Building,
+    2 Year of Plenty, 2 Monopoly.
+  \item \answer{5.} J has three arms: 3 segments to the left, 2 up, and 2 to the right.
+    A path uses only two arms: $3 + 2 = 5$. Counting all 7 is the classic mistake.
+  \item \answer{3.} A settlement on J cuts all three arms apart. The longest piece is the
+    left arm of 3, so red drops below 5 and cannot hold the card with this network.
+  \item \answer{5 cards per VP.} $5 \times 2 = 10$ cards for 2\VP\ --- cheaper than a
+    settlement, but only if uncontested and unbroken. Contested races push it to 7--9.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/5)}
+  \begin{solutions}{9}
+  \item \answer{(b).} A broken loop still leaves most of the ring plus any tail as one path
+    (a ring of 6 plus a tail of 2 still counts 6 or 7); a line of 8 broken in the middle
+    drops to 4. (a), (c), (d) are invented.
+  \item \answer{(c).} Only one development card per turn: 1 to 2 played knights. Even 3
+    would only tie, which keeps the card with your rival. You need 4: two more turns.
+  \item \answer{(c) It is set aside.} The holder is no longer longest and the two longest
+    are tied, so nobody gets it until someone has a unique longest road of at least 5.
+    Breaking a road earns orange nothing by itself.
+  \item \answer{(b).} Late, Road Building is a hidden 4-card burst: a road 1 shorter than the
+    holder's becomes 1 longer, or reaches a settlement spot. Development cards are never
+    discarded or traded.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/5)}
+  \begin{solutions}{13}
+  \item \answer{About 5.4 cards, about 16 resource cards.} A draw is a knight with
+    probability $\frac{14}{25} = 0.56$, so $3 / 0.56 \approx 5.4$ draws; at 3 cards each
+    about 16 cards, about 8 per VP --- plus other useful cards along the way.
+  \item \answer{(c) No.} A development card cannot be played on the turn it was bought;
+    only a VP card can be revealed to win. Knights may be played before or after rolling.
+  \item \answer{Play Road Building, extend to 8, and win.} Two free roads take you from 6
+    to 8, strictly longer than his 7: $8 + 2 = 10$\VP\ on your own turn. No \wood\ or
+    \brick\ needed, so he could not see it coming.
+  \item \answer{(c).} An \ore--\wheat\ player must trade for every road, competing with
+    cities and dev cards. The others produce road resources, need the roads, or have free roads.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/5)}
+  \begin{solutions}{17}
+  \item \answer{A road that also reaches a settlement spot or harbour.} It would be built
+    anyway, so its length toward the Longest Road costs nothing extra. Five roads that
+    also deliver two settlements make the 2\VP\ card almost free.
+  \item \answer{5.} There are 14 knights in total: $14 - 9 = 5$ unseen, in the deck or in hands.
+  \item \answer{(b).} He holds 4\VP\ from special cards. Taking either swings the score by
+    4: you reach 9, he drops to 6. A city gives 1\VP\ and leaves him at 8 with both;
+    splitting resources usually wins neither race.
+  \item \answer{(b).} Early on, production compounds: the robber on your best hex for several
+    turns costs more than a hidden endgame knight is worth. Playing it also starts your
+    army, so both purposes agree.
+  \end{solutions}
+\end{frame}
+
+\end{document}

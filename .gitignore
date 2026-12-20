@@ -333,3 +333,11 @@ auto/*
 # option is specified. Footnotes are the stored in a file with suffix Notes.bib.
 # Uncomment the next line to have this generated file ignored.
 #*Notes.bib
+
+## Project-specific build output
+*.pdf
+build/
+_site/
+site/
+__pycache__/
+*.pyc

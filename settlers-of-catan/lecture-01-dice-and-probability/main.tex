@@ -1,0 +1,1440 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{1}{Dice and Probability}{Why your rival keeps out-producing you}
+
+% Small number token with pips at the current origin: \bigtok{x}{y}{n}
+\newcommand{\bigtok}[3]{%
+  \catansettokcol{#3}%
+  \node[circle,draw=black,fill=catandesert!40,minimum size=0.8cm,inner sep=0pt,
+    font=\bfseries,text=\catantokcol] at (#1,#2+0.05) {#3};
+  \pgfmathtruncatemacro{\catanpips}{6-abs(7-(#3))}%
+  \foreach \catani in {1,...,\catanpips} {
+    \fill[fill=\catantokcol] ({#1+(\catani-(\catanpips+1)/2)*0.1},#2-0.2) circle (0.03);
+  }%
+}
+% A resource card: \rcard{x}{y}{colour}
+\newcommand{\rcard}[3]{%
+  \draw[fill=#3,draw=black!70,rounded corners=1pt] (#1,#2) rectangle ++(0.32,0.46);}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Where we stand}{Before the course, and this week}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \textbf{Where you are now}
+    \begin{itemize}
+      \item You know the rules: costs, robber, 10 points.
+      \item Yet your rival reaches 10 while you are stuck on 7.
+      \item You wonder where all his cards come from.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \textbf{This week}
+    \begin{itemize}
+      \item Games are rarely lost by one dramatic mistake.
+      \item They are lost by a steady, quiet gap in \alert{income}.
+      \item Income is set by the dice and where you build.
+      \item The dice follow simple arithmetic. Let us learn it.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Objectives}
+  \begin{objectives}
+    \begin{itemize}
+      \item Know the probability of every roll of two dice by heart.
+      \item Use \emph{pips} (the dots on the number tokens) as the currency of production.
+      \item Compute the expected income of a settlement, a city and a whole position.
+      \item Understand variance: why good positions sometimes lose, and how to reduce bad-luck exposure.
+      \item See the 7 as a regular part of the economy, not a surprise.
+      \item Stop believing in ``hot'' and ``due'' numbers.
+    \end{itemize}
+  \end{objectives}
+\end{frame}
+
+\begin{frame}{The quiet gap}{How a game is really lost}
+  \begin{columns}[c]
+  \begin{column}{0.58\textwidth}
+  \begin{tikzpicture}[x=0.3cm,y=0.09cm]
+    \draw[->] (0,0) -- (19.5,0) node[right,font=\scriptsize] {rounds};
+    \draw[->] (0,0) -- (0,58) node[above,font=\scriptsize] {cards collected};
+    \foreach \x in {0,6,12,18} \node[below,font=\scriptsize] at (\x,0) {\x};
+    \foreach \y in {0,20,40} \node[left,font=\scriptsize] at (0,\y) {\y};
+    \draw[catanblue,line width=1.4pt,visible on=<2->] (0,0) -- (18,40)
+      node[right,font=\scriptsize] {you: 40};
+    \draw[catanred,line width=1.4pt,visible on=<3->] (0,0) -- (18,52)
+      node[right,font=\scriptsize] {rival: 52};
+    \draw[catanarrow,{Stealth}-{Stealth},visible on=<4->] (16,36.4) -- (16,46.2);
+    \node[callout,visible on=<4->] (gap) at (11,10) {12 cards =\\3 settlements};
+    \draw[catanarrowthin,visible on=<4->] (gap) -- (15.8,40);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+    \begin{itemize}
+      \item<2-> You: 20 pips, about 2.2 cards per round.
+      \item<3-> Rival: 26 pips, about 2.9 cards per round.
+      \item<4-> After 18 rounds he has \alert{12 more cards}, and you never saw it happen.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{This week is the foundation}{Everything later rests on these numbers}
+  \begin{center}
+  \begin{tikzpicture}[x=1.2cm]
+    \draw[line width=2pt,gray!50] (1,0) -- (10,0);
+    \foreach \w in {1,...,10} {
+      \node[circle,draw=gray,fill=white,minimum size=7mm,font=\small\bfseries] (w\w) at (\w,0) {\w};
+    }
+    \node[circle,draw=catanaccent,fill=catanaccent,text=white,minimum size=7mm,font=\small\bfseries] at (1,0) {1};
+    \node[above=3mm,font=\footnotesize,catanaccent] at (w1.north) {dice};
+    \node[anchor=east,font=\small\bfseries,gray!70!black] at ([xshift=-2mm]w1.west) {Lecture};
+    \foreach \w/\t/\s in {2/starting/2,3/positions/2,4/build order/3,6/robber/2,9/tracking/3,10/endgame/2} {
+      \node[below=\s mm,font=\footnotesize,align=center,text width=1.3cm,visible on=<\s->] at (w\w.south) {\t};
+      \draw[catanarrowthin,visible on=<\s->] (w1.north) to[bend left=18] (w\w.north);
+    }
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<3->
+  \begin{keyidea}
+    Placement (Lectures 2--3), build order (Lecture 4), the robber (Lecture 6), hand
+    tracking (Lecture 9) and the endgame (Lecture 10) all use this week's arithmetic.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Two dice, thirty-six outcomes}
+\partslide{Two dice}{thirty-six outcomes}
+
+\begin{frame}{36 equally likely outcomes}{Count the ways to make each sum}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{tikzpicture}[scale=0.72]
+    \foreach \i in {1,...,6} {
+      \node[font=\scriptsize\bfseries] at (\i-0.5,0.4) {\i};
+      \node[font=\scriptsize\bfseries] at (-0.4,-\i+0.5) {\i};
+      \foreach \j in {1,...,6} {
+        \pgfmathtruncatemacro{\s}{\i+\j}
+        \draw[gray!60,fill=white] (\i-1,-\j+1) rectangle (\i,-\j);
+        \ifnum\s=7 \fill[black!60,visible on=<2->] (\i-1,-\j+1) rectangle (\i,-\j); \fi
+        \ifnum\s=8 \fill[catanred!80,visible on=<3->] (\i-1,-\j+1) rectangle (\i,-\j); \fi
+        \ifnum\s=2 \fill[catanblue!70,visible on=<4->] (\i-1,-\j+1) rectangle (\i,-\j); \fi
+        \node[font=\scriptsize] at (\i-0.5,-\j+0.5) {\s};
+      }
+    }
+    \node[font=\scriptsize,gray] at (3,1) {die 1};
+    \node[font=\scriptsize,gray,rotate=90] at (-1,-3) {die 2};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{itemize}
+      \item $6 \times 6 = 36$ outcomes, all equally likely.
+      \item<2-> 7: six ways (1+6, 2+5, \ldots, 6+1).
+      \item<3-> 8: five ways.
+      \item<4-> 2: only one way (1+1).
+    \end{itemize}
+    \uncover<5->{\[ P(\text{roll } n) = \frac{\text{ways to make } n}{36} \]}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ways to roll each number}{The 7 is dark: it produces nothing}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm,y=0.68cm]
+    \foreach \n [count=\k] in {2,...,12} {
+      \pgfmathtruncatemacro{\w}{6-abs(7-\n)}
+      \pgfmathtruncatemacro{\st}{\k<6 ? \k : (\k==6 ? 6 : 12-\k)}
+      \ifnum\n=7 \def\bc{black!70}\else\catansettokcol{\n}\let\bc\catantokcol\fi
+      \fill[fill=\bc,visible on=<\st->] (\n-2-0.38,0) rectangle (\n-2+0.38,\w);
+      \node[above,font=\small,visible on=<\st->] at (\n-2,\w) {\w};
+      \node[below] at (\n-2,0) {\n};
+    }
+    \draw (-0.6,0) -- (10.6,0);
+    \node[font=\small,anchor=east] at (-0.7,3) {ways};
+    \node[callout,visible on=<6->] (c7) at (8.8,5.6) {1 roll in 6\\pays nobody};
+    \draw[catanarrowthin,visible on=<6->] (c7) -- (5.45,5.5);
+  \end{tikzpicture}
+  \end{center}
+  \uncover<2->{Bars appear in symmetric pairs: 2 and 12, 3 and 11, \ldots}
+\end{frame}
+
+\begin{frame}{Symmetric pairs add up to 14}{Equally likely partners}
+  \begin{center}
+  \begin{tikzpicture}[x=1.15cm]
+    \foreach \n in {2,...,12} {
+      \pgfmathtruncatemacro{\w}{6-abs(7-\n)}
+      \ifnum\n=7
+        \node[circle,draw,fill=black!70,text=white,minimum size=7mm,font=\bfseries] (n\n) at (\n,0) {7};
+      \else
+        \catansettokcol{\n}
+        \node[circle,draw,fill=catandesert!40,text=\catantokcol,minimum size=7mm,font=\bfseries] (n\n) at (\n,0) {\n};
+      \fi
+      \node[below=1mm,font=\scriptsize,gray] at (n\n.south) {\w\ ways};
+    }
+    \foreach \a/\b/\s/\h/\c in {6/8/2/0.6/pipfive,5/9/3/1.0/pipfour,4/10/4/1.4/pipthree,3/11/5/1.8/piptwo,2/12/6/2.2/pipone} {
+      \draw[{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]},line width=1.2pt,draw=\c,visible on=<\s->]
+        (n\a.north) .. controls +(0,\h) and +(0,\h) .. (n\b.north);
+      \draw[draw=\c,line width=1.8pt,visible on=<\s->] (n\a) circle (4.1mm);
+      \draw[draw=\c,line width=1.8pt,visible on=<\s->] (n\b) circle (4.1mm);
+    }
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<2-> {\color{pipfive}\textbf{6 and 8}} are equally likely; so are {\color{pipfour}\textbf{5 and 9}}, {\color{pipthree}\textbf{4 and 10}}, {\color{piptwo}\textbf{3 and 11}}, {\color{pipone}\textbf{2 and 12}}.
+    \item<6-> Quick check: two numbers are equally likely when they add up to 14.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The pips are printed on the board}{Pips = number of ways to roll}
+  \begin{center}
+  \begin{tikzpicture}[x=1.2cm]
+    \foreach \n [count=\k] in {2,3,4,5,6,8,9,10,11,12} {
+      \bigtok{\k}{0}{\n}
+      \pgfmathtruncatemacro{\w}{6-abs(7-\n)}
+      \node[font=\small\bfseries,visible on=<2->] at (\k,-0.85) {\w};
+    }
+    \node[font=\small,anchor=east,visible on=<2->] at (0.4,-0.85) {pips:};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item The little dots under each number are the \emph{pips}.
+    \item<2-> Pips: 2/12 = 1, 3/11 = 2, 4/10 = 3, 5/9 = 4, 6/8 = 5.
+    \item<3-> Number of pips = number of ways to roll it. The designers did the maths for you.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The full table}{Learn the last row by heart}
+  \begin{center}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccccccccc}
+    \toprule
+    Number            & 2 & 3 & 4 & 5 & 6 & 8 & 9 & 10 & 11 & 12 \\
+    \midrule
+    Ways = pips       & 1 & 2 & 3 & 4 & 5 & 5 & 4 & 3 & 2 & 1 \\
+    Probability       & 2.8\% & 5.6\% & 8.3\% & 11.1\% & 13.9\% & 13.9\% & 11.1\% & 8.3\% & 5.6\% & 2.8\% \\
+    Hits per 72 rolls & 2 & 4 & 6 & 8 & 10 & 10 & 8 & 6 & 4 & 2 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item A four-player game lasts roughly 60--80 rolls. We use 72: it makes the arithmetic beautiful.
+    \item \alert{Over 72 rolls, each number comes up about twice its pip count.}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{One game in a picture}{Expected hits in 72 rolls}
+  \begin{columns}[c]
+  \begin{column}{0.6\textwidth}
+  \begin{tikzpicture}[x=0.6cm,y=0.38cm]
+    \foreach \n in {2,...,12} {
+      \pgfmathtruncatemacro{\w}{2*(6-abs(7-\n))}
+      \ifnum\n=7 \def\bc{black!70}\else\catansettokcol{\n}\let\bc\catantokcol\fi
+      \fill[fill=\bc] (\n-2-0.36,0) rectangle (\n-2+0.36,\w);
+      \node[above,font=\scriptsize] at (\n-2,\w) {\w};
+      \node[below,font=\scriptsize] at (\n-2,0) {\n};
+    }
+    \draw (-0.6,0) -- (10.6,0);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.38\textwidth}
+    \begin{itemize}
+      \item<1-> \tok{6}: about 10 times a game.
+      \item<2-> \tok{3}: about 4 times.
+      \item<3-> \tok{12}: about twice.
+      \item<4-> 7: about \alert{12 times}.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Pips are money}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \begin{tikzpicture}[scale=0.85]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{2.5}{0}{wheat}{2}
+    \node[font=\small] at (\hexcenter{0}{0}) [yshift=-1.3cm] {5 pips};
+    \node[font=\small] at (\hexcenter{2.5}{0}) [yshift=-1.3cm] {1 pip};
+    \node[callout,visible on=<2->] at (2.15,1.45) {pays 5$\times$ as often};
+    \draw[catanarrow,visible on=<2->] (3.6,0.6) -- (1.0,0.6);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \begin{keyidea}[Key idea: pips are money]
+    A pip is one chance in 36, on \emph{every} roll, that a hex pays out.
+    To compare two places to build, \textbf{add up the pips}. No ``feeling''
+    about numbers beats this count.
+  \end{keyidea}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The whole board: 58 pips}
+  \begin{center}
+  \begin{tikzpicture}[x=1.05cm]
+    \foreach \n [count=\k] in {2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12} {
+      \pgfmathtruncatemacro{\xx}{mod(\k-1,9)}
+      \pgfmathtruncatemacro{\yy}{(\k-1)/9}
+      \bigtok{\xx}{-1.1*\yy}{\n}
+    }
+    \node[callout,visible on=<2->] at (4,-2.3) {$1+1+2\cdot(2+3+4+5)\cdot 2 = 2 + 56 = 58$ pips};
+  \end{tikzpicture}
+  \end{center}
+  \begin{rulebox}
+    18 tokens: one \tok{2}, one \tok{12}, two each of \tok{3}, \tok{4}, \tok{5},
+    \tok{6}, \tok{8}, \tok{9}, \tok{10}, \tok{11}. The desert has no token.
+  \end{rulebox}
+\end{frame}
+
+% =====================================================================
+\section{The pip value of a settlement}
+\partslide{Pip value}{of a settlement and a position}
+
+\begin{frame}{A settlement collects from up to three hexes}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \begin{tikzpicture}[scale=1.1]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{10}
+    \catanhex{1}{-1}{sheep}{5}
+    \only<2->{\settlementat{0}{0}{0}{catanblue}}
+    \draw[catanarrow,visible on=<3->] ($(\hexcenter{0}{0})!0.42!(\cornerpt{0}{0}{0})$) -- ($(\hexcenter{0}{0})!0.86!(\cornerpt{0}{0}{0})$);
+    \draw[catanarrow,visible on=<4->] ($(\hexcenter{1}{0})!0.42!(\cornerpt{0}{0}{0})$) -- ($(\hexcenter{1}{0})!0.86!(\cornerpt{0}{0}{0})$);
+    \draw[catanarrow,visible on=<5->] ($(\hexcenter{1}{-1})!0.42!(\cornerpt{0}{0}{0})$) -- ($(\hexcenter{1}{-1})!0.86!(\cornerpt{0}{0}{0})$);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+    \begin{itemize}
+      \item<2-> One settlement on a corner of three hexes.
+      \item<3-> Wheat \tok{6}: 5 pips.
+      \item<4-> Ore \tok{10}: 3 pips.
+      \item<5-> Sheep \tok{5}: 4 pips.
+      \item<6-> \textbf{Pip value} = $5+3+4 = 12$.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Three candidate spots}{All around the same wheat 6}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \begin{tikzpicture}[scale=0.82]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{10}
+    \catanhex{-1}{0}{wood}{3}
+    \catanhex{0}{1}{brick}{9}
+    \catanhex{-1}{1}{sheep}{4}
+    \catanhex{1}{-1}{sheep}{5}
+    \catanhex{0}{-1}{wood}{11}
+    \only<2>{\highlighthex{0}{0}{catanaccent}\highlighthex{1}{0}{catanaccent}\highlighthex{1}{-1}{catanaccent}}
+    \only<3>{\highlighthex{0}{0}{catanaccent}\highlighthex{-1}{1}{catanaccent}\highlighthex{0}{1}{catanaccent}}
+    \only<4>{\highlighthex{0}{0}{catanaccent}\highlighthex{-1}{0}{catanaccent}\highlighthex{0}{-1}{catanaccent}}
+    \spotat{0}{0}{0}{A}
+    \spotat{0}{0}{4}{B}
+    \spotat{0}{0}{2}{C}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+    \begin{itemize}
+      \item<2-> A: \tok{6} \tok{10} \tok{5} $= 5+3+4 =$ \textbf{12}
+      \item<3-> B: \tok{6} \tok{4} \tok{9} $= 5+3+4 =$ \textbf{12}
+      \item<4-> C: \tok{6} \tok{3} \tok{11} $= 5+2+2 =$ \textbf{9}
+    \end{itemize}
+    \uncover<5->{A casual player likes C: ``it has wood, and I need wood for roads''.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The spots side by side}
+  \begin{center}
+  \begin{tabular}{clcc}
+    \toprule
+    Spot & Hexes & Pips & Resources \\
+    \midrule
+    A & wheat \tok{6}, ore \tok{10}, sheep \tok{5}   & $5+3+4 = 12$ & \wheat, \ore, \sheep \\
+    B & wheat \tok{6}, sheep \tok{4}, brick \tok{9}  & $5+3+4 = 12$ & \wheat, \sheep, \brick \\
+    C & wheat \tok{6}, wood \tok{3}, wood \tok{11}   & $5+2+2 = 9$  & \wheat, \wood, \wood \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{keyidea}
+    A and B produce a third more than C. Same lovely \tok{6}, very different settlements.
+  \end{keyidea}
+\end{frame}
+
+\begin{frame}{What that means over a game}{Expected cards in 72 rolls, four players}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \begin{tikzpicture}[x=1.4cm,y=0.18cm]
+    \foreach \s/\v/\c/\st [count=\k] in {A/24/catanblue/1,B/24/catanblue/2,C/18/catanorange/3} {
+      \fill[\c!80,visible on=<\st->] (\k-0.3,0) rectangle (\k+0.3,\v);
+      \node[above,font=\small\bfseries,visible on=<\st->] at (\k,\v) {\v};
+      \node[below] at (\k,0) {\s};
+    }
+    \draw (0.4,0) -- (3.6,0);
+    \draw[dashed,gray,visible on=<4->] (0.5,24) -- (3.5,24);
+    \draw[catanarrow,{Stealth}-{Stealth},visible on=<4->] (3.45,18) -- (3.45,24)
+      node[midway,right,font=\small] {$-6$};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+    \begin{itemize}
+      \item<1-> A and B: about 24 cards each.
+      \item<3-> C: about 18 cards.
+      \item<4-> 6 cards lost = a settlement and a half, gone before the first roll.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{From pips to cards per round}
+  \begin{center}
+  \begin{tikzpicture}[box/.style={draw=catanaccent,rounded corners,fill=catanwheat!15,
+      minimum height=1.1cm,text width=2.3cm,align=center,font=\small}]
+    \node[box] (a) at (0,0) {settlement with\\ $P$ pips};
+    \node[box,visible on=<2->] (b) at (3.5,0) {pays on one roll with prob.\ $P/36$};
+    \node[box,visible on=<3->] (c) at (7,0) {4 rolls per round\\(4 players)};
+    \node[box,visible on=<4->,fill=catanblue!10,draw=catanblue] (d) at (10.5,0) {$4\cdot\frac{P}{36}=\frac{P}{9}$\\cards per round};
+    \draw[catanarrow,visible on=<2->] (a) -- (b);
+    \draw[catanarrow,visible on=<3->] (b) -- (c);
+    \draw[catanarrow,visible on=<4->] (c) -- (d);
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<4-> Four players: $P/9$ cards per round.
+    \item<5-> Three players: $3P/36 = P/12$ cards per round.
+    \item<6-> A city collects twice as much.
+    \item<6-> With this you can estimate how long you must save for something (Week 4).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Settlement versus city}{Cards per round, four players}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \begin{tikzpicture}[x=1.8cm,y=1.6cm]
+    \foreach \lab/\v/\c/\st [count=\k] in {{C\\9 pips}/1.0/catanorange/1,{A\\12 pips}/1.33/catanblue/2,{A\\city}/2.67/catanblue/3} {
+      \fill[\c!80,visible on=<\st->] (\k-0.3,0) rectangle (\k+0.3,\v);
+      \node[above,font=\small\bfseries,visible on=<\st->] at (\k,\v) {\v};
+      \node[below,font=\small,align=center] at (\k,0) {\lab};
+    }
+    \draw (0.4,0) -- (3.6,0);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+    \begin{itemize}
+      \item<1-> C: $9/9 = 1$ card per round.
+      \item<2-> A: $12/9 \approx 1.33$.
+      \item<3-> A as a city: $2 \cdot 12/9 \approx 2.67$.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Worked example: what is a 12-pip settlement worth?}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \begin{tikzpicture}[x=0.33cm,y=0.1cm]
+    \draw[->] (0,0) -- (19.5,0) node[right,font=\scriptsize] {round};
+    \draw[->] (0,0) -- (0,40) node[above,font=\scriptsize] {cards};
+    \foreach \x in {0,8,18} \node[below,font=\scriptsize] at (\x,0) {\x};
+    \foreach \y in {0,18,24,37} \node[left,font=\scriptsize] at (0,\y) {\y};
+    \draw[catanorange,line width=1.3pt] (0,0) -- (18,18) node[right,font=\scriptsize] {C};
+    \draw[catanblue,line width=1.3pt,visible on=<2->] (0,0) -- (18,24) node[right,font=\scriptsize] {A};
+    \draw[catanblue,line width=1.3pt,dashed,visible on=<3->] (8,10.67) -- (18,37.3)
+      node[right,font=\scriptsize] {A, city};
+    \draw[gray,dotted,visible on=<3->] (8,0) -- (8,10.67);
+    \node[callout,visible on=<3->] at (6,30) {city in round 8:\\about +13 cards};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+  \begin{workedexample}[18 rounds = 72 rolls]
+    \begin{itemize}
+      \item C (9 pips): 1 card per round, \textbf{18 cards}.
+      \item<2-> A (12 pips): 1.33 per round, \textbf{24 cards}: six settlements' worth.
+      \item<3-> City on A in round 8: 2.67 per round for 10 rounds, about 13 extra cards.
+    \end{itemize}
+  \end{workedexample}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The pip value of a whole position}
+  \begin{center}
+  \begin{tikzpicture}[box/.style={draw,rounded corners,minimum height=0.9cm,align=center,font=\small}]
+    \node[box,fill=catanblue!10] (s1) at (0,0) {settlement\\12 pips};
+    \node[font=\Large] at (1.5,0) {+};
+    \node[box,fill=catanblue!10,visible on=<2->] (s2) at (3,0) {settlement\\9 pips};
+    \node[font=\Large,visible on=<3->] at (4.5,0) {+};
+    \node[box,fill=catanblue!25,visible on=<3->] (c1) at (6.3,0) {city on 10 pips\\counts $2\times10$};
+    \node[font=\Large,visible on=<4->] at (8.1,0) {=};
+    \node[box,fill=catanwheat!30,draw=catanaccent,line width=1pt,visible on=<4->] at (9.6,0) {\textbf{41}\\position pips};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item Add the pip values of all your settlements; count each city twice.
+    \item<4-> One number that measures the size of your economy.
+    \item<5-> Do it for \emph{every} player after setup. You will often see why the game went the way it did.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{How good is your start?}{Total pips of your two starting settlements}
+  \begin{center}
+  \begin{tikzpicture}[x=0.42cm]
+    \fill[catanred!35] (10,0) rectangle (18,0.8);
+    \fill[catanwheat!50] (18,0) rectangle (23,0.8);
+    \fill[catansheep!60] (23,0) rectangle (27,0.8);
+    \fill[catanwood!50] (27,0) rectangle (32,0.8);
+    \draw (10,0) rectangle (32,0.8);
+    \foreach \x in {10,14,18,23,27,32} \node[below,font=\scriptsize] at (\x,0) {\x};
+    \node[font=\footnotesize,align=center] at (14,1.3) {weak};
+    \node[font=\footnotesize] at (20.5,1.3) {average};
+    \node[font=\footnotesize] at (25,1.3) {strong};
+    \node[font=\footnotesize] at (29.5,1.3) {excellent};
+    \draw[catanblue,line width=2pt,visible on=<2->] (22,-0.1) -- (22,0.9);
+    \node[below=3mm,catanblue,font=\small\bfseries,visible on=<2->] at (22,-0.2) {you: 22};
+    \draw[catanred,line width=2pt,visible on=<3->] (28,-0.1) -- (28,0.9);
+    \node[below=3mm,catanred,font=\small\bfseries,visible on=<3->] at (28,-0.2) {rival: 28};
+  \end{tikzpicture}
+  \end{center}
+  \begin{center}
+  \small
+  \begin{tabular}{lll}
+    \toprule
+    Total pips & Verdict & Cards per round (4 players) \\
+    \midrule
+    below 18    & weak: needs trades and luck & $< 2.0$ \\
+    18--22      & average                     & 2.0--2.4 \\
+    23--26      & strong                      & 2.6--2.9 \\
+    27 and more & excellent, if the resources fit & $\geq 3.0$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Pitfall: picking by resource type alone}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{brick}{12}
+    \catanhexplain{1}{0}{desert}
+    \catanhex{1}{-1}{wheat}{2}
+    \catanhex{0}{-1}{wood}{9}
+    \catanhex{-1}{0}{sheep}{5}
+    \catanhex{-1}{1}{ore}{10}
+    \catanhex{0}{1}{wheat}{6}
+    \spotat{0}{0}{0}{X}
+    \only<3->{\spotat{0}{0}{2}{Y}}
+    \node[callout,visible on=<2->] (cx) at (2.0,-3.0) {X: $1+1+0$\\= 2 pips};
+    \draw[catanarrowthin,visible on=<2->] (cx) -- (\cornerpt{0}{0}{0});
+    \node[callout,visible on=<3->] (cy) at (-2.0,3.0) {Y: $1+4+4$\\= 9 pips};
+    \draw[catanarrowthin,visible on=<3->] (cy) -- (\cornerpt{0}{0}{2});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{pitfall}[Common mistake]
+    ``I need brick, so I'll take the brick spot.'' Spot X touches a \tok{2},
+    a \tok{12} and the desert: it pays out about once every four rounds.
+  \end{pitfall}
+  \begin{itemize}
+    \item<2-> A spot that does not produce: its resource does not matter.
+    \item<3-> Y also has brick, plus wood, sheep and 9 pips.
+    \item<4-> \alert{First count the pips}, then choose among the producers (resources: Week 2).
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Count his pips too}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \begin{tikzpicture}[x=1.4cm,y=0.12cm]
+    \fill[catanblue!80] (0.7,0) rectangle (1.3,22);
+    \node[above,font=\small\bfseries] at (1,22) {22};
+    \node[below] at (1,0) {you};
+    \fill[catanred!80,visible on=<2->] (1.7,0) rectangle (2.3,27);
+    \node[above,font=\small\bfseries,visible on=<2->] at (2,27) {27};
+    \node[below] at (2,0) {rival};
+    \draw (0.4,0) -- (2.6,0);
+    \node[callout,visible on=<3->] at (1.5,33) {+5 pips = +23\% income};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{versusrival}
+    Strong players, especially those with many games behind them, \emph{see} good
+    numbers without counting: pip counting on autopilot.
+    After setup, count both your pips and his. If he regularly starts 4--6
+    pips ahead, you found the first reason you lose: a 20--30\% bigger
+    economy before the first roll.
+  \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The official rule: no 6 next to an 8}
+  \begin{columns}[c]
+  \begin{column}{0.25\textwidth}
+  \begin{tikzpicture}[scale=0.7]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{8}
+    \draw[catanred,line width=3pt,visible on=<2->] (-0.6,-0.9) -- (2.3,0.9);
+    \draw[catanred,line width=3pt,visible on=<2->] (-0.6,0.9) -- (2.3,-0.9);
+    \node[font=\small] at (0.87,-1.4) {forbidden};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.28\textwidth}
+  \begin{tikzpicture}[scale=0.7]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{5}
+    \catanhex{0}{1}{sheep}{9}
+    \only<3->{\settlementat{0}{0}{5}{catanblue}}
+    \node[callout,visible on=<3->] (m) at (2.5,-2.9) {$5+4+4$\\= 13};
+    \draw[catanarrowthin,visible on=<3->] (m) -- (\cornerpt{0}{0}{5});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+    \begin{itemize}
+      \item Red numbers (\tok{6}, \tok{8}) may not be neighbours.
+      \item<2-> So no settlement touches two red numbers.
+      \item<3-> Best possible spot: e.g.\ \tok{6} \tok{5} \tok{9} or \tok{8} \tok{9} \tok{5} = \textbf{13 pips}.
+      \item<4-> If your family places numbers freely and two reds touch, the spot between them is gold. Your rival knows it.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Grading a single spot}{Pips of one settlement}
+  \begin{center}
+  \begin{tikzpicture}[x=0.95cm]
+    \fill[catanred!35] (0,0) rectangle (7.5,0.8);
+    \fill[gray!20] (7.5,0) rectangle (8.5,0.8);
+    \fill[catansheep!60] (8.5,0) rectangle (10.5,0.8);
+    \fill[catanwood!50] (10.5,0) rectangle (13.5,0.8);
+    \draw (0,0) rectangle (13.5,0.8);
+    \foreach \x in {1,...,13} \node[below,font=\scriptsize] at (\x,0) {\x};
+    \node[font=\footnotesize] at (3.75,1.2) {weak (7 or less)};
+    \node[font=\footnotesize] at (9.5,1.2) {fine (9--10)};
+    \node[font=\footnotesize] at (12,1.2) {excellent (11+)};
+    \foreach \lab/\x/\st in {C/9/2,A/12/3,X/2/4} {
+      \node[circle,draw,fill=white,font=\scriptsize\bfseries,inner sep=1pt,visible on=<\st->] (p\lab) at (\x,-1.1) {\lab};
+      \draw[catanarrowthin,visible on=<\st->] (p\lab) -- (\x,-0.05);
+    }
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item 11 or more pips: excellent. 9--10: fine.
+    \item 7 or less: weak, unless it brings a crucial resource or a harbour.
+    \item<4-> 13 is the ceiling under the official rules.
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{Variance}
+\partslide{Variance}{expected value is not a promise}
+
+\begin{frame}{How likely is a dry spell?}{A 6 over one round of four rolls}
+  \begin{center}
+  \begin{tikzpicture}[r/.style={draw,rounded corners,fill=gray!10,minimum width=1.6cm,minimum height=0.9cm,font=\small,align=center}]
+    \foreach \i in {1,...,4} {
+      \node[r,visible on=<\i->] (r\i) at (2.4*\i,0) {roll \i\\no 6};
+      \node[font=\small,visible on=<\i->] at (2.4*\i,-0.8) {$\frac{31}{36}$};
+    }
+    \foreach \i/\j in {1/2,2/3,3/4} \node[font=\Large,visible on=<\j->] at (2.4*\i+1.2,0) {$\times$};
+    \node[font=\Large,visible on=<5->] at (10.8,0) {=};
+    \node[r,fill=catanred!15,draw=catanred,visible on=<5->] at (12.2,0) {\textbf{55\%}\\silent};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item One roll without your number: $1 - p/36$.
+    \item $k$ rolls in a row without it: $(1-p/36)^k$.
+    \item<5-> Even a beautiful \tok{6} is silent for a whole round \alert{more often than not}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Dry spells by number}{Chance that a number is not rolled at all}
+  \begin{columns}[c]
+  \begin{column}{0.6\textwidth}
+  \begin{tikzpicture}[x=0.05cm,y=0.75cm]
+    \foreach \lab/\a/\b [count=\k] in {6 or 8/55/22,5 or 9/62/31,4 or 10/71/42,3 or 11/80/56,2 or 12/89/75} {
+      \node[left,font=\small] at (0,-\k) {\lab};
+      \fill[catanorange!70] (0,-\k+0.05) rectangle (\a,-\k+0.33);
+      \node[right,font=\scriptsize] at (\a,-\k+0.19) {\a\%};
+      \fill[catanred!80,visible on=<2->] (0,-\k-0.3) rectangle (\b,-\k-0.02);
+      \node[right,font=\scriptsize,visible on=<2->] at (\b,-\k-0.16) {\b\%};
+    }
+    \draw (0,-5.5) -- (0,-0.5);
+    \fill[catanorange!70] (2,-6.2) rectangle (8,-6); \node[right,font=\scriptsize] at (8,-6.1) {in 4 rolls};
+    \fill[catanred!80,visible on=<2->] (45,-6.2) rectangle (51,-6);
+    \node[right,font=\scriptsize,visible on=<2->] at (51,-6.1) {in 10 rolls};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.38\textwidth}
+    \begin{itemize}
+      \item<2-> In more than one game in five, your \tok{6} stays silent for the first ten rolls.
+      \item<3-> This is normal. Not a curse, and not a reason to change your plan.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Diversify your numbers}{Same 10 pips, different experience}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{tikzpicture}
+    \foreach \lab/\y/\na/\nb in {X/0/6/6,Y/-1.9/6/8} {
+      \node[font=\small\bfseries] at (0,\y) {\lab};
+      \begin{scope}[shift={(0.9,\y)},scale=0.55]
+        \catanhex{0}{0}{wheat}{\na}
+        \catanhex{1.3}{0}{ore}{\nb}
+      \end{scope}
+    }
+    \node[font=\scriptsize,align=center,visible on=<3->] at (4.8,0.85) {P(at least one card\\in a round)};
+    \fill[catanorange!80,visible on=<3->] (3.6,-0.2) rectangle ++(0.45*2.5,0.4);
+    \node[right,font=\small,visible on=<3->] at (3.6+0.45*2.5,0) {45\%};
+    \fill[catanblue!80,visible on=<4->] (3.6,-2.1) rectangle ++(0.73*2.5,0.4);
+    \node[right,font=\small,visible on=<4->] at (3.6+0.73*2.5,-1.9) {73\%};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{itemize}
+      \item X: two hexes, both \tok{6}. Y: one \tok{6}, one \tok{8}.
+      \item<2-> Both have 10 pips: the same expected income.
+      \item<3-> X collects only on a 6 (two cards at once).
+      \item<4-> Y collects on a 6 \emph{or} an 8.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+  \uncover<5->{\[ \text{X: } 1-\left(\tfrac{31}{36}\right)^4 \approx 45\% \qquad \text{Y: } 1-\left(\tfrac{26}{36}\right)^4 \approx 73\% \]}
+\end{frame}
+
+\begin{frame}{Feast or famine}{Why lumps of income hurt}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \begin{tikzpicture}[scale=0.85]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{10}
+    \catanhex{-1}{0}{wood}{4}
+    \settlementat{0}{0}{1}{catanblue}
+    \settlementat{0}{0}{4}{catanblue}
+    \only<3->{\robberat{0}{0}}
+    \draw[catanred,line width=2pt,visible on=<3->] (\hexcenter{0}{0}) circle (0.6);
+    \node[callout,visible on=<3->] at (0,-2.0) {both 6-incomes blocked};
+    \draw[catanarrow,visible on=<3->] (-2.2,1.6) node[left,font=\scriptsize] {rival} -- (-0.3,0.3);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+    \begin{itemize}
+      \item Y gives a steady trickle; X gives feast or famine.
+      \item<2-> Feasts are dangerous: big hands get punished by the 7 (Week 6).
+      \item<3-> If your 6-income sits on one hex, a single robber placement shuts all of it down.
+    \end{itemize}
+    \begin{uncoverenv}<4->
+    \begin{keyidea}[Key idea: same pips, different numbers]
+      Between similar pip totals, prefer \textbf{more different numbers}:
+      same average, fewer dry spells, less robber exposure.
+    \end{keyidea}
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Luck and the length of the game}{12-pip versus 9-pip settlement: expected cards with typical spread}
+  \begin{columns}[c]
+  \begin{column}{0.58\textwidth}
+  \begin{tikzpicture}[x=0.085cm,y=0.13cm]
+    \draw[->] (0,0) -- (78,0) node[right,font=\scriptsize] {rolls};
+    \draw[->] (0,0) -- (0,32) node[above,font=\scriptsize] {cards};
+    \foreach \x in {0,10,36,72} \node[below,font=\scriptsize] at (\x,0) {\x};
+    \fill[catanorange!30,opacity=0.7] plot[domain=0:72,samples=40] (\x,{\x/4+sqrt(0.1875*\x)})
+      -- plot[domain=72:0,samples=40] (\x,{max(0,\x/4-sqrt(0.1875*\x))}) -- cycle;
+    \draw[catanorange,line width=1.2pt] (0,0) -- (72,18) node[right,font=\scriptsize] {9};
+    \begin{scope}[visible on=<2->]
+    \fill[catanblue!30,opacity=0.6] plot[domain=0:72,samples=40] (\x,{\x/3+sqrt(0.2222*\x)})
+      -- plot[domain=72:0,samples=40] (\x,{max(0,\x/3-sqrt(0.2222*\x))}) -- cycle;
+    \draw[catanblue,line width=1.2pt] (0,0) -- (72,24) node[right,font=\scriptsize] {12};
+    \end{scope}
+    \draw[dashed,visible on=<3->] (10,0) -- (10,12);
+    \node[callout,visible on=<3->] (ov) at (22,22) {bands overlap:\\luck rules};
+    \draw[catanarrowthin,visible on=<3->] (ov) -- (10.5,4);
+    \draw[dashed,visible on=<4->] (72,0) -- (72,30);
+    \node[callout,visible on=<4->] at (58,3.5) {bands separate\\at the end};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+    \begin{itemize}
+      \item<1-> Variance shrinks, relative to the average, as rolls accumulate.
+      \item<3-> After 10 rolls a 9-pip spot can easily beat a 12-pip spot.
+      \item<4-> Over 70 rolls it rarely does.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Two consequences for you}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{tikzpicture}[x=0.33cm]
+    \draw[line width=2pt,gray!50] (0,0) -- (18,0);
+    \foreach \x in {0,3,6,9,12,15,18} \draw (\x,0.15) -- (\x,-0.15);
+    \node[below,font=\scriptsize] at (0,-0.15) {round 0};
+    \node[below,font=\scriptsize] at (18,-0.15) {18};
+    \fill[catanred!25] (0,0.3) rectangle (3,1.0);
+    \node[font=\scriptsize,align=center] at (1.5,1.6) {noise};
+    \fill[catanwood!25,visible on=<2->] (3,0.3) rectangle (18,1.0);
+    \node[font=\scriptsize,visible on=<2->] at (10.5,1.6) {the pips decide};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{enumerate}
+      \item Do not judge your setup by the first three rounds. Keep playing the plan.
+      \item<2-> A better position on paper \emph{does} win more often in the long run.
+        Against a strong opponent you want the long run on your side: take the
+        higher-pip spot even if it ``feels'' slower.
+    \end{enumerate}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{The seven}
+\partslide{The seven}{part of the economy, not a surprise}
+
+\begin{frame}{Twelve sevens per game}{One roll in six: 72 rolls, about 12 sevens}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{tikzpicture}[scale=0.52]
+    \foreach \r in {0,...,5} \foreach \c in {0,...,11} {
+      \draw[gray!60,fill=white] (\c,-\r) rectangle ++(0.9,0.9);
+    }
+    \foreach \c/\r/\st in {2/0/2,9/0/2,5/1/2,11/1/2,0/2/3,7/2/3,3/3/3,8/3/3,1/4/4,10/4/4,4/5/4,6/5/4} {
+      \fill[black!75,visible on=<\st->] (\c,-\r) rectangle ++(0.9,0.9);
+      \node[white,font=\tiny\bfseries,visible on=<\st->] at (\c+0.45,-\r+0.45) {7};
+    }
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{itemize}
+      \item The 7 is the most common roll: $6/36 = 1/6$.
+      \item<2-> 72 rolls $\times \frac{1}{6}$ = about \textbf{twelve 7s}.
+      \item<4-> Twelve rolls on which nobody collects anything.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What every 7 does}
+  \begin{center}
+  \begin{tikzpicture}[s/.style={draw,rounded corners,minimum height=1.1cm,text width=2.9cm,align=center,font=\small}]
+    \node[s,fill=black!75,text=white] (r) at (0,0) {a 7 is rolled};
+    \node[s,fill=gray!15,visible on=<2->] (a) at (4.2,1.4) {nobody collects};
+    \node[s,fill=catanred!12,visible on=<3->] (b) at (4.2,0) {8+ cards: discard half (rounded down)};
+    \node[s,fill=catanorange!15,visible on=<4->] (c) at (4.2,-1.4) {robber moves, steals one card};
+    \draw[catanarrow,visible on=<2->] (r) -- (a.west);
+    \draw[catanarrow,visible on=<3->] (r) -- (b.west);
+    \draw[catanarrow,visible on=<4->] (r) -- (c.west);
+    \node[s,text width=3.6cm,fill=catanwheat!20,visible on=<5->] (d) at (9.2,0) {12 times a game:\\a regular part of\\the economy};
+    \draw[catanarrow,visible on=<5->] (b.east) -- (d);
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Before your next turn}{Four players: three opponents roll first}
+  \begin{center}
+  \begin{tikzpicture}[p/.style={circle,draw,minimum size=1.1cm,font=\small\bfseries,text=white}]
+    \node[p,fill=catanblue] (y1) at (0,0) {you};
+    \node[p,fill=catanred,visible on=<2->] (o1) at (3,0) {opp 1};
+    \node[p,fill=catanorange,visible on=<3->] (o2) at (6,0) {opp 2};
+    \node[p,fill=gray,visible on=<4->] (o3) at (9,0) {opp 3};
+    \node[p,fill=catanblue,visible on=<5->] (y2) at (12,0) {you};
+    \foreach \a/\b/\s in {y1/o1/2,o1/o2/3,o2/o3/4,o3/y2/5} \draw[catanarrow,visible on=<\s->] (\a) -- (\b);
+    \foreach \o/\s in {o1/2,o2/3,o3/4} \node[below=2mm,font=\small,visible on=<\s->] at (\o.south) {no 7: $\frac56$};
+    \node[above=2mm,font=\small,visible on=<1->] at (y1.north) {end turn with 8 cards};
+  \end{tikzpicture}
+  \end{center}
+  \uncover<5->{\[ P(\text{at least one 7}) = 1-\left(\tfrac{5}{6}\right)^3 = 1-\tfrac{125}{216} \approx \mathbf{42\%} \]}
+  \begin{itemize}
+    \item<6-> End your turn with 8+ cards: about a 42\% chance to lose half before you can use them.
+    \item<6-> Full hand-management strategy: Week 6. For now: notice how often you get caught.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Pitfall: treating 7s as bad luck}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \begin{tikzpicture}
+    \foreach \c [count=\i] in {catanwood,catanbrick,catanore,catanore,catanwheat,catanwheat,catansheep,catanore} {
+      \rcard{0.4*\i}{0}{\c}
+    }
+    \node[font=\small] at (1.8,-0.4) {8 cards at end of turn};
+    \foreach \i in {5,...,8} {
+      \draw[catanred,line width=1.5pt,visible on=<2->] (0.4*\i-0.03,-0.03) -- ++(0.38,0.52);
+    }
+    \node[callout,visible on=<2->] at (1.8,1.2) {42\%: lose 4 cards};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{pitfall}[Common mistake]
+    ``I would have built a city, but then someone rolled a 7.'' A 7 before
+    your next turn is closer to a coin flip than to bad luck. Holding eight
+    cards at the end of your turn, you \emph{chose} to risk the discard.
+  \end{pitfall}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Myths about dice}
+\partslide{Myths}{about dice}
+
+\begin{frame}{Myth 1: ``The eight is due''}{Dice have no memory}
+  \begin{center}
+  \begin{tikzpicture}[x=0.95cm]
+    \foreach \n [count=\i] in {5,9,4,6,7,10,3,6,11,5,9,7} {
+      \node[circle,draw,fill=gray!10,minimum size=7mm,font=\small] at (\i,0) {\n};
+    }
+    \node[font=\scriptsize,gray] at (6.5,-0.7) {twelve turns without an 8};
+    \node[circle,draw=catanred,line width=1.2pt,minimum size=7mm,font=\small\bfseries,visible on=<2->] (nx) at (14,0) {?};
+    \draw[catanarrowthin,visible on=<2->] (12.5,0) -- (nx);
+    \node[callout,visible on=<3->] at (14,1.2) {P(8) = $\frac{5}{36}$, still};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<3-> The next roll is an 8 with probability exactly $5/36$. Always.
+    \item<4-> Believing otherwise is the \emph{gambler's fallacy}.
+    \item<4-> It costs games: players build toward ``the number that must come soon'' instead of the number that produces most.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Myth 2: ``The fives are hot tonight''}{Streaks are normal}
+  \begin{center}
+  \begin{tikzpicture}[x=0.65cm]
+    \foreach \n [count=\i] in {5,8,5,3,5,10,7,5,9,6,5,4,11,5,8,2,6,5,9,10} {
+      \ifnum\n=5
+        \node[circle,draw,fill=gray!10,minimum size=5.5mm,font=\scriptsize,alt=<2->{fill=pipfour!40}{fill=gray!10}] at (\i,0) {\n};
+      \else
+        \node[circle,draw,fill=gray!10,minimum size=5.5mm,font=\scriptsize] at (\i,0) {\n};
+      \fi
+    }
+    \node[font=\scriptsize,gray,visible on=<2->] at (10.5,-0.6) {seven 5s in the first twenty rolls};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<2-> Seven 5s in twenty rolls tell you \emph{nothing} about the next roll.
+    \item<3-> P(5) on the next roll: still $4/36$.
+    \item<3-> Streaks are a natural feature of randomness, not a pattern.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Myth 3: ``Those dice are rigged''}
+  \begin{columns}[c]
+  \begin{column}{0.3\textwidth}
+  \begin{tikzpicture}
+    \draw[rounded corners=3pt,fill=white,line width=1pt] (0,0) rectangle (1.4,1.4);
+    \foreach \x/\y in {0.35/0.35,0.35/1.05,1.05/0.35,1.05/1.05,0.7/0.7} \fill (\x,\y) circle (0.12);
+    \draw[rounded corners=3pt,fill=white,line width=1pt] (1.8,0.3) rectangle (3.2,1.7);
+    \foreach \x/\y in {2.15/0.65,2.85/1.35} \fill (\x,\y) circle (0.12);
+    \node[font=\scriptsize,align=center] at (1.6,-0.5) {same dice\\for both of you};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.68\textwidth}
+    \begin{itemize}
+      \item Possibly: cheap dice with drilled pips are very slightly biased.
+      \item<2-> But the effect is far too small to matter in a game of 70 rolls.
+      \item<3-> If your rival wins with the same dice you roll, the dice are not the problem.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What the past does tell you}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \begin{tikzpicture}
+    \node[circle,draw,fill=catanred!15,minimum size=9mm,font=\bfseries] (r) at (0,0) {8};
+    \node[font=\scriptsize,gray] at (0,-0.7) {rolled};
+    \node[draw,rounded corners,fill=catanred!10,font=\small,visible on=<2->] (s) at (3,0.9) {rival: +1 \ore};
+    \node[draw,rounded corners,fill=catanblue!10,font=\small,visible on=<3->] (y) at (3,-0.9) {you: +1 \wood};
+    \draw[catanarrow,visible on=<2->] (r) -- (s.west);
+    \draw[catanarrow,visible on=<3->] (r) -- (y.west);
+    \node[gray,font=\Huge,visible on=<4->] at (-1.6,0) {$\times$};
+    \node[font=\scriptsize,align=center,visible on=<4->] at (-1.6,-0.9) {next roll?\\no info};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \begin{uncoverenv}<2->
+  \begin{keyidea}[Key idea: what the past tells you]
+    Past rolls tell you nothing about future rolls. They do tell you
+    \textbf{who received which cards}. Watching rolls to track hands is a
+    powerful skill (Week 9). Watching rolls to predict the next roll is
+    wasted attention.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Production by resource}
+\partslide{Production}{by resource}
+
+\begin{frame}{The recipes}{Total pips are the size of the economy; the mix decides what you build}
+  \begin{center}
+  \begin{tikzpicture}[x=1.3cm,y=1.1cm]
+    \foreach \lab/\cards [count=\k] in {
+        Road/{catanwood,catanbrick},
+        Settlement/{catanwood,catanbrick,catanwheat,catansheep},
+        City/{catanore,catanore,catanore,catanwheat,catanwheat},
+        Development card/{catanore,catanwheat,catansheep}} {
+      \node[anchor=east,font=\small\bfseries] at (3.2,-\k) {\lab};
+      \foreach \c [count=\i] in \cards { \rcard{3.1+0.42*\i}{-\k-0.23}{\c} }
+    }
+  \end{tikzpicture}
+  \end{center}
+  \begin{center}
+  \small Road: \wood{} \brick. Settlement: \wood{} \brick{} \wheat{} \sheep.
+  City: 3 \ore{} 2 \wheat. Development card: \ore{} \wheat{} \sheep.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Pips per resource: a little vector}{Your settlements on spots A and B}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \begin{tikzpicture}[scale=0.75]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{10}
+    \catanhex{-1}{0}{wood}{3}
+    \catanhex{0}{1}{brick}{9}
+    \catanhex{-1}{1}{sheep}{4}
+    \catanhex{1}{-1}{sheep}{5}
+    \catanhex{0}{-1}{wood}{11}
+    \settlementat{0}{0}{0}{catanblue}
+    \only<2->{\settlementat{0}{0}{4}{catanblue}}
+    \only<3->{\highlighthex{0}{0}{catanaccent}}
+    \node[callout,visible on=<3->] (w) at (-2.6,-3.1) {pays you twice};
+    \draw[catanarrowthin,visible on=<3->] (w) -- (\hexcenter{0}{0});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccc}
+    \toprule
+    & \wood & \brick & \sheep & \wheat & \ore \\
+    \midrule
+    A (\tok{6} \tok{10} \tok{5}) & 0 & 0 & 4 & 5 & 3 \\
+    \uncover<2->{B (\tok{6} \tok{4} \tok{9})} & \uncover<2->{0} & \uncover<2->{4} & \uncover<2->{3} & \uncover<2->{5} & \uncover<2->{0} \\
+    \midrule
+    \uncover<3->{Total pips} & \uncover<3->{0} & \uncover<3->{4} & \uncover<3->{7} & \uncover<3->{10} & \uncover<3->{3} \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip
+  \uncover<3->{Both settlements share the wheat \tok{6}: two settlements on one hex means that hex pays you twice.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Reading the vector}{The story of the game, at a glance}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{tikzpicture}[x=1.1cm,y=0.42cm]
+    \foreach \lab/\v/\c [count=\k] in {wood/0/catanwood,brick/4/catanbrick,sheep/7/catansheep,wheat/10/catanwheat,ore/3/catanore} {
+      \fill[\c] (\k-0.35,0) rectangle (\k+0.35,\v);
+      \node[above,font=\small\bfseries] at (\k,\v) {\v};
+      \node[below,font=\small] at (\k,0) {\lab};
+    }
+    \draw (0.4,0) -- (5.6,0);
+    \node[callout,visible on=<2->] (nw) at (1.4,6) {no wood!};
+    \draw[catanarrowthin,visible on=<2->] (nw) -- (1,0.6);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{itemize}
+      \item Strong wheat, good sheep, some brick and ore.
+      \item<2-> No wood at all: needs trades or a harbour.
+      \item<3-> Leans toward development cards and cities.
+      \item<4-> Reading a position like this at a glance: Weeks 2 and 3.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Worked example: how long until a city?}{Same position: 3 ore pips, 10 wheat pips}
+  \begin{columns}[c]
+  \begin{column}{0.52\textwidth}
+  \begin{tikzpicture}[x=0.62cm,y=1.1cm]
+    \node[anchor=east,font=\small] at (-0.2,1) {\ore};
+    \node[anchor=east,font=\small] at (-0.2,0) {\wheat};
+    \foreach \x in {0,...,9} \draw[gray!50] (\x,-0.3) rectangle (\x+1,1.3);
+    \foreach \x in {1,...,10} \node[font=\tiny,gray] at (\x-0.5,-0.55) {\x};
+    \node[font=\scriptsize,gray] at (5,-0.95) {round};
+    \foreach \x/\st in {3/2,6/3,9/4} {
+      \fill[catanore,visible on=<\st->] (\x-0.85,0.75) rectangle (\x-0.15,1.25);
+    }
+    \foreach \x in {1,2} \fill[catanwheat,visible on=<2->] (\x-0.85,-0.25) rectangle (\x-0.15,0.25);
+    \node[callout,visible on=<4->] at (5,2.0) {city after about 9 rounds};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{workedexample}[City = 3 \ore{} + 2 \wheat]
+    \begin{itemize}
+      \item Ore: $4 \cdot 3/36 \approx 0.33$ per round. Three ore: about \textbf{nine rounds}.
+      \item Wheat: $4 \cdot 10/36 \approx 1.1$ per round. Plenty.
+      \item<4-> Bottleneck: ore. Find an ore trade partner, or put the next settlement on ore.
+    \end{itemize}
+  \end{workedexample}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Putting it to work}
+\partslide{This week}{putting it to work}
+
+\begin{frame}{The post-setup audit}{Thirty seconds that explain the game}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \begin{tikzpicture}[scale=1.15,transform shape]
+    \draw[fill=catandesert!30,rounded corners=2pt] (0,0) rectangle (5,3.2);
+    \node[font=\scriptsize,anchor=west] at (0.15,2.9) {\textbf{after setup}};
+    \foreach \lab/\y/\c in {player/2.45/black,you/1.85/catanblue,rival/1.25/catanred,other/0.65/catanorange} {
+      \node[font=\scriptsize,anchor=west,text=\c] at (0.15,\y) {\lab};
+    }
+    \foreach \h/\x in {pips/1.6,W/2.25,B/2.75,S/3.25,Wh/3.8,O/4.4} \node[font=\scriptsize\bfseries] at (\x,2.45) {\h};
+    \foreach \v [count=\i] in {24,0,4,7,10,3} {
+      \pgfmathsetmacro{\xx}{{1.6,2.25,2.75,3.25,3.8,4.4}[\i-1]}
+      \node[font=\scriptsize,visible on=<2->] at (\xx,1.85) {\v};
+    }
+    \foreach \v [count=\i] in {28,7,5,4,7,5} {
+      \pgfmathsetmacro{\xx}{{1.6,2.25,2.75,3.25,3.8,4.4}[\i-1]}
+      \node[font=\scriptsize,visible on=<3->] at (\xx,1.25) {\v};
+    }
+    \foreach \v [count=\i] in {19,5,3,4,2,5} {
+      \pgfmathsetmacro{\xx}{{1.6,2.25,2.75,3.25,3.8,4.4}[\i-1]}
+      \node[font=\scriptsize,visible on=<3->] at (\xx,0.65) {\v};
+    }
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{versusrival}[Against a strong opponent: the post-setup audit]
+    After the last starting settlement, before the first roll: for each
+    player, count total pips and pips per resource. Say nothing; note it on a
+    slip of paper. After the game, compare the pip ranking with the result.
+    You will see how much was decided in those first two minutes. Next week
+    we start taking them back.
+  \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Your dice tally sheet}{One stroke per roll, for one whole game}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \begin{tikzpicture}[x=0.68cm,y=0.17cm]
+    \foreach \n in {2,...,12} {
+      \pgfmathtruncatemacro{\e}{2*(6-abs(7-\n))}
+      \ifnum\n=7 \def\e{12}\fi
+      \draw[gray!40,fill=gray!8] (\n-2-0.35,0) rectangle (\n-2+0.35,\e);
+      \node[below,font=\scriptsize] at (\n-2,0) {\n};
+    }
+    \foreach \n/\h in {2/1,3/5,4/7,5/6,6/12,7/14,8/8,9/9,10/4,11/3,12/3} {
+      \catansettokcol{\n}%
+      \fill[fill=\catantokcol!80,visible on=<2->] (\n-2-0.2,0) rectangle (\n-2+0.2,\h);
+    }
+    \draw (-0.6,0) -- (10.6,0);
+    \node[font=\scriptsize,anchor=west] at (-0.5,18.5) {\tikz\fill[gray!20] (0,0) rectangle (0.3,0.2); expected (72 rolls)};
+    \node[font=\scriptsize,anchor=west,visible on=<2->] at (-0.5,16.5) {\tikz\fill[catanblue!70] (0,0) rectangle (0.3,0.2); a real game};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+    \begin{itemize}
+      \item Write 2--12 on a sheet; one stroke per roll.
+      \item Count the 7s.
+      \item<2-> Compare with expectations: twice the pips per 72 rolls.
+      \item<2-> Real games scatter around the expectation. That is variance.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Homework}
+  \begin{practice}
+    \begin{enumerate}
+      \item \textbf{Learn the table}: 2/12 = 1, 3/11 = 2, 4/10 = 3, 5/9 = 4, 6/8 = 5 pips, instantly.
+      \item \textbf{Post-setup audit} in every game: total pips and pips per resource for every player.
+      \item \textbf{Keep a dice tally} for one whole game. Count the 7s. Compare with the expected values.
+      \item \textbf{Before each settlement}, count the pips of at least two alternatives and choose consciously.
+      \item After the game, write one sentence: ``I lost/won mainly because \ldots''. Keep them for Week 9.
+    \end{enumerate}
+  \end{practice}
+  \small You do not have to change how you play yet. You have to start \emph{seeing} the numbers.
+\end{frame}
+
+\begin{frame}{Summary}
+  \begin{summarybox}
+    \begin{itemize}
+      \item Two dice have 36 outcomes; the pips on a token count the ways to roll it.
+      \item Pips: 2/12 = 1, 3/11 = 2, 4/10 = 3, 5/9 = 4, 6/8 = 5. The board has 58 pips.
+      \item In 72 rolls, each number comes up about twice its pip count; 7 about 12 times.
+      \item $P$ pips produce $P/9$ cards per round in a four-player game; a city double.
+      \item Count pips first, then think about resource types.
+    \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+\begin{frame}{Summary (continued)}
+  \begin{summarybox}
+    \begin{itemize}
+      \item Same pips on different numbers beat the same pips on one number: smoother income, less robber risk.
+      \item Variance is large early and smaller over a whole game: trust good positions, do not panic.
+      \item With three opponents, a 7 comes before your next turn about 42\% of the time.
+      \item Dice have no memory: no number is ever ``due'' or ``hot''.
+    \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+
+\begin{frame}{Quiz (1/7)}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{1}
+    \item What is the probability of rolling an 8 with two dice?
+    \begin{choices}
+      \item $\frac{1}{8}$ \item $\frac{5}{36}$ \item $\frac{6}{36}$ \item $\frac{8}{36}$
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{2}
+    \item How many pips does a \tok{4} token have?
+    \begin{choices}
+      \item 2 \item 3 \item 4 \item 5
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (2/7)}
+  \begin{quiz}{3}
+    \item What is the total number of pips on all number tokens of the standard board?
+    \item Compute the pip value of a settlement touching \tok{5}, \tok{10} and \tok{11}.
+  \end{quiz}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{5}
+    \item What is the probability of rolling a 7?
+    \begin{choices}
+      \item $\frac{1}{12}$ \item $\frac{1}{7}$ \item $\frac{1}{6}$ \item $\frac{1}{4}$
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{6}
+    \item In a four-player game, how many cards per round does a settlement with 12 pips produce on average?
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (3/7)}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{7}
+    \item Which pair of numbers is equally likely to be rolled?
+    \begin{choices}
+      \item 4 and 9 \item 3 and 11 \item 5 and 10 \item 2 and 11
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{8}
+    \item You have a single city on a hex numbered \tok{8} (and nothing else).
+      How many cards per round does it produce on average in a four-player game?
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (4/7)}
+  \begin{columns}[T]
+  \begin{column}{0.36\textwidth}
+  \begin{quiz}{9}
+    \item In a game of 72 rolls, how many times do you expect a 6 to be rolled?
+    \begin{choices}
+      \item 5 \item 6 \item 10 \item 12
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.6\textwidth}
+  \begin{quiz}{10}
+    \item No 8 has been rolled for the last twelve turns. What is the probability that the next roll is an 8?
+    \begin{choices}
+      \item Higher than $\frac{5}{36}$, because it is overdue.
+      \item Exactly $\frac{5}{36}$.
+      \item Lower than $\frac{5}{36}$, because the dice seem to avoid it.
+      \item It cannot be determined without knowing all previous rolls.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (5/7)}
+  \begin{quiz}{11}
+    \item Give two reasons why a position on \tok{6} and \tok{8} is better than a
+      position on two different hexes that are both numbered \tok{6}.
+    \item What is the probability that a specific \tok{6} does not produce at all
+      during one round of a four-player game (four rolls)? Give the formula
+      and an approximate percentage.
+    \item Which settlement is the better producer?
+    \begin{choices}
+      \item \tok{6}, \tok{3}, \tok{11} \item \tok{5}, \tok{9}, \tok{10} \item They are equal.
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (6/7)}
+  \begin{quiz}{14}
+    \item Under the official setup rules, why can no settlement touch both a
+      \tok{6} and an \tok{8}, and what is then the highest possible pip value of a single spot?
+  \end{quiz}
+  \begin{columns}[T]
+  \begin{column}{0.4\textwidth}
+  \begin{quiz}{15}
+    \item The pips of a \tok{2} and a \tok{12} together equal the pips of which single number?
+    \begin{choices}
+      \item 4 \item 5 \item 3 \item 6
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{quiz}{16}
+    \item In a four-player game, what is the probability that at least one of
+      your three opponents rolls a 7 before your next turn?
+    \begin{choices}
+      \item about 17\% \item about 33\% \item about 42\% \item about 50\%
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (7/7)}
+  \begin{columns}[T]
+  \begin{column}{0.62\textwidth}
+  \small
+  \begin{quiz}{17}
+    \item Which statement about variance is correct?
+    \begin{choices}
+      \item A \tok{6} is guaranteed to come up at least once every ten rolls.
+      \item Luck has more influence over the first ten rolls than over a whole game.
+      \item Over a whole game, a 9-pip settlement out-produces a 12-pip settlement as often as not.
+      \item Variance is the same over 10 rolls and over 70 rolls.
+    \end{choices}
+    \item After setup your two settlements total 22 pips; your rival's total 28.
+      By roughly what percentage is his expected income larger than yours?
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.36\textwidth}
+  \small
+  \begin{quiz}{19}
+    \item How many 7s should you expect in a game of 72 rolls?
+    \begin{choices}
+      \item 6 \item 7 \item 10 \item 12
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz: board question}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \begin{tikzpicture}[scale=0.78]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{10}
+    \catanhex{-1}{0}{wood}{3}
+    \catanhex{0}{1}{brick}{9}
+    \catanhex{-1}{1}{sheep}{4}
+    \catanhex{1}{-1}{sheep}{5}
+    \catanhex{0}{-1}{wood}{11}
+    \spotat{0}{0}{0}{A}
+    \spotat{0}{0}{4}{B}
+    \spotat{0}{0}{2}{C}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{quiz}{20}
+    \item Look at the board with spots A, B and C. Rank the three spots by
+      production and name two weaknesses of spot C.
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+
+\begin{frame}{Solutions (1/5)}
+  \begin{solutions}{1}
+    \item \answer{(b) $\frac{5}{36}$.} An 8 can be made five ways: 2+6, 3+5, 4+4,
+      5+3, 6+2. (a) confuses the number with the probability; $\frac{6}{36}$ is P(7).
+    \item \answer{(b) 3.} 4 = 1+3, 2+2 or 3+1. The pips equal the number of ways.
+    \item \answer{58.} One 2 and one 12 (1 pip each) plus two each of 3, 4, 5, 6, 8, 9, 10, 11:
+      $2\cdot(2+3+4+5+5+4+3+2) = 56$; $56 + 2 = 58$.
+    \item \answer{9 pips.} $4 + 3 + 2 = 9$. A fine but not great spot.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/5)}
+  \begin{solutions}{5}
+    \item \answer{(c) $\frac{1}{6}$.} Six of the 36 outcomes sum to 7.
+    \item \answer{About 1.33 cards per round.} $4 \cdot 12/36 = 12/9 \approx 1.33$; over 18 rounds about 24 cards.
+    \item \answer{(b) 3 and 11.} Both have 2 pips. Equally likely pairs always add up to 14 (2+12, 3+11, 4+10, 5+9, 6+8).
+    \item \answer{About 1.11 cards per round.} A city collects 2 cards per production;
+      the hex produces with probability $5/36$ per roll; four rolls per round:
+      $4 \cdot 2 \cdot 5/36 = 40/36 \approx 1.11$.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/5)}
+  \begin{solutions}{9}
+    \item \answer{(c) 10.} $72 \cdot 5/36 = 10$, twice the pip count. 12 is the expected number of 7s.
+    \item \answer{(b) Exactly $\frac{5}{36}$.} Dice have no memory. ``Overdue'' is the gambler's fallacy; ``avoiding'' is the same fallacy in reverse.
+    \item \answer{Smoother income and less robber exposure.} With 6 and 8 you collect on
+      either number: at least one card in a round about 73\% of the time instead of 45\%.
+      Fewer lumps of cards for the 7 to punish. (If both 6-incomes are on the same hex, one robber shuts down all of it.)
+    \item \answer{$(31/36)^4 \approx 55\%$.} No 6 on one roll: $31/36$; four independent rolls multiply.
+      Even a \tok{6} is silent for a whole round more often than not.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/5)}
+  \begin{solutions}{13}
+    \item \answer{(b).} \tok{5} \tok{9} \tok{10} = $4+4+3 = 11$ pips; \tok{6} \tok{3} \tok{11} = $5+2+2 = 9$. The 6 is attractive, but the sum counts.
+    \item \answer{Red numbers may not be adjacent; maximum 13 pips.} No corner touches two red hexes,
+      so the best is one red number plus two 4-pip numbers, e.g.\ \tok{6} \tok{5} \tok{9}: $5+4+4 = 13$.
+    \item \answer{(c) 3.} $1 + 1 = 2$ pips, the same as a 3 (or an 11).
+    \item \answer{(c) about 42\%.} $1 - (5/6)^3 = 1 - 125/216 \approx 0.42$. Including your own next roll
+      it is about 52\%: do not end your turn with eight cards.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/5)}
+  \begin{solutions}{17}
+    \item \answer{(b).} Over few rolls results scatter widely; over a whole game they approach the
+      expected values. (a) is false: a 6 is silent for ten rolls about 22\% of the time.
+      (c) is false: the 12-pip spot wins most of the time over a whole game.
+    \item \answer{About 27\%.} $28/22 \approx 1.27$: before anyone rolls, he expects more than a quarter more cards than you. Often enough to decide the game.
+    \item \answer{(d) 12.} $72 \cdot 6/36 = 12$.
+    \item \answer{A and B tie (12 pips); C (9 pips) is clearly worst.} C has about 25\% less income, and
+      duplicates wood on two weak 2-pip numbers (\tok{3}, \tok{11}): only two different resources.
+      Choosing C ``because I need wood'' picks by resource before counting pips.
+  \end{solutions}
+\end{frame}
+
+\end{document}

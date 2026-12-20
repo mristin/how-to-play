@@ -1,0 +1,1821 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{3}{The Second Settlement and Your Strategy}{Choosing a plan and building a pair that works together}
+
+% ---------------------------------------------------------------------
+%  Small local helpers (no new packages)
+% ---------------------------------------------------------------------
+% coloured number inside TikZ nodes (6 and 8 red), avoids nested tikzpictures
+\newcommand{\nm}[1]{\catansettokcol{#1}\textbf{\color{\catantokcol}#1}}
+\definecolor{seatone}{HTML}{1565C0}
+\definecolor{seattwo}{HTML}{EF6C00}
+\definecolor{seatthree}{HTML}{2E7D32}
+\definecolor{seatfour}{HTML}{D32F2F}
+\tikzset{
+  pick/.style={circle,draw=black,line width=0.7pt,minimum size=8mm,
+    font=\small\bfseries,inner sep=0pt},
+  slot/.style={circle,draw=black,line width=0.5pt,minimum size=5mm,inner sep=0pt,
+    font=\scriptsize\bfseries},
+  card/.style={draw=black!70,rounded corners=2pt,fill=white,font=\footnotesize,
+    align=center,inner sep=3pt,line width=0.6pt},
+  rescard/.style={draw=black,rounded corners=1.5pt,minimum width=7mm,
+    minimum height=10mm,inner sep=1pt,font=\tiny\bfseries,line width=0.6pt},
+  flow/.style={draw=catanaccent,rounded corners=3pt,fill=catanaccent!6,
+    font=\footnotesize,align=center,inner sep=3pt,line width=0.8pt},
+  cross/.style={draw=catanred,line width=2pt},
+}
+% one row of the "picks in between" diagram:
+% \seatrow{seat}{first pick}{second pick}{colour}
+\newcommand{\seatrow}[4]{%
+  \foreach \i in {1,...,8} {%
+    \def\fc{white}%
+    \ifnum\i>#2 \ifnum\i<#3 \def\fc{gray!40}\fi\fi
+    \ifnum\i=#2 \def\fc{#4}\fi
+    \ifnum\i=#3 \def\fc{#4}\fi
+    \node[slot,fill=\fc] at (\i*0.78,-#1*0.68) {};
+  }%
+}
+% a small bar: \hbar{x}{y-bottom}{height}{colour}
+\newcommand{\vbar}[4]{\fill[#4,draw=black!60] (#1-0.22,#2) rectangle (#1+0.22,#2+#3);}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Last week, this week}
+  \begin{columns}[T]
+  \begin{column}{0.47\textwidth}
+    \begin{keyidea}[Last week: one spot]
+      You learned to score a \emph{single} corner: count the pips, prefer
+      diversity, respect scarcity, and do not fall in love with a lonely
+      \tok{6}.
+    \end{keyidea}
+  \end{column}
+  \begin{column}{0.47\textwidth}
+    \begin{keyidea}[This week: the pair]
+      You place \emph{two} settlements before the first roll. They must work
+      as a team. Two solid spots that cover each other beat one brilliant spot
+      with a careless partner.
+    \end{keyidea}
+  \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \centering
+  \begin{tikzpicture}
+    \node[flow] (a) at (0,0) {Snake draft\\and your seat};
+    \node[flow,visible on=<2->] (b) at (3,0) {Predict\\the table};
+    \node[flow,visible on=<3->] (c) at (6,0) {Second\\settlement};
+    \node[flow,visible on=<4->] (d) at (9,0) {First\\roads};
+    \node[flow,visible on=<5->,fill=catanwheat!30] (e) at (12,0) {A plan:\\archetype};
+    \draw[catanarrowthin,visible on=<2->] (a) -- (b);
+    \draw[catanarrowthin,visible on=<3->] (b) -- (c);
+    \draw[catanarrowthin,visible on=<4->] (c) -- (d);
+    \draw[catanarrowthin,visible on=<5->] (d) -- (e);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Objectives}
+  \begin{objectives}
+  \begin{itemize}
+    \item Understand the snake draft 1-2-3-4-4-3-2-1 and what each seat means
+          for your two picks.
+    \item Predict which spots disappear before your second turn, and plan your
+          first pick accordingly.
+    \item Choose a second settlement that complements the first: missing
+          resources, different numbers, a useful starting hand.
+    \item Point your first roads with purpose: next spot, harbour, or a
+          contested spot you can win.
+    \item Know the four strategy archetypes (city, expansion, port, balanced).
+    \item Pick an archetype from the board and from your rival's habits,
+          including deliberate counter-picks.
+  \end{itemize}
+  \end{objectives}
+\end{frame}
+
+% =====================================================================
+\section{The snake draft and your seat}
+\partslide{Part 1}{The snake draft and your seat}
+% =====================================================================
+
+\begin{frame}{The snake draft}{1-2-3-4, then 4-3-2-1}
+  \begin{columns}[T]
+  \begin{column}{0.53\textwidth}
+  \begin{tikzpicture}
+    \foreach \s/\c in {1/seatone,2/seattwo,3/seatthree,4/seatfour}
+      \node[font=\footnotesize\bfseries,text=\c] at ({(\s-1)*1.45},0.75) {Seat \s};
+    \node[font=\scriptsize,gray,anchor=east] at (-0.6,0) {Round 1};
+    \node[font=\scriptsize,gray,anchor=east] at (-0.6,-1.5) {Round 2};
+    % round 1
+    \foreach \p/\s/\c in {1/1/seatone,2/2/seattwo,3/3/seatthree,4/4/seatfour}
+      \node[pick,fill=\c!25,visible on=<\p->] (p\p) at ({(\s-1)*1.45},0) {\p};
+    % round 2 (reversed)
+    \node[pick,fill=seatfour!25,visible on=<5->] (p5) at (4.35,-1.5) {5};
+    \node[pick,fill=seatthree!25,visible on=<6->] (p6) at (2.9,-1.5) {6};
+    \node[pick,fill=seattwo!25,visible on=<7->] (p7) at (1.45,-1.5) {7};
+    \node[pick,fill=seatone!25,visible on=<8->] (p8) at (0,-1.5) {8};
+    \draw[catanarrowthin,visible on=<2->] (p1) -- (p2);
+    \draw[catanarrowthin,visible on=<3->] (p2) -- (p3);
+    \draw[catanarrowthin,visible on=<4->] (p3) -- (p4);
+    \draw[catanarrow,visible on=<5->] (p4.east) to[out=0,in=0,looseness=1.6] (p5.east);
+    \draw[catanarrowthin,visible on=<6->] (p5) -- (p6);
+    \draw[catanarrowthin,visible on=<7->] (p6) -- (p7);
+    \draw[catanarrowthin,visible on=<8->] (p7) -- (p8);
+    \node[callout,visible on=<5->] at (2.1,-2.45)
+      {Second settlements pay out at once:\\one card per touching hex};
+    \node[callout,visible on=<9->,anchor=west] at (-1.9,-3.3) {Seat 1 rolls first};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+    \small
+    \begin{rulebox}[The setup order]
+      Each player places a settlement plus an adjacent road; then the order
+      reverses. Your \emph{second} settlement gives one card for each terrain
+      hex it touches (desert and sea give nothing).
+    \end{rulebox}
+    \begin{uncoverenv}<9->
+    \begin{keyidea}[Fair, not equal]
+      The snake makes seats \emph{different}, not equal.
+    \end{keyidea}
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The one number that matters per seat}{How many settlements do the others place between your two picks?}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\scriptsize\bfseries,gray,anchor=east] at (0.3,0) {pick:};
+    \foreach \i in {1,...,8} \node[font=\scriptsize\bfseries] at (\i*0.78,0) {\i};
+    \foreach \s/\c in {1/seatone,2/seattwo,3/seatthree,4/seatfour}
+      \node[font=\footnotesize\bfseries,text=\c,anchor=east] at (0.3,-\s*0.68) {Seat \s};
+    \begin{scope}[visible on=<1->]
+      \seatrow{1}{1}{8}{seatone!70}
+      \node[anchor=west,font=\footnotesize] at (6.9,-0.68) {\textbf{6} in between: one spot + a fallback};
+    \end{scope}
+    \begin{scope}[visible on=<2->]
+      \seatrow{2}{2}{7}{seattwo!70}
+      \node[anchor=west,font=\footnotesize] at (6.9,-1.36) {\textbf{4} in between: first spot + a long partner list};
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+      \seatrow{3}{3}{6}{seatthree!70}
+      \node[anchor=west,font=\footnotesize] at (6.9,-2.04) {\textbf{2} in between: a pair, if you predict seat 4};
+    \end{scope}
+    \begin{scope}[visible on=<4->]
+      \seatrow{4}{4}{5}{seatfour!70}
+      \node[anchor=west,font=\footnotesize] at (6.9,-2.72) {\textbf{0} in between: the pair as one unit};
+    \end{scope}
+    \node[slot,fill=gray!40] at (0.78,-3.5) {};
+    \node[anchor=west,font=\scriptsize] at (1.05,-3.5) {= picks by other players between yours};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{What each seat means for you}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l c c >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  Seat & Your picks & In between & What it means for you \\
+  \midrule
+  1 & 1st and 8th & 6 & The best spot on the board, but your second spot is
+    whatever survives six picks. Choose a first spot that does not \emph{need}
+    a specific partner. You also roll first. \\
+  2 & 2nd and 7th & 4 & Still a top spot, and four picks to survive. Hope for a
+    partner only if it is on nobody's wish list. \\
+  3 & 3rd and 6th & 2 & Only seat 4 picks in between (twice). You can plan a
+    pair, as long as you can predict seat 4. \\
+  4 & 4th and 5th & 0 & Two picks in a row. No top spot, but you plan the pair
+    as one unit and nobody can break it. \\
+  \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Picks in between decide how much you can plan}
+  \centering
+  \begin{tikzpicture}
+    \shade[left color=seatone!25,right color=seatfour!25] (0,-0.3) rectangle (12,0.3);
+    \draw[catanarrow] (0,0) -- (12.4,0);
+    \node[font=\scriptsize\bfseries,gray] at (6,0.55) {more planning possible $\longrightarrow$};
+    \node[pick,fill=seatone!25] (s1) at (0.6,0) {1};
+    \node[pick,fill=seattwo!25,visible on=<2->] (s2) at (4.6,0) {2};
+    \node[pick,fill=seatthree!25,visible on=<2->] (s3) at (7.4,0) {3};
+    \node[pick,fill=seatfour!25,visible on=<3->] (s4) at (11.4,0) {4};
+    \node[card,text width=3.3cm,below=4mm of s1,xshift=0.9cm] {\textbf{Seat 1}\\one strong spot\\+ a ``fallback'' second};
+    \node[card,text width=4.6cm,visible on=<2->] at (6,-1.25) {\textbf{Seats 2 and 3}\\a first spot\\+ a short partner list};
+    \node[card,text width=3.3cm,below=4mm of s4,xshift=-0.9cm,visible on=<3->] {\textbf{Seat 4}\\two spots chosen\\as one decision};
+  \end{tikzpicture}
+  \vspace{3mm}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[Key idea]
+    The fewer picks between your two settlements, the more you can treat them
+    as \emph{one} decision.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Seat 1: best spot, worst second}{The trap: a spot that is great only with a partner}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.82]
+    \catanhex{0}{0}{ore}{8}
+    \catanhex{1}{0}{ore}{5}
+    \catanhex{0}{1}{sheep}{11}
+    \catanhex{1}{1}{wheat}{6}
+    \catanhex{2}{0}{wheat}{9}
+    \catanhex{1}{-1}{wood}{10}
+    \catanhex{-1}{1}{brick}{4}
+    \spotat{0}{0}{5}{T}
+    \spotat{1}{0}{5}{W}
+    \only<2->{\settlementat{0}{0}{5}{catanblue}}
+    \only<4->{\settlementat{1}{0}{5}{catanorange}}
+    \node[callout,visible on=<2->] (t) at (-0.9,-3.3) {T: ore 8 + ore 5\\+ sheep 11 = 11 pips};
+    \draw[catanarrowthin,visible on=<2->] (t) -- (\cornerpt{0}{0}{5});
+    \node[callout,visible on=<1->] (w) at (3.7,1.9) {W: the only good\\wheat (13 pips)};
+    \draw[catanarrowthin] (w) -- (\cornerpt{1}{0}{5});
+    \node[callout,visible on=<3->,fill=catanwheat!30] at (3.1,-3.3) {six picks later\ldots};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \small
+    \begin{itemize}
+      \item<1-> From seat 1 you get the board's best corner.
+      \item<2-> Tempting: T, the ``ore heaven''. But it only works with the
+        wheat at W right next to it.
+      \item<4-> Six picks later, W is gone. Your ore has no wheat.
+    \end{itemize}
+    \begin{uncoverenv}<5->
+    \begin{keyidea}[Seat 1 rule]
+      Take a \emph{self-sufficient} first spot: high pips \emph{and}
+      diversity on its own. The second spot fills the biggest hole that is
+      still fillable.
+    \end{keyidea}
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Seat 1: the quiet advantage}{You place your second settlement with almost full information}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i/\c in {1/seatone,2/seattwo,3/seatthree,4/seatfour,5/seatfour,6/seatthree,7/seattwo,8/seatone}
+      \node[pick,fill=\c!25] (q\i) at (\i*1.45,0) {\i};
+    \node[font=\footnotesize\bfseries,text=seatone,below=1mm of q1] {you};
+    \node[font=\footnotesize\bfseries,text=seatone,below=1mm of q8] {you};
+    \draw[line width=0.8pt,visible on=<2->]
+      ([yshift=2mm]q2.north west) -- ([yshift=4mm]q2.north west) -- ([yshift=4mm]q7.north east) -- ([yshift=2mm]q7.north east);
+    \node[font=\footnotesize,visible on=<2->] at ($(q2)!0.5!(q7)+(0,0.85)$) {you watch six placements before you choose};
+    \draw[catanarrow,visible on=<3->] ([yshift=-4mm]q8.south) to[out=-90,in=-90,looseness=0.4]
+      node[below,font=\footnotesize,text=black] {so pick 8 grabs what the table ignored} ([yshift=-1mm]q2.south);
+  \end{tikzpicture}
+  \vspace{4mm}
+  \begin{itemize}
+    \item<3-> You know exactly which resources will be scarce at this table.
+    \item<4-> Your second pick can take the resource the others ignored, or
+      the harbour that matches your production.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Seat 4: two picks in a row}{Often called the worst seat. It is not.}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[pick,fill=seatfour!25] (a) at (0,0) {4};
+    \node[pick,fill=seatfour!25] (b) at (1.2,0) {5};
+    \draw[line width=0.8pt]
+      ([yshift=-2mm]a.south west) -- ++(0,-0.2) -- ([yshift=-4mm]b.south east) -- ([yshift=-2mm]b.south east);
+    \node[font=\footnotesize] at (0.6,-0.95) {one decision};
+    \node[card,text width=2.5cm,visible on=<2->] (o) at (-1.2,-2.2) {\ore-\wheat-\sheep\\corner};
+    \node[card,text width=2.5cm,visible on=<2->] (w) at (2.4,-2.2) {\wood-\brick\\corner};
+    \node[font=\Large\bfseries,visible on=<2->] at (0.6,-2.2) {+};
+    \node[card,text width=2.5cm,visible on=<3->] at (-1.2,-3.5) {strong \wheat\\corner};
+    \node[card,text width=2.5cm,visible on=<3->] at (2.4,-3.5) {2:1 \wheat\\harbour};
+    \node[font=\Large\bfseries,visible on=<3->] at (0.6,-3.5) {+};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{itemize}
+      \item<1-> Three good spots are gone, true.
+      \item<2-> But you choose two settlements \emph{at once}: build a
+        perfect complement.
+      \item<3-> Nobody can interrupt between your picks.
+      \item<4-> Many strong players actually \emph{like} seat 4 in a
+        4-player game.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Seat 4 pitfall: the two highest, separately}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.75cm,y=0.75cm]
+    \draw[gray] (0,0) -- (6.5,0);
+    \foreach \r/\x in {wood/0.8,brick/2,sheep/3.2,wheat/4.4,ore/5.6}
+      \node[font=\scriptsize,rotate=0] at (\x,-0.35) {\r};
+    \node[font=\footnotesize\bfseries,anchor=west] at (0,4.8) {``Two highest'': 22 pips};
+    \vbar{3.2}{0}{3.6}{catansheep}
+    \vbar{4.4}{0}{4}{catanwheat}
+    \vbar{5.6}{0}{1.2}{catanore}
+    \node[font=\scriptsize] at (3.2,3.95) {9};
+    \node[font=\scriptsize] at (4.4,4.35) {10};
+    \node[font=\scriptsize] at (5.6,1.55) {3};
+    \node[font=\scriptsize,text=catanred] at (0.8,0.4) {0};
+    \node[font=\scriptsize,text=catanred] at (2,0.4) {0};
+    \node[callout,visible on=<2->,draw=catanred] at (1.6,2.6) {no road\\possible!};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{pitfall}[Seat 4: picking separately]
+      Seat 4 often grabs ``the two highest pip counts left''. If both are heavy
+      on \wheat{} and \sheep, you have 22 pips and no way to build a road.
+    \end{pitfall}
+    \begin{uncoverenv}<3->
+    \begin{keyidea}[Judge the pair]
+      Total pips, all five resources (or a plan for the missing one),
+      different numbers.
+    \end{keyidea}
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+  {\scriptsize\color{gray} Bar heights: pips per resource of the pair (illustration).}
+\end{frame}
+
+\begin{frame}{Seats 2 and 3: keep a partner list}{How many of your partners survive the picks in between?}
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,text=seatthree,anchor=west] at (-0.5,0.8) {Seat 3: 2 picks in between, list of 3};
+    \foreach \i in {1,2,3} \node[card,minimum width=1.4cm] (a\i) at (\i*1.7-0.6,0) {partner \i};
+    \draw[cross,visible on=<2->] ([shift={(-1mm,-1mm)}]a1.south west) -- ([shift={(1mm,1mm)}]a1.north east);
+    \draw[cross,visible on=<3->] ([shift={(-1mm,-1mm)}]a3.south west) -- ([shift={(1mm,1mm)}]a3.north east);
+    \node[callout,visible on=<3->] at (2.8,-0.9) {at least one survives};
+    \node[font=\footnotesize\bfseries,text=seattwo,anchor=west] at (6.5,0.8) {Seat 2: 4 picks in between, list of 5};
+    \foreach \i in {1,...,5} \node[card,minimum width=1.2cm] (b\i) at (\i*1.45+5.8,0) {P\i};
+    \foreach \i/\s in {1/4,2/5,4/6,5/7}
+      \draw[cross,visible on=<\s->] ([shift={(-1mm,-1mm)}]b\i.south west) -- ([shift={(1mm,1mm)}]b\i.north east);
+    \node[callout,visible on=<7->] at (10.2,-0.9) {only one left, maybe};
+  \end{tikzpicture}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<1-> Take a strong first spot, but first ask: which two or three spots
+      would be a good partner, and how many survive?
+    \item<3-> Seat 3 worries only about seat 4 (two picks): one of three
+      candidates usually survives.
+    \item<7-> Seat 2 has four picks to survive: it needs a \emph{longer} list.
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{Predicting the table}
+\partslide{Part 2}{Predicting the table before your turn comes back}
+% =====================================================================
+
+\begin{frame}{Think about \emph{their} best spot}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[card,text width=2.4cm,fill=catanwheat!25] (x) at (0,1.2) {\textbf{Spot X}\\good for you\\\emph{and} for him};
+    \node[card,text width=2.4cm] (y) at (0,-1.2) {\textbf{Spot Y}\\good for you\\nobody else wants it};
+    \node[pick,fill=catanblue!25,minimum size=11mm,font=\scriptsize\bfseries] (now) at (-2.9,0) {now};
+    \node[pick,fill=catanblue!25,minimum size=11mm,font=\scriptsize\bfseries,visible on=<3->] (later) at (2.7,0) {later};
+    \draw[catanarrow,visible on=<2->] (now) -- (x);
+    \draw[catanarrow,visible on=<3->] (y) -- (later);
+    \node[callout,visible on=<3->] at (2.7,-1.0) {still there};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    Stop asking ``what is the best spot for \emph{me}?''. Ask ``what is the
+    best spot for \emph{them}?''.
+    \begin{uncoverenv}<2->
+    \begin{keyidea}[Take the spot that will not come back]
+      If two spots are about equally good for you, take the one someone else
+      will grab before your next turn. The spot nobody wants can wait.
+    \end{keyidea}
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How to predict a pick: five steps}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i/\t [count=\n] in {
+      0/{\textbf{1. List}\\the top spots\\(6--10 corners)},
+      2.75/{\textbf{2. Cross off}\\taken spots and\\their neighbours},
+      5.5/{\textbf{3. Needs}\\what does each\\player lack?},
+      8.25/{\textbf{4. Habits}\\most take the\\highest pips},
+      11/{\textbf{5. Count}\\picks vs.\\list length}}
+      \node[flow,text width=2.2cm,minimum height=1.5cm,visible on=<\n->] (f\n) at (\i,0) {\t};
+    \foreach \a/\b in {1/2,2/3,3/4,4/5}
+      \draw[catanarrowthin,visible on=<\b->] (f\a) -- (f\b);
+  \end{tikzpicture}
+  \vspace{2mm}
+  \begin{itemize}\small
+    \item<2-> The distance rule kills every corner next to a taken spot.
+    \item<3-> Ore-wheat first settlement $\Rightarrow$ looks for \wood{} and
+      \brick. Wood-brick first $\Rightarrow$ wants \wheat{} and \sheep{} (or more \brick).
+    \item<4-> Casual players take the highest pip total. Your rival complements
+      his first spot, which makes him \emph{more} predictable once you see it.
+    \item<5-> Four picks, five partners: assume at most one survives. Two
+      picks, three partners: at least one survives.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Example: predicting seat 4 from seat 3}
+  \begin{columns}[T]
+  \begin{column}{0.56\textwidth}
+  \begin{tikzpicture}
+    \node[card,fill=catanwood!10] (W) at (0,0) {\textbf{W}: \wood-\brick\\13 pips};
+    \node[card,fill=catanwheat!20] (S) at (3,0) {\textbf{S}: \wheat-\sheep\\12 pips};
+    \node[font=\scriptsize\bfseries,anchor=west] at (-1.4,-1) {Plan A: take W first};
+    \node[pick,fill=catanblue!25,visible on=<2->] (a1) at (-0.8,-1.7) {3};
+    \node[pick,fill=catanred!25,visible on=<2->] (a2) at (0.6,-1.7) {4};
+    \node[pick,fill=catanred!25,visible on=<2->] (a3) at (2,-1.7) {5};
+    \node[pick,fill=catanblue!25,visible on=<2->] (a4) at (3.4,-1.7) {6};
+    \node[font=\scriptsize,visible on=<2->,anchor=west] at (4,-1.7) {W, then S};
+    \node[font=\scriptsize,visible on=<2->] at (1.3,-2.3) {rival: no W, picks elsewhere};
+    \node[font=\scriptsize\bfseries,anchor=west,visible on=<3->] at (-1.4,-2.9) {Plan B: take S first};
+    \node[pick,fill=catanblue!25,visible on=<3->] (b1) at (-0.8,-3.6) {3};
+    \node[pick,fill=catanred!25,visible on=<3->] (b2) at (0.6,-3.6) {4};
+    \node[pick,fill=catanred!25,visible on=<3->] (b3) at (2,-3.6) {5};
+    \node[pick,fill=catanblue!25,visible on=<3->] (b4) at (3.4,-3.6) {6};
+    \node[font=\scriptsize,visible on=<3->,anchor=west] at (4,-3.6) {S, W gone};
+    \node[font=\scriptsize,visible on=<3->] at (1.3,-4.2) {rival takes W immediately};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+    \small
+    You are seat 3. Seats 1 and 2 took the two best ore-wheat corners.
+    Seat 4 is your rival; he always loves \wood{} and \brick.
+    \begin{uncoverenv}<4->
+    \begin{workedexample}[Answer]
+      Take W now. He picks twice before you, S is not his style, and nobody
+      else picks in between. Take S first and you never see W again.
+    \end{workedexample}
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Watch his first settlement}{It tells you his strategy before he says a word}
+  \centering
+  \begin{tikzpicture}
+    \node[flow,fill=catanred!10,draw=catanred] (h) at (0,0) {His first\\settlement};
+    \node[flow,visible on=<2->] (ow) at (4,1.1) {touches \ore{} and \wheat};
+    \node[flow,visible on=<3->] (wb) at (4,-1.1) {touches \wood{} and \brick};
+    \node[card,text width=4.6cm,visible on=<2->] (owr) at (9.6,1.1)
+      {cities + development cards;\\2nd pick hunts \sheep{} or \wood-\brick};
+    \node[card,text width=4.6cm,visible on=<3->] (wbr) at (9.6,-1.1)
+      {going wide (expansion);\\2nd pick wants \wheat{}-\sheep{} or more \brick};
+    \draw[catanarrow,visible on=<2->] (h) -- (ow);
+    \draw[catanarrow,visible on=<3->] (h) -- (wb);
+    \draw[catanarrowthin,visible on=<2->] (ow) -- (owr);
+    \draw[catanarrowthin,visible on=<3->] (wb) -- (wbr);
+  \end{tikzpicture}
+  \vspace{2mm}
+  \begin{uncoverenv}<4->
+  \begin{versusrival}[Against a strong opponent]
+    Write down his first settlement every game for a few weeks. You will
+    notice habits. Habits are predictable, and predictable players can be
+    countered.
+  \end{versusrival}
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{The second settlement as a complement}
+\partslide{Part 3}{The second settlement as a complement}
+% =====================================================================
+
+\begin{frame}{The second settlement has three jobs (plus one)}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\n/\t/\c [count=\k] in {
+      0/1/{\textbf{Fill the gaps}\\missing resources,\\above all \brick{} and \ore{}\\(three hexes each)}/catanwheat,
+      3.6/2/{\textbf{New numbers}\\avoid the numbers\\you already have}/catanwheat,
+      7.2/3/{\textbf{Starting hand}\\the three cards should\\enable a first build}/catanwheat,
+      10.8/4/{\textbf{No shared hex}\\one robber must not\\freeze both settlements}/catanred}
+    {
+      \node[circle,fill=\c!60,draw=black,minimum size=9mm,font=\large\bfseries,visible on=<\k->] (n\k) at (\x,0.9) {\n};
+      \node[card,text width=3.1cm,minimum height=1.9cm,visible on=<\k->] at (\x,-0.8) {\t};
+    }
+    \draw[catanarrow,visible on=<3->] (-1.4,-2.2) -- node[below,font=\scriptsize,text=black] {in order of importance} (8.6,-2.2);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{A good pair}{Same first settlement in both examples: 12 pips of ore-wheat-sheep}
+  \begin{columns}[T]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.72]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{5}
+    \catanhex{2}{0}{ore}{10}
+    \catanhex{-1}{1}{brick}{9}
+    \catanhex{0}{1}{sheep}{4}
+    \catanhex{1}{1}{wheat}{8}
+    \catanhex{2}{1}{sheep}{3}
+    \catanhex{-2}{2}{wheat}{10}
+    \catanhex{-1}{2}{wood}{8}
+    \catanhex{0}{2}{brick}{5}
+    \catanhex{1}{2}{wood}{11}
+    \only<2->{\highlighthex{0}{0}{catanblue}\highlighthex{1}{0}{catanblue}\highlighthex{0}{1}{catanblue}}
+    \only<3->{\highlighthex{-1}{1}{catanaccent}\highlighthex{-2}{2}{catanaccent}\highlighthex{-1}{2}{catanaccent}}
+    \settlementat{0}{0}{5}{catanblue}
+    \only<3->{\settlementat{-1}{1}{4}{catanblue}}
+    \node[callout,visible on=<2->] (c1) at (4.6,0.9) {1st: 12 pips};
+    \draw[catanarrowthin,visible on=<2->] (c1) -- (\cornerpt{0}{0}{5});
+    \node[callout,visible on=<3->] (c2) at (-2.6,-4.6) {2nd: 12 pips};
+    \draw[catanarrowthin,visible on=<3->] (c2) -- (\cornerpt{-1}{1}{4});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+    \begin{itemize}
+      \item<1-> First: \wheat{} \tok{6}, \ore{} \tok{5}, \sheep{} \tok{4}.
+      \item<3-> Second: \brick{} \tok{9}, \wood{} \tok{8}, \wheat{} \tok{10}.
+      \item<4-> Pair: 24 pips, \alert{all five resources}, six different numbers.
+      \item<4-> Starting hand \brick, \wood, \wheat: a road on turn one.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A tempting but bad pair}{Also 24 pips}
+  \begin{columns}[T]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.72]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{ore}{5}
+    \catanhex{2}{0}{ore}{10}
+    \catanhex{-1}{1}{brick}{9}
+    \catanhex{0}{1}{sheep}{4}
+    \catanhex{1}{1}{wheat}{8}
+    \catanhex{2}{1}{sheep}{3}
+    \catanhex{-2}{2}{wheat}{10}
+    \catanhex{-1}{2}{wood}{8}
+    \catanhex{0}{2}{brick}{5}
+    \catanhex{1}{2}{wood}{11}
+    \only<2->{\highlighthex{2}{0}{catanaccent}\highlighthex{1}{1}{catanaccent}}
+    \only<3->{\highlighthex{1}{0}{catanred}}
+    \settlementat{0}{0}{5}{catanblue}
+    \only<2->{\settlementat{1}{0}{5}{catanblue}}
+    \only<3->{\robberat{1}{0}}
+    \node[callout,visible on=<3->,draw=catanred] (r) at (2.2,1.9) {one robber here\\blocks \emph{both}};
+    \draw[catanarrowthin,visible on=<3->,catanred] (r) -- (\cornerpt{1}{0}{1});
+    \node[callout,visible on=<4->] at (-1.3,-4.55) {no \wood, no \brick{} at all};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+    \begin{itemize}
+      \item<1-> First: \wheat{} \tok{6}, \ore{} \tok{5}, \sheep{} \tok{4}.
+      \item<2-> Second: \ore{} \tok{5} (again!), \wheat{} \tok{8}, \ore{} \tok{10}.
+      \item<3-> Both settlements share the \ore{} \tok{5} hex.
+      \item<4-> Only three resources, five different numbers.
+      \item<5-> Starting hand \ore, \wheat, \ore: builds nothing.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Side by side}{Pip count alone cannot separate them}
+  \centering\small
+  \begin{tabular}{@{}lcc@{}}
+  \toprule
+   & Good pair & Bad pair \\
+  \midrule
+  Total pips & 24 & 24 \\
+  Expected cards per round & $24/9 \approx 2.7$ & $24/9 \approx 2.7$ \\
+  Resources covered & all five & \alert<2->{three (no \wood, no \brick)} \\
+  Different numbers & 6, 5, 4, 9, 8, 10 (six) & \alert<3->{6, 5, 4, 8, 10 (five)} \\
+  Hex shared by both & none & \alert<4->{\ore{} 5} \\
+  Starting hand & \brick, \wood, \wheat & \alert<5->{\ore, \wheat, \ore} \\
+  First build & road immediately & \alert<5->{nothing without trading} \\
+  \bottomrule
+  \end{tabular}
+  \vspace{3mm}
+  \begin{uncoverenv}<6->
+  \begin{keyidea}[Not hopeless, just fragile]
+    The bad pair is a pure city plan. But every road and settlement must be
+    traded for (and everybody knows it), one robber freezes both settlements,
+    and turn one builds nothing.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Where the 24 pips go}{Pips per resource for the two pairs}
+  \centering
+  \begin{tikzpicture}[x=0.62cm,y=0.33cm]
+    \foreach \off/\name in {0/Good pair,10/Bad pair} {
+      \draw[gray] (\off,0) -- (\off+7,0);
+      \node[font=\footnotesize\bfseries] at (\off+3.5,12.6) {\name};
+      \foreach \r/\x in {wood/1,brick/2.4,sheep/3.8,wheat/5.2,ore/6.6}
+        \node[font=\tiny] at (\off+\x-0.2,-0.6) {\r};
+    }
+    \foreach \y in {0,4,8,12} \node[font=\tiny,gray,anchor=east] at (0,\y) {\y};
+    % good: wood 5, brick 4, sheep 3, wheat 8, ore 4
+    \begin{scope}[visible on=<1->]
+    \fill[catanwood,draw=black!60] (0.6,0) rectangle (1.2,5);
+    \fill[catanbrick,draw=black!60] (2,0) rectangle (2.6,4);
+    \fill[catansheep,draw=black!60] (3.4,0) rectangle (4,3);
+    \fill[catanwheat,draw=black!60] (4.8,0) rectangle (5.4,8);
+    \fill[catanore,draw=black!60] (6.2,0) rectangle (6.8,4);
+    \foreach \x/\v in {0.9/5,2.3/4,3.7/3,5.1/8,6.5/4} \node[font=\tiny] at (\x,\v+0.6) {\v};
+    \end{scope}
+    % bad: sheep 3, wheat 10, ore 11
+    \begin{scope}[visible on=<2->]
+    \fill[catansheep,draw=black!60] (13.4,0) rectangle (14,3);
+    \fill[catanwheat,draw=black!60] (14.8,0) rectangle (15.4,10);
+    \fill[catanore,draw=black!60] (16.2,0) rectangle (16.8,11);
+    \foreach \x/\v in {13.7/3,15.1/10,16.5/11} \node[font=\tiny] at (\x,\v+0.6) {\v};
+    \node[font=\tiny\bfseries,text=catanred] at (10.9,0.7) {0};
+    \node[font=\tiny\bfseries,text=catanred] at (12.3,0.7) {0};
+    \end{scope}
+  \end{tikzpicture}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<3-> Same income, but the good pair spreads it over all five resources.
+    \item<3-> The bad pair piles 21 of its 24 pips on \ore{} and \wheat.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Different numbers: you produce on more rolls}{Which dice results pay you anything?}
+  \centering
+  \begin{tikzpicture}[x=0.85cm,y=0.85cm]
+    \foreach \n in {2,...,12} {
+      \node[font=\scriptsize] at (\n,1.6) {\n};
+    }
+    \node[font=\footnotesize\bfseries,anchor=east] at (1.4,0.8) {Good pair};
+    \node[font=\footnotesize\bfseries,anchor=east] at (1.4,0) {Bad pair};
+    \foreach \n in {2,3,7,11,12} \node[slot,fill=white,minimum size=5.5mm] at (\n,0.8) {};
+    \foreach \n in {4,5,6,8,9,10} \node[slot,fill=catanwood!60,minimum size=5.5mm] at (\n,0.8) {};
+    \begin{scope}[visible on=<2->]
+    \foreach \n in {2,3,7,9,11,12} \node[slot,fill=white,minimum size=5.5mm] at (\n,0) {};
+    \foreach \n in {4,5,6,8,10} \node[slot,fill=catanwood!60,minimum size=5.5mm] at (\n,0) {};
+    \node[slot,fill=white,draw=catanred,line width=1.4pt,minimum size=5.5mm] at (9,0) {};
+    \end{scope}
+    \node[anchor=west,font=\footnotesize] at (12.6,0.8) {$24/36 \approx 67\%$ of rolls};
+    \node[anchor=west,font=\footnotesize,visible on=<2->] at (12.6,0) {$20/36 \approx 56\%$ of rolls};
+  \end{tikzpicture}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<3-> Share a number (both on an 8): rolling 8 is great, but 9 or 5
+      may give you nothing.
+    \item<3-> Six different numbers: a steadier hand and more reliable plans,
+      less dependence on luck.
+    \item<4-> Steady income makes trading easier: you offer what you have
+      instead of begging for what you lack.
+  \end{itemize}
+  {\scriptsize\color{gray} Probability that a roll pays you at least one card = sum of the pips of your distinct numbers / 36.}
+\end{frame}
+
+\begin{frame}{Different hexes: no single point of failure}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.62]
+    \catanhexplain{0}{-1}{wheat}
+    \catanhexplain{1}{-1}{ore}
+    \catanhexplain{-1}{0}{sheep}
+    \catanhex{0}{0}{ore}{5}
+    \catanhexplain{1}{0}{wood}
+    \catanhexplain{-1}{1}{wheat}
+    \catanhexplain{0}{1}{brick}
+    \settlementat{0}{0}{1}{catanblue}
+    \settlementat{0}{0}{4}{catanblue}
+    \only<2->{\robberat{0}{0}}
+    \node[callout,visible on=<2->,draw=catanred] at (0,-3.35) {both settlements frozen};
+    \node[font=\footnotesize\bfseries] at (0,2.8) {Same hex};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.62]
+    \catanhex{0}{0}{wheat}{8}
+    \catanhexplain{1}{0}{sheep}
+    \catanhex{2}{0}{wood}{8}
+    \catanhexplain{0}{1}{brick}
+    \catanhexplain{1}{1}{ore}
+    \settlementat{0}{0}{1}{catanblue}
+    \settlementat{2}{0}{1}{catanblue}
+    \only<3->{\robberat{0}{0}}
+    \node[callout,visible on=<3->] at (1.7,-3.35) {only one settlement hit};
+    \node[font=\footnotesize\bfseries] at (1.7,2.8) {Same number, different hexes};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \vspace{1mm}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[Key idea]
+    Sharing a \emph{hex} is worse than sharing a \emph{number}: two different
+    8-hexes are at least robbed separately.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Equal pips, unequal pairs: the tie-breakers}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i/\t in {1/{Scarce resources covered (\brick, \ore)},2/{Number diversity},3/{No shared hex},4/{A starting hand that builds something}}
+      \node[flow,anchor=south west,text width=6.4cm,minimum height=7mm,visible on=<\i->,fill=catanwheat!\the\numexpr 50-10*\i\relax]
+        at ({(\i-1)*1.3},{-(\i-1)*0.95}) {\textbf{\i.} \t};
+    \node[font=\footnotesize,gray,anchor=east] at (-0.3,0.4) {first};
+    \node[font=\footnotesize,gray,anchor=east] at (3.6,-2.45) {last};
+  \end{tikzpicture}
+  \vspace{4mm}
+  \begin{uncoverenv}<5->
+  \begin{keyidea}[A pair is judged as a pair]
+    Once two pairs have similar pip totals, go down this ladder in order.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The starting hand}{Only the second settlement pays out at the start}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{-1}{1}{brick}{9}
+    \catanhex{-2}{2}{wheat}{10}
+    \catanhex{-1}{2}{wood}{8}
+    \settlementat{-1}{1}{4}{catanblue}
+    \node[rescard,fill=catanbrick,visible on=<2->] (k1) at (1.9,-0.6) {};
+    \node[rescard,fill=catanwood,visible on=<3->] (k2) at (2.7,-0.6) {};
+    \node[rescard,fill=catanwheat,visible on=<4->] (k3) at (3.5,-0.6) {};
+    \draw[catanarrowthin,visible on=<2->,shorten <=9pt] (\hexcenter{-1}{1}) to[bend left=20] (k1);
+    \draw[catanarrowthin,visible on=<3->,shorten <=9pt] (\hexcenter{-1}{2}) to[bend right=25] (k2.south);
+    \draw[catanarrowthin,visible on=<4->,shorten <=9pt] (\hexcenter{-2}{2}) to[bend right=40] (k3.south);
+    \node[font=\tiny,visible on=<2->,above=0.5mm of k1] {brick};
+    \node[font=\tiny,visible on=<3->,above=0.5mm of k2] {wood};
+    \node[font=\tiny,visible on=<4->,above=0.5mm of k3] {wheat};
+    \node[callout,visible on=<5->] at (2.7,1.0) {= a road};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{itemize}
+      \item<1-> One card per hex of your \emph{second} settlement.
+      \item<5-> So you can steer your first turn by choosing which of your
+        two spots is the ``second''.
+      \item<6-> Seat 4 and seat 1 often know their pair at the time of the
+        second pick: they can use this deliberately.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What can your starting hand build?}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  Starting hand (3 cards) & First build & Comment \\
+  \midrule
+  \wood, \brick, anything & a road & the most common useful hand \\
+  \wood, \brick, \wheat{} (+ 1 \sheep{} rolled) & a settlement & fastest third settlement \\
+  \ore, \wheat, \sheep & a development card & good for city/development plans \\
+  \ore, \ore, \wheat & nothing yet & needs 1 more \ore, 1 more \wheat{} for a city \\
+  \wheat, \sheep, \sheep & nothing & weak; plan a trade \\
+  \bottomrule
+  \end{tabularx}
+  \vspace{3mm}
+  \begin{itemize}
+    \item<2-> A road on turn one is not automatically worth it (Lecture~4:
+      tempo and build order), but having the \emph{option} matters.
+    \item<3-> A hand that builds nothing invites bad trades, or sitting idle
+      while your rival moves.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Do not pay for the starting hand with pips}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=0.45cm]
+    \draw[gray] (0,0) -- (4,0);
+    \fill[catanwheat!70,draw=black!60] (0.6,0) rectangle (1.4,3);
+    \node[font=\scriptsize] at (1,3.6) {3};
+    \node[font=\scriptsize,align=center] at (1,-1) {nicer start\\(once)};
+    \begin{scope}[visible on=<2->]
+    \fill[catanaccent!70,draw=black!60] (2.6,0) rectangle (3.4,6.7);
+    \node[font=\scriptsize] at (3,7.3) {$\approx 7$};
+    \node[font=\scriptsize,align=center] at (3,-1) {4 pips lost\\over 15 rounds};
+    \end{scope}
+    \node[font=\scriptsize,gray,rotate=90] at (-0.3,3) {cards};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{pitfall}[Placing only for the starting hand]
+      The starting hand is three cards, once. Production lasts all game.
+      Never drop four or five pips for a nicer starting hand.
+    \end{pitfall}
+    \begin{uncoverenv}<2->
+    \small 4 pips $\times$ 15 rounds / 9 $\approx$ 7 cards: more than twice the
+    whole starting hand. Use the hand only as a \emph{tie-breaker}.
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{The first roads}
+\partslide{Part 4}{The first roads}
+% =====================================================================
+
+\begin{frame}{A setup road is not decoration}{It is step one toward your third settlement, and it shows where you go}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\y/\t/\s [count=\k] in {
+      0/0/{\textbf{Next settlement spot}\\a good corner two edges away:\\one more road reaches it}/best reason,
+      7.2/0/{\textbf{A matching harbour}\\especially for a\\port strategy}/{},
+      0/-2.2/{\textbf{A contested spot}\\one road away and you\\move first: you win the race}/{},
+      7.2/-2.2/{\textbf{Open space}\\several decent spots:\\options, hard to block}/{}}
+    {
+      \node[circle,fill=catanaccent,text=white,font=\bfseries,minimum size=7mm,visible on=<\k->] at (\x-2.6,\y) {\k};
+      \node[card,text width=4.6cm,visible on=<\k->] at (\x+0.4,\y) {\t};
+    }
+    \node[callout,visible on=<1->,fill=catanwheat!30] at (3.1,0.75) {best reason};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{The road race}
+  \begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhexplain{0}{-1}{sea}
+    \catanhexplain{1}{-1}{sea}
+    \catanhex{-1}{0}{wood}{4}
+    \catanhex{0}{0}{wheat}{9}
+    \catanhex{1}{0}{ore}{6}
+    \catanhex{2}{0}{sheep}{3}
+    \catanhex{-1}{1}{sheep}{5}
+    \catanhex{0}{1}{brick}{10}
+    \catanhex{1}{1}{wood}{11}
+    \catanlabel{0}{-1}{2:1 wheat}
+    \only<2->{\roadat{0}{0}{3}{catanblue}}
+    \only<3->{\roadat{1}{0}{4}{catanred}}
+    \settlementat{0}{0}{3}{catanblue}
+    \only<3->{\settlementat{1}{0}{5}{catanred}}
+    \spotat{0}{0}{5}{A}
+    \only<5->{\spotat{0}{0}{1}{P}}
+    \draw[catanarrowthin,dashed,line width=1.4pt,shorten >=5pt,visible on=<2->,catanblue] (\cornerpt{0}{0}{4}) -- (\cornerpt{0}{0}{5});
+    \draw[catanarrowthin,dashed,line width=1.4pt,shorten >=5pt,visible on=<3->,catanred] (\cornerpt{1}{0}{4}) -- (\cornerpt{1}{0}{3});
+    \node[callout,visible on=<4->] (ra) at (3.3,-3.4) {race! one road each};
+    \draw[catanarrowthin,visible on=<4->] (ra) -- (\cornerpt{0}{0}{5});
+    \draw[catanarrow,visible on=<5->,catanwood!80!black] (\cornerpt{0}{0}{3}) to[bend left=50] (\cornerpt{0}{0}{1});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \small
+    \begin{itemize}
+      \item<1-> You (blue): \wood{} \tok{4}, \wheat{} \tok{9}, \sheep{} \tok{5}.
+      \item<2-> Your road points at A: \wheat{} 9, \ore{} 6, \brick{} 10 = 12 pips,
+        two edges away.
+      \item<3-> Your rival's road points at A from the other side.
+      \item<4-> Both need one more road. Whoever builds first wins.
+      \item<5-> Safer alternative: P on the coast, next to the 2:1 \wheat{}
+        harbour, or the open space on the left.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Who wins the race? Turn order decides}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.4,1) {He sits before you};
+    \node[pick,fill=catanred!25] (h1) at (0.4,0) {rival};
+    \node[pick,fill=catanblue!25] (y1) at (2.4,0) {you};
+    \draw[catanarrowthin] (h1) -- (y1);
+    \node[card,text width=3.5cm,anchor=west,visible on=<2->] at (3.4,0) {he builds the road +\\settlement first: your\\road was wasted};
+    \node[font=\footnotesize\bfseries,anchor=west] at (7.2,1) {You sit before him};
+    \node[pick,fill=catanblue!25] (y2) at (8,0) {you};
+    \node[pick,fill=catanred!25] (h2) at (9.8,0) {rival};
+    \draw[catanarrowthin] (y2) -- (h2);
+    \node[card,text width=2.8cm,anchor=west,visible on=<3->,fill=catanwheat!25] at (10.5,0) {you take 12 pips\\\emph{and} block his\\expansion};
+  \end{tikzpicture}
+  \vspace{4mm}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[Roads are promises; make them credible]
+    A road toward a spot you reach first is a threat. A road toward a spot you
+    will lose is one \wood{} and one \brick{} given to nobody. Before placing a
+    setup road, ask: who else can reach this spot, and who moves first?
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Two roads, one target}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.58]
+    \catanhexplain{0}{0}{wheat}
+    \catanhexplain{1}{0}{ore}
+    \catanhexplain{2}{0}{sheep}
+    \catanhexplain{0}{1}{brick}
+    \catanhexplain{1}{1}{wood}
+    \catanhexplain{1}{-1}{wood}
+    \roadat{0}{0}{3}{catanblue}
+    \roadat{1}{0}{1}{catanblue}
+    \settlementat{0}{0}{3}{catanblue}
+    \settlementat{1}{0}{1}{catanblue}
+    \spotat{0}{0}{5}{X}
+    \draw[catanarrowthin,dashed,line width=1.4pt,shorten >=5pt,shorten <=3pt] (\cornerpt{0}{0}{4}) -- (\cornerpt{0}{0}{5});
+    \draw[catanarrowthin,dashed,line width=1.4pt,shorten >=5pt,shorten <=3pt] (\cornerpt{1}{0}{2}) -- (\cornerpt{1}{0}{3});
+    \node[font=\footnotesize\bfseries,text=catanred] at (1.7,2.85) {Bad: both point at X};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.58]
+    \catanhexplain{0}{0}{wheat}
+    \catanhexplain{1}{0}{ore}
+    \catanhexplain{2}{0}{sheep}
+    \catanhexplain{0}{1}{brick}
+    \catanhexplain{1}{1}{wood}
+    \catanhexplain{1}{-1}{wood}
+    \roadat{0}{0}{3}{catanblue}
+    \roadat{1}{0}{0}{catanblue}
+    \settlementat{0}{0}{3}{catanblue}
+    \settlementat{1}{0}{1}{catanblue}
+    \spotat{0}{0}{5}{X}
+    \spotat{1}{0}{5}{Y}
+    \draw[catanarrowthin,dashed,line width=1.4pt,shorten >=5pt,shorten <=3pt] (\cornerpt{0}{0}{4}) -- (\cornerpt{0}{0}{5});
+    \draw[catanarrowthin,dashed,line width=1.4pt,shorten >=5pt,shorten <=3pt] (\cornerpt{1}{0}{0}) -- (\cornerpt{1}{0}{5});
+    \node[font=\footnotesize\bfseries,text=catanwood!80!black] at (1.7,2.85) {Good: X and Y};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \vspace{3mm}
+  \begin{uncoverenv}<2->
+  \begin{pitfall}[Classic beginner mistake]
+    Both setup roads point at the same corner. Only one settlement fits there,
+    so one road is wasted, and you have no second direction when somebody blocks
+    you. Point your two roads at two \emph{different} future spots.
+  \end{pitfall}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Blocking roads}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[card,text width=3.6cm,fill=catanwood!10] (c) at (0,1.2) {costs you little:\\you also want that spot\\and you get there first};
+    \node[card,text width=3.6cm,fill=catanred!8] (n) at (0,-1.2) {pure blocking:\\no expansion spot\\left for you};
+    \node[font=\huge,text=catanwood!80!black,visible on=<2->] at (2.5,1.2) {\checkmark};
+    \node[font=\Huge,text=catanred,visible on=<3->] at (2.5,-1.2) {$\times$};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+    \begin{versusrival}[Against a strong opponent]
+      Sometimes the best road direction is the one that ruins his plan:
+      toward the spot his road aims at, when you will get there first.
+    \end{versusrival}
+    \begin{uncoverenv}<3->
+    \small Pure blocking that leaves you without your own expansion spot is
+    usually a bad trade: you need a third settlement more than he needs one
+    particular corner.
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{The four strategy archetypes}
+\partslide{Part 5}{The four strategy archetypes}
+% =====================================================================
+
+\begin{frame}{Your resources quietly choose a strategy}{Better to choose it consciously}
+  \centering
+  \begin{tikzpicture}
+    \node[flow,text width=5.6cm,minimum height=1.45cm,fill=catanore!20,draw=catanore!80!black] at (0,0)
+      {\textbf{City and development (OWS)}\\\ore, \wheat, \sheep\\cities, Largest Army, VP cards};
+    \node[flow,text width=5.6cm,minimum height=1.45cm,fill=catanwood!15,draw=catanwood,visible on=<2->] at (6.6,0)
+      {\textbf{Expansion (road)}\\\wood, \brick{} (+ \wheat, \sheep)\\settlements, Longest Road};
+    \node[flow,text width=5.6cm,minimum height=1.45cm,fill=catansea!25,draw=catansea!80!black,visible on=<3->] at (0,-1.85)
+      {\textbf{Port}\\one resource in bulk + its 2:1 harbour\\whatever the port trades into};
+    \node[flow,text width=5.6cm,minimum height=1.45cm,fill=catanwheat!20,draw=catanwheat!70!black,visible on=<4->] at (6.6,-1.85)
+      {\textbf{Balanced}\\a bit of everything\\flexible, a little of everything};
+  \end{tikzpicture}
+  \vspace{3mm}
+
+  \uncover<5->{Most winning games follow one of these four patterns.}
+\end{frame}
+
+\begin{frame}{The four archetypes at a glance}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}
+    >{\raggedright\arraybackslash}p{2.5cm}
+    >{\raggedright\arraybackslash}X
+    >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  Archetype & Key resources & Main VP sources & Weaknesses \\
+  \midrule
+  City and development (OWS) & \ore, \wheat, \sheep & cities, Largest Army,
+    hidden VP cards & slow start; few roads, easily boxed in; ore is scarce
+    and a robber magnet \\
+  \addlinespace
+  Expansion (road) & \wood, \brick{} (+ \wheat, \sheep) & many settlements,
+    Longest Road, later cities & runs out of good spots; weak late game
+    without \ore; Longest Road is contested \\
+  \addlinespace
+  Port & one resource in bulk + its 2:1 harbour & whatever the port trades
+    into (often cities or settlements) & must reach the coast; the robber on
+    your big hex cuts everything; slow first turns \\
+  \addlinespace
+  Balanced & a bit of everything & flexible: settlements, a few cities, a
+    card or two & mediocre at everything; relies on trading; no natural
+    special points \\
+  \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{City and development (ore-wheat-sheep)}
+  \centering
+  \begin{tikzpicture}
+    \node[rescard,fill=catanore,minimum width=1.3cm,minimum height=7mm,font=\scriptsize\bfseries] (o) at (0,1) {ore};
+    \node[rescard,fill=catanwheat,minimum width=1.3cm,minimum height=7mm,font=\scriptsize\bfseries] (w) at (0,0) {wheat};
+    \node[rescard,fill=catansheep,minimum width=1.3cm,minimum height=7mm,font=\scriptsize\bfseries] (s) at (0,-1) {sheep};
+    \node[flow,visible on=<2->] (city) at (4,0.7) {\textbf{City}\\3 \ore{} + 2 \wheat};
+    \node[flow,visible on=<3->] (dev) at (4,-0.9) {\textbf{Development card}\\\ore{} + \wheat{} + \sheep};
+    \draw[catanarrowthin,visible on=<2->] (o) -- (city);
+    \draw[catanarrowthin,visible on=<2->] (w) -- (city);
+    \draw[catanarrowthin,visible on=<3->] (o) -- (dev);
+    \draw[catanarrowthin,visible on=<3->] (w) -- (dev);
+    \draw[catanarrowthin,visible on=<3->] (s) -- (dev);
+    \node[card,visible on=<2->,anchor=west] (c1) at (6.6,0.7) {double production, needs no new spot};
+    \node[card,visible on=<3->,anchor=west,text width=5.4cm] (c2) at (6.6,-0.9)
+      {knights $\to$ Largest Army (Lecture~8),\\hidden VP cards (Lecture~7), Monopoly};
+    \draw[catanarrowthin,visible on=<2->] (city) -- (c1);
+    \draw[catanarrowthin,visible on=<3->] (dev) -- (c2);
+  \end{tikzpicture}
+  \vspace{3mm}
+  \begin{itemize}
+    \item<4-> Few roads, few settlements: you upgrade your two starting
+      settlements to cities and buy development cards.
+    \item<4-> Nobody can block a city. Late in the game this strategy
+      \emph{accelerates}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{City and development: the weaknesses}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries] at (1.6,1.1) {First city: 5 cards of two types};
+    \foreach \i/\c in {0/catanore,1/catanore,2/catanore,3/catanwheat,4/catanwheat}
+      \node[rescard,fill=\c!35,draw=black!50] at (\i*0.8,0) {};
+    \node[font=\scriptsize,gray] at (1.6,-0.85) {3 \ore{} + 2 \wheat: a slow start};
+    \node[callout,visible on=<3->,draw=catanred] at (1.6,-1.8) {3 mountains on the board:\\ore is scarce and\\a robber magnet};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{itemize}
+      \item<1-> Starts slowly: the first city needs five cards of two types.
+      \item<2-> No \wood{} and \brick: road builders box you in. With only two
+        or three building spots you cap out at, say, three cities and a
+        settlement.
+      \item<3-> Ore is the scarcest resource on many boards, and strong ore
+        spots attract the robber.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Example: an OWS pair}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \begin{tikzpicture}
+    \node[card,anchor=west,text width=6.4cm] at (0,1.2) {\textbf{1st:} \ore{} \nm{8}, \wheat{} \nm{5}, \sheep{} \nm{10} = 12 pips};
+    \node[card,anchor=west,text width=6.4cm,visible on=<2->] at (0,0.3) {\textbf{2nd:} \ore{} \nm{4}, \wheat{} \nm{9}, \brick{} \nm{3} = 9 pips};
+    \node[font=\footnotesize\bfseries,anchor=west,visible on=<3->] at (0,-0.6) {Starting hand vs. the first city:};
+    \begin{scope}[visible on=<3->]
+    \foreach \i/\c/\f in {0/catanore/100,1/catanore/20,2/catanore/20,3/catanwheat/100,4/catanwheat/20}
+      \node[rescard,fill=\c!\f,draw=black!60] at (\i*0.8+0.4,-1.5) {};
+    \node[rescard,fill=catanbrick] at (5,-1.5) {};
+    \node[font=\scriptsize,anchor=west] at (0,-2.4) {2 of 5 city cards in hand, plus a \brick};
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{itemize}
+      \item<2-> \ore{} on 8 and 4, \wheat{} on 5 and 9, a little \brick{}
+        for the one or two roads you need.
+      \item<3-> Starting hand \ore, \wheat, \brick: already one \ore{} and one
+        \wheat{} on the way to the city.
+      \item<4-> Plan: a city on the first settlement within five or six rounds,
+        then development cards.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Expansion (wood-brick)}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.85cm,y=0.55cm]
+    \draw[->,gray] (0,0) -- (6.4,0) node[below left,font=\scriptsize] {game time};
+    \draw[->,gray] (0,0) -- (0,6) node[above,font=\scriptsize] {settlements};
+    \draw[catanwood,line width=2pt] (0,2) -- (1,2) -- (1,3) -- (2,3) -- (2,4) -- (3,4) -- (3,5) -- (6,5);
+    \foreach \y in {2,3,4,5} \node[font=\tiny,gray,anchor=east] at (0,\y) {\y};
+    \draw[dashed,catanred,visible on=<2->] (0,5) -- (6.2,5);
+    \node[font=\scriptsize,text=catanred,visible on=<2->,anchor=west] at (3.1,5.6) {only 5 settlements};
+    \node[callout,visible on=<3->,draw=catanred] at (4.6,2.6) {good spots gone,\\no \ore{} for cities};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \small
+    Profile: \wood{} and \brick{} for roads and settlements, plus enough
+    \wheat{} and \sheep{} to turn roads into settlements.
+    \begin{itemize}
+      \item<1-> \textbf{Strong:} fast early growth, each settlement adds
+        production and 1\VP; you claim the board (harbours too); Longest
+        Road comes naturally.
+      \item<2-> \textbf{Weak:} after three or four settlements the good spots
+        are gone, then you need \ore{} you do not produce.
+      \item<3-> Longest Road can be lost; only three hills: if someone grabs
+        the \brick, your engine stalls.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The port strategy}{One resource in bulk + the matching 2:1 harbour}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=0.42cm]
+    \draw[gray] (0,0) -- (4.6,0);
+    \node[font=\footnotesize\bfseries] at (2.3,7.2) {10 \wheat{} become\ldots};
+    \fill[catanore!60,draw=black!60] (0.4,0) rectangle (1.2,2);
+    \node[font=\scriptsize] at (0.8,2.6) {2};
+    \node[font=\scriptsize] at (0.8,-0.8) {4:1 bank};
+    \begin{scope}[visible on=<2->]
+    \fill[catansea!70,draw=black!60] (1.9,0) rectangle (2.7,3);
+    \node[font=\scriptsize] at (2.3,3.6) {3};
+    \node[font=\scriptsize] at (2.3,-0.8) {3:1 port};
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+    \fill[catanwheat,draw=black!60] (3.4,0) rectangle (4.2,5);
+    \node[font=\scriptsize] at (3.8,5.6) {5};
+    \node[font=\scriptsize] at (3.8,-0.8) {2:1 wheat};
+    \end{scope}
+    \node[font=\scriptsize,gray,rotate=90] at (-0.3,2.5) {cards of your choice};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{workedexample}[What a port is worth]
+      \wheat{} \tok{6} + \wheat{} \tok{9} = 9 pips: $9/9 = 1$ \wheat{} per
+      round, about 10 in ten rounds.
+    \end{workedexample}
+    \begin{itemize}
+      \item<3-> At 2:1 that is 5 cards of your choice, at 4:1 only 2.
+      \item<4-> A second, flexible production line that needs nobody's
+        willingness to trade.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Port strategy: strengths and weaknesses}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.6,0.8) {What it costs before the engine runs:};
+    \node[flow] (r1) at (0,0) {road};
+    \node[flow,visible on=<2->] (r2) at (2,0) {road};
+    \node[flow,visible on=<3->] (s) at (4.4,0) {settlement\\on harbour};
+    \node[flow,fill=catanwheat!40,visible on=<4->] (e) at (7.6,0) {2:1 engine\\starts};
+    \draw[catanarrowthin,visible on=<2->] (r1) -- (r2);
+    \draw[catanarrowthin,visible on=<3->] (r2) -- (s);
+    \draw[catanarrowthin,visible on=<4->] (s) -- (e);
+  \end{tikzpicture}
+  \vspace{2mm}
+  \begin{columns}[T]
+  \begin{column}{0.47\textwidth}
+    \begin{keyidea}[Strengths]
+      You need nobody's cooperation: a rival who refuses to trade with you
+      (Lecture~5) cannot hurt you. Port players are often underestimated:
+      they look poor in everything else.
+    \end{keyidea}
+  \end{column}
+  \begin{column}{0.47\textwidth}
+    \begin{uncoverenv}<5->
+    \begin{pitfall}[Weaknesses]
+      Slow start. A robber on your big hex shuts down production \emph{and}
+      port. Needs a lot of one resource: one \tok{4} next to a 2:1 harbour is
+      not a strategy.
+    \end{pitfall}
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Balanced}{What most casual players do by accident}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+    \begin{itemize}
+      \item<1-> Not wrong: often it is what the board gives you. But there is
+        no natural ``engine''; every specific build needs a trade.
+      \item<2-> \textbf{Strong:} flexible; never blocked by one scarce
+        resource; rarely has to discard.
+      \item<3-> \textbf{Weak:} seldom fastest at anything; every trade helps
+        your partner too; Longest Road and Largest Army are hard without
+        specialisation.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.255cm,y=0.2cm]
+    \foreach \off/\t/\v/\st in {0/{Poverty: 12 pips}/{2,3,2,3,2}/4,12.5/{A centre: 23 pips}/{3,3,2,8,7}/5} {
+      \begin{scope}[shift={(\off,0)},visible on=<\st->]
+      \draw[gray] (0,0) -- (11,0);
+      \node[font=\scriptsize\bfseries] at (5.5,10.5) {\t};
+      \foreach \h [count=\k] in \v {
+        \pgfmathsetmacro{\x}{\k*2-0.8}
+        \ifcase\k\or\def\c{catanwood}\or\def\c{catanbrick}\or\def\c{catansheep}\or\def\c{catanwheat}\or\def\c{catanore}\fi
+        \fill[\c,draw=black!60] (\x,0) rectangle (\x+1.4,\h);
+        \node[font=\tiny] at (\x+0.7,\h+1) {\h};
+      }
+      \end{scope}
+    }
+    \node[font=\tiny,gray] at (11.75,-1.6) {bars: \wood, \brick, \sheep, \wheat, \ore};
+  \end{tikzpicture}
+  \begin{uncoverenv}<4->
+  \begin{pitfall}[Accidental balance]
+    All five resources at 2--3 pips each is balanced \emph{poverty}. A good
+    balanced pair still has a centre of gravity.
+  \end{pitfall}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Choosing your archetype}
+\partslide{Part 6}{Choosing your archetype}
+% =====================================================================
+
+\begin{frame}{Read what the board offers}{Do not force your favourite plan onto the board}
+  \centering
+  \begin{tikzpicture}
+    \foreach \y/\q/\a [count=\k] in {
+      0/{Where are the \nm{6} and \nm{8}?}/{on \ore{} and \wheat: cities are strong; on \wood{} and \brick: expansion},
+      -1.05/{Which resource is scarce?}/{count pips per resource; only 3 hills and 3 mountains},
+      -2.1/{Which harbours are reachable?}/{2:1 harbour next to a high-pip matching hex = a port plan},
+      -3.15/{How much open space?}/{expansion needs room; a crowded middle favours cities}}
+    {
+      \node[flow,text width=4.2cm,anchor=west,visible on=<\k->] (q\k) at (0,\y) {\q};
+      \node[card,text width=7.2cm,anchor=west,visible on=<\k->] (a\k) at (6.2,\y) {\a};
+      \draw[catanarrowthin,visible on=<\k->] (q\k) -- (a\k);
+    }
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Example: an ore-starved board}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.75]
+    \catanhex{0}{0}{ore}{2}
+    \catanhex{2}{0}{ore}{3}
+    \catanhex{4}{0}{ore}{11}
+    \node[callout,visible on=<2->] at (3.46,-2.1) {all three mountains: $1+2+2 = 5$ pips};
+    \node[callout,visible on=<3->,fill=catanwheat!30] at (3.46,2.1) {one wheat \nm{6} alone has 5 pips};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{itemize}
+      \item<1-> All three mountains carry low numbers: \tok{2}, \tok{3}, \tok{11}.
+      \item<2-> The whole board makes as much \ore{} as a single good hex.
+      \item<3-> \ore{} is precious: the city strategy is hard for
+        \emph{everybody} this game.
+      \item<4-> \brick{} works the same way: only three hills.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What the table does: counter-picking}
+  \begin{tikzpicture}
+    \foreach \y/\h/\c [count=\k] in {
+      0/{always wood-brick}/{Take the best \brick{} corner yourself, even in an OWS pair; point a road at his open space. Sell him \brick{} later.},
+      -1.15/{always ore-wheat}/{Take the best \ore{}, or 2nd-best \ore{} + best \wheat. Expect his robber on your ore (Lecture~6).},
+      -2.3/{loves ports}/{Settle near his harbour or point a road at it: a port plan without the port is a pile of wheat.},
+      -3.45/{copies you}/{Do the opposite of what you want him to do. (Only half joking: Lecture~9.)}}
+    {
+      \node[flow,fill=catanred!10,draw=catanred,text width=2.6cm,visible on=<\k->] (h\k) at (0,\y) {He \h};
+      \node[card,text width=9.6cm,anchor=west,align=left,visible on=<\k->] (c\k) at (2.6,\y) {\c};
+      \draw[catanarrowthin,visible on=<\k->] (h\k) -- (c\k);
+    }
+  \end{tikzpicture}
+  \vspace{1mm}
+
+  \uncover<5->{\small If everyone wants ore, the one who gets it wins and the
+  others are stuck. The uncrowded strategy is often worth a pip or two.}
+\end{frame}
+
+\begin{frame}{Board first, then table, then taste}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \fill[catanwheat!50,draw=black!60,visible on=<1->] (-2.6,0) -- (2.6,0) -- (2.0,-1) -- (-2.0,-1) -- cycle;
+    \node[font=\footnotesize\bfseries] at (0,-0.5) {1. What the board supports};
+    \fill[catanorange!40,draw=black!60,visible on=<2->] (-1.9,-1.15) -- (1.9,-1.15) -- (1.3,-2.15) -- (-1.3,-2.15) -- cycle;
+    \node[font=\footnotesize\bfseries,visible on=<2->] at (0,-1.65) {2. The table};
+    \fill[catanaccent!50,draw=black!60,visible on=<3->] (-1.2,-2.3) -- (1.2,-2.3) -- (0.6,-3.3) -- (-0.6,-3.3) -- cycle;
+    \node[font=\footnotesize\bfseries,visible on=<3->] at (0,-2.8) {3. Taste};
+    \draw[catanarrow,visible on=<4->] (0,-3.45) -- (0,-4.2);
+    \node[font=\footnotesize\bfseries,visible on=<4->] at (0,-4.45) {your archetype};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{keyidea}[Key idea]
+      \begin{itemize}
+        \item<1-> Rank archetypes by what the board supports.
+        \item<2-> Among about equally good plans, choose the one your rival is
+          least likely to contest, or the one that takes what he needs.
+        \item<3-> Only then let personal taste decide.
+      \end{itemize}
+    \end{keyidea}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Worked draft examples by seat}
+\partslide{Part 7}{Worked draft examples by seat}
+% =====================================================================
+
+\begin{frame}{Seat 1: take the self-sufficient spot}
+  \begin{columns}[T]
+  \begin{column}{0.55\textwidth}
+  \begin{tikzpicture}
+    \foreach \y/\l/\t/\p in {
+      0/A/{\ore{} \nm{6}, \wheat{} \nm{9}, \sheep{} \nm{4}}/12,
+      -0.85/B/{\ore{} \nm{8}, \ore{} \nm{5}, \wheat{} \nm{11}}/11,
+      -1.7/C/{\wood{} \nm{6}, \brick{} \nm{10}, \wheat{} \nm{5}}/12,
+      -2.55/D/{\brick{} \nm{8}, \wood{} \nm{4}, \sheep{} \nm{9}}/12}
+      \node[card,anchor=west,text width=4.9cm,align=left] (s\l) at (0,\y) {\textbf{\l:} \t{} \hfill \p\ pips};
+    \draw[cross,visible on=<2->] ([xshift=-1mm]sB.west) -- ([xshift=1mm]sB.east);
+    \node[callout,visible on=<2->,anchor=west,draw=catanred] at (5.4,-0.85) {needs a\\partner};
+    \draw[catanblue,line width=2pt,rounded corners,visible on=<3->] ([shift={(-1mm,-1mm)}]sA.south west) rectangle ([shift={(1mm,1mm)}]sA.north east);
+    \node[callout,visible on=<3->,anchor=west] at (5.4,0) {your pick};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+    \small
+    \begin{itemize}
+      \item<2-> B looks like ``super ore'', but six picks happen before your
+        second: its partner will be gone.
+      \item<3-> A and C are self-sufficient. Take A: OWS core, scarce \ore{}
+        on a \tok{6}.
+      \item<4-> Pick 8: whatever is left with \wood{} and \brick; even 7--8
+        pips complete the pair.
+      \item<5-> Nothing like that left? The best remaining \wheat{} or a 3:1
+        harbour, and trade for road materials.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Seat 2: a partner list and a plan B}
+  \begin{tikzpicture}
+    \node[card,fill=catanblue!10] (C) at (0,0) {\textbf{C} (your 1st)\\\wood-\brick-\wheat\\12 pips};
+    \node[font=\scriptsize,anchor=west] at (2,0.95) {partners: \ore{} + \sheep, 8+ pips};
+    \foreach \i in {1,...,4} \node[card,minimum width=1.3cm] (p\i) at (1.5+\i*1.6,0) {P\i};
+    \foreach \i/\s in {1/2,2/3,3/4,4/5}
+      \draw[cross,visible on=<\s->] ([shift={(-1mm,-1mm)}]p\i.south west) -- ([shift={(1mm,1mm)}]p\i.north east);
+    \node[callout,visible on=<5->,draw=catanred] at (5.5,-1) {4 picks in between, 4 candidates: risky};
+    \node[card,fill=catanwheat!25,visible on=<6->] (B) at (10.9,0) {\textbf{Plan B}\\\sheep{} \nm{5} next to\\a 3:1 harbour};
+  \end{tikzpicture}
+  \vspace{3mm}
+  \begin{itemize}
+    \item<1-> Seat 1 took A. You like C and D (\brick-\wood-\sheep, 12 pips).
+    \item<2-> Seats 3 and 4 (two picks each) want \ore-\sheep{} spots too.
+    \item<6-> Take C now and accept a less popular ``port partner'' later.
+      Having plan B in your head \emph{before} you place C is what seat 2 is
+      about.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Seat 3: take what seat 4 wants}
+  \begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+  \begin{tikzpicture}
+    \node[card,fill=catanbrick!15,text width=2.6cm] (J) at (0,0) {\textbf{J}: \brick{} \nm{8},\\\wood{} \nm{5}, \sheep{} \nm{10}\\12 pips};
+    \node[card,fill=catanwheat!20,text width=2.6cm] (E) at (3.4,0) {\textbf{E}: \wheat{} \nm{6},\\\sheep{} \nm{9}, \wood{} \nm{3}\\11 pips};
+    \node[font=\scriptsize,anchor=north] at (3.4,-0.75) {fits your plan slightly better};
+    \node[pick,fill=catanblue!25,visible on=<2->] (t3) at (-0.7,-2) {3};
+    \node[pick,fill=catanred!25,visible on=<3->] (t4) at (0.7,-2) {4};
+    \node[pick,fill=catanred!25,visible on=<3->] (t5) at (2.1,-2) {5};
+    \node[pick,fill=catanblue!25,visible on=<4->] (t6) at (3.5,-2) {6};
+    \draw[catanarrowthin,visible on=<2->] (t3) -- (J);
+    \draw[catanarrowthin,visible on=<4->] (t6) -- (E);
+    \node[font=\scriptsize,visible on=<3->] at (1.4,-2.7) {rival: second-rate brick};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \begin{itemize}
+      \item<1-> Seat 4 is your rival. He always takes \brick.
+      \item<2-> J is exactly what he wants: take J.
+      \item<3-> He picks twice, scrambling for a second-rate brick spot.
+      \item<4-> Two picks later, E is very likely still there.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Seat 4: plan the pair}
+  \begin{columns}[T]
+  \begin{column}{0.56\textwidth}
+  \begin{tikzpicture}
+    \foreach \y/\l/\t/\p in {
+      0/F/{\ore{} \nm{9}, \wheat{} \nm{6}, \sheep{} \nm{11}}/11,
+      -0.8/G/{\wood{} \nm{8}, \brick{} \nm{4}, \ore{} \nm{10}}/11,
+      -1.6/H/{\wheat{} \nm{5}, \sheep{} \nm{6}, \sheep{} \nm{10}}/12}
+      \node[card,anchor=west,text width=6.6cm,align=left] (s\l) at (0,\y) {\textbf{\l:} \t{} \hfill \p\ pips};
+    \node[card,anchor=west,text width=6.6cm,align=left,fill=catanred!8,visible on=<2->] at (0,-2.5)
+      {\textbf{H + F:} 23 pips, no \wood{} or \brick, \nm{6} twice};
+    \node[card,anchor=west,text width=6.6cm,align=left,fill=catanwood!12,visible on=<3->] at (0,-3.2)
+      {\textbf{F + G:} 22 pips, all five, six numbers, two \ore};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+    \small
+    \begin{itemize}
+      \item<2-> Instinct says: H plus one of F or G. But H and F share the
+        wheat-sheep profile.
+      \item<3-> F + G wins by a mile, despite one pip less.
+      \item<4-> Place G \emph{second} (pick 5): starting hand \wood, \brick,
+        \ore{} gives a road toward your third spot on turn one.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+  \begin{uncoverenv}<5->
+  \begin{pitfall}[Forgetting which settlement is the second]
+    Place first the settlement whose starting cards you need less, second the
+    one whose three cards open your first turn.
+  \end{pitfall}
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{A checklist for the second pick}
+% =====================================================================
+
+\begin{frame}{Checklist for the second pick}{Ten seconds, once you are used to it}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{enumerate}
+      \item<1-> \textbf{Strategy:} which archetype does my first settlement
+        point to? Does the board still support it? If not, switch now.
+      \item<2-> \textbf{Gaps:} what does my first settlement lack? Which scarce
+        resource (\brick, \ore) can I still get?
+      \item<3-> \textbf{Numbers:} new numbers, or repeats?
+      \item<4-> \textbf{Shared hex:} both settlements on one hex?
+    \end{enumerate}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{enumerate}\setcounter{enumi}{4}
+      \item<5-> \textbf{Pips:} about 20+ for the pair is good; below 18 you
+        need a clear plan.
+      \item<6-> \textbf{Starting hand:} what do the three cards build first?
+      \item<7-> \textbf{Road:} next spot, harbour, or a contest I can win?
+        Different from my first road?
+      \item<8-> \textbf{Rival:} does this take what he needs, or leave him
+        exactly what he wants?
+    \end{enumerate}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Do not copy his pair}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[pick,fill=catanblue!25] (y) at (0,0) {you};
+    \node[pick,fill=catanred!25] (s) at (4,0) {rival};
+    \node[card,fill=catanore!25] (m) at (2,1.6) {3 mountains,\\dev cards, Largest Army};
+    \draw[catanarrow,catanblue] (y) -- (m);
+    \draw[catanarrow,catanred] (s) -- (m);
+    \node[font=\Large\bfseries,text=catanred] at (2,0.55) {!};
+    \begin{scope}[visible on=<2->]
+    \node[card,fill=catanwood!15] (e) at (0,-1.8) {expansion:\\\wood, \brick};
+    \node[card,fill=catanore!25] (o) at (4,-1.8) {OWS};
+    \draw[catanarrow,catanblue] (y) -- (e);
+    \draw[catanarrow,catanred] (s) -- (o);
+    \draw[catanarrowthin,{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]},catanwood!80!black] (e) -- node[below,font=\scriptsize,text=black] {trade} (o);
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{versusrival}[Against a strong opponent]
+      If you both build ore-wheat pairs, you fight over the same three
+      mountains, the same development cards and the same Largest Army, and
+      his experience usually wins.
+    \end{versusrival}
+    \begin{uncoverenv}<2->
+    \small Choose a different archetype where reasonable: you compete only
+    indirectly, and you can trade with him because you produce what he lacks.
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Homework}
+  \begin{practice}[This week at the table: play with a written plan]
+  \small
+  \begin{itemize}
+    \item Before setup: write your seat and the number of picks between your
+      settlements. List three partner spots for your first pick; predict how
+      many survive.
+    \item Before your first settlement: name your archetype (OWS, expansion,
+      port, balanced) on paper.
+    \item Record your rival's two settlements and his archetype. After three
+      games, look for a pattern.
+    \item After your second settlement: total pips, resources covered,
+      different numbers, shared hex, starting hand, first build.
+    \item After each game: did your setup roads reach their targets? Who
+      blocked them, and how?
+    \item At least once, counter-pick: take the spot he needs most, even if it
+      costs you a pip.
+  \end{itemize}
+  \end{practice}
+\end{frame}
+
+\begin{frame}{Summary}
+  \begin{summarybox}
+  \small
+  \begin{itemize}
+    \item Snake draft: seat 1 gets the best first spot and the worst second;
+      seat 4 picks twice in a row and plans the pair as one unit.
+    \item Picks in between (6, 4, 2, 0 for seats 1--4) decide how much you can plan.
+    \item Take the spot that will not come back; the unwanted spot can wait.
+    \item The second settlement fills gaps (\brick, \ore), adds new numbers,
+      shares no hex; its starting hand is a tie-breaker only.
+    \item Setup roads: a reachable next spot, a matching harbour, or a contest
+      you can win; never two roads at one spot.
+    \item Archetypes: OWS, expansion, port, balanced. Choose by board first,
+      then table: do not fight your rival for the same scarce resource.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+% =====================================================================
+
+\begin{frame}{Quiz (1/5)}
+  \footnotesize
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{1}
+    \item In a 4-player game, which seat places the 4th and 5th settlements?
+      \begin{choices}
+        \item Seat 1 \item Seat 2 \item Seat 3 \item Seat 4
+      \end{choices}
+    \item How many settlements do the others place between seat 1's first and
+      second settlement?
+      \begin{choices}
+        \item 2 \item 4 \item 6 \item 7
+      \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{3}
+    \item Which seat has exactly two picks by others between its settlements?
+      \begin{choices}
+        \item Seat 1 \item Seat 2 \item Seat 3 \item Seat 4
+      \end{choices}
+    \item Which first settlement is recommended for seat 1?
+      \begin{choices}
+        \item Great only with one specific partner
+        \item Self-sufficient: high pips, diverse
+        \item Always a harbour spot
+        \item The highest number, whatever it is
+      \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (2/5)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{5}
+    \item Two spots are about equally good for you. Your rival will almost
+      certainly take X before your next pick; nobody else wants Y. Which do
+      you take first, and why?
+    \item Which resources does the city and development (OWS) archetype rely on?
+      \begin{choices}
+        \item \wood, \brick, \wheat \item \ore, \wheat, \sheep
+        \item \wood, \brick, \sheep \item \brick, \ore, \sheep
+      \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{7}
+    \item Your second settlement touches \wood, \brick{} and \wheat. What can
+      you build on turn one without trading or rolling?
+      \begin{choices}
+        \item A settlement \item A road \item A development card \item Nothing
+      \end{choices}
+    \item Your two settlements touch hexes worth 24 pips. How many cards do
+      you expect per round (4 rolls)? Show the calculation.
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (3/5)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{9}
+    \item Give two reasons why it is risky for both your settlements to touch
+      the same hex.
+    \item Which is \emph{not} a good reason for a setup road's direction?
+      \begin{choices}
+        \item A good corner two edges away
+        \item A harbour that matches your production
+        \item The same spot as your other setup road
+        \item A spot you can reach before your rival
+      \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{11}
+    \item Your rival always plays wood-brick; only one of the three hills has a
+      good number. Best counter-pick?
+      \begin{choices}
+        \item Ignore it; take the highest pips
+        \item Take the best brick corner yourself
+        \item Take only sheep spots
+        \item Place next to the desert
+      \end{choices}
+    \item A typical weakness of the OWS archetype?
+      \begin{choices}
+        \item It cannot win Largest Army
+        \item Slow start, easily boxed in by road builders
+        \item It produces too much brick
+        \item It cannot build cities
+      \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (4/5)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{13}
+    \item A typical weakness of the expansion (wood-brick) archetype?
+      \begin{choices}
+        \item It has no way to earn victory points
+        \item It runs out of good spots and lacks \ore{} later
+        \item It can never win Longest Road
+        \item It needs a 2:1 harbour to work
+      \end{choices}
+    \item You are seat 4. How do you approach your two picks, and how do you
+      decide which one is placed second?
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{15}
+    \item You touch \wheat{} \tok{6} and \wheat{} \tok{9} and own the 2:1
+      \wheat{} harbour. How many \wheat{} in 10 rounds, and how many cards via
+      the harbour? Compare with 4:1.
+    \item The main weakness of the balanced archetype?
+      \begin{choices}
+        \item Mediocre at everything, depends on trading
+        \item It is illegal in tournament play
+        \item It always loses the robber war
+        \item It needs at least three harbours
+      \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (5/5)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{17}
+    \item Which two resources have only three hexes each on the base board?
+      \begin{choices}
+        \item \wood{} and \sheep \item \wheat{} and \ore
+        \item \brick{} and \ore \item \brick{} and \wheat
+      \end{choices}
+    \item Your rival's first settlement touches \ore{} \tok{8}, \wheat{} \tok{9},
+      \ore{} \tok{4}. What is he likely playing, and what will his second
+      settlement look for?
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{19}
+    \item The good pair (\wheat{} 6, \ore{} 5, \sheep{} 4 + \brick{} 9,
+      \wood{} 8, \wheat{} 10) and the bad pair (same first + \ore{} 5,
+      \wheat{} 8, \ore{} 10) both have 24 pips. Name three ways the good pair
+      is better.
+    \item Your starting hand is \ore, \ore, \wheat. What problem does that
+      create, and what does it say about how you chose your pair?
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+% =====================================================================
+
+\begin{frame}{Solutions (1/5)}
+  \begin{solutions}{1}
+    \item \answer{(d) Seat 4.} The order is 1-2-3-4-4-3-2-1: seat 4 places the
+      4th and immediately the 5th, so it can plan its pair as one unit.
+    \item \answer{(c) 6.} Seat 1 places 1st and 8th; picks 2 to 7 belong to
+      the others. Seven would include seat 1's own second pick.
+    \item \answer{(c) Seat 3.} Seat 3 places 3rd and 6th; seat 4 places twice
+      in between. Seat 2 has four picks in between, seat 4 none.
+    \item \answer{(b) A self-sufficient spot.} With six picks before your
+      second, a specific partner will likely be gone. A spot that is good on
+      its own keeps its value.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/5)}
+  \begin{solutions}{5}
+    \item \answer{Take X first.} Y will still be there when your second pick
+      comes back; X will not. ``Take the spot that will not come back'' gets
+      you both.
+    \item \answer{(b) \ore, \wheat, \sheep.} Cities cost 3 \ore{} + 2
+      \wheat, development cards \ore{} + \wheat{} + \sheep. \wood{} and
+      \brick{} are the expansion resources.
+    \item \answer{(b) A road.} A road costs \wood{} + \brick. A settlement
+      also needs \sheep, a development card needs \ore{} and \sheep.
+    \item \answer{About 2.7 cards per round.} Each roll gives on average
+      $24/36$ cards; four rolls give $4 \times 24/36 = 24/9 \approx 2.7$.
+      Short rule: pips / 9 per round.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/5)}
+  \begin{solutions}{9}
+    \item \answer{Robber and concentration.} One robber on the shared hex
+      blocks both settlements (single point of failure). Fewer different hexes
+      also means fewer numbers and resources: a less steady income.
+    \item \answer{(c) The same spot as your other road.} Only one settlement
+      fits there, so one road is wasted and you lack a second direction.
+    \item \answer{(b) Take the best brick corner yourself.} Brick is his
+      bottleneck; with one good hill, taking it stalls his engine, and you
+      can sell him brick later. (a) leaves him his ideal spot; (c) and (d)
+      miss his bottleneck.
+    \item \answer{(b) Slow start, easily boxed in.} The first city needs five
+      cards of two types, and with few roads you lose your expansion spots.
+      OWS is the natural Largest Army plan, so (a) is wrong.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/5)}
+  \begin{solutions}{13}
+    \item \answer{(b) Runs out of spots, lacks \ore.} With 5 settlements and
+      few good corners it eventually needs cities, which need \ore. It is the
+      natural Longest Road plan and needs no harbour.
+    \item \answer{Plan both as one pair.} Choose the two spots that work best
+      together (pips, resources, numbers, no shared hex), not the two highest.
+      Place second the one whose three cards enable your first build.
+    \item \answer{About 10 \wheat; 5 cards via the harbour, 2 via the bank.}
+      $5 + 4 = 9$ pips, $9/9 = 1$ \wheat{} per round. At 2:1 that is 5 cards; at
+      4:1 only 2 (2 \wheat{} left over).
+    \item \answer{(a) Mediocre at everything, depends on trading.} It rarely
+      completes a build alone and seldom wins the special cards. It is legal
+      and needs no harbours.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/5)}
+  \begin{solutions}{17}
+    \item \answer{(c) \brick{} and \ore.} 3 hills and 3 mountains, against 4
+      each of forest, pasture and fields: brick and ore spots are contested.
+    \item \answer{City and development (OWS).} Two ore hexes and a strong
+      \wheat{} 9. His second pick will look for \sheep{} (dev cards) and/or
+      \wood{} and \brick{} (a few roads), maybe more \wheat. Do not leave him
+      all of that.
+    \item \answer{All five resources, six numbers vs. five, no shared hex
+      (also: a road on turn one).} The bad pair has no \wood{} or \brick{}, and
+      one robber on \ore{} 5 freezes both settlements.
+    \item \answer{It builds nothing: trade or wait.} A city still needs one
+      \ore{} and one \wheat, and there is no \wood{} or \brick{} for roads. You
+      ignored the starting hand, or your pair lacks \wood{} and \brick. Fine if
+      deliberate; otherwise use the hand as a tie-breaker next time.
+  \end{solutions}
+\end{frame}
+
+\end{document}

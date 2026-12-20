@@ -1,0 +1,2079 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{5}{Trading}{Turning cards you have into cards you need}
+
+% ---------------------------------------------------------------------
+%  Local drawing helpers for this deck
+% ---------------------------------------------------------------------
+\tikzset{
+  rcard/.style={draw=black!70,rounded corners=1pt,minimum width=0.36cm,
+    minimum height=0.52cm,inner sep=0pt,font=\tiny\bfseries,line width=0.4pt},
+  rc wood/.style={fill=catanwood,text=white},
+  rc brick/.style={fill=catanbrick,text=white},
+  rc sheep/.style={fill=catansheep},
+  rc wheat/.style={fill=catanwheat},
+  rc ore/.style={fill=catanore,text=white},
+  rc any/.style={fill=white,dashed},
+  player/.style={circle,draw=black!70,fill=#1,text=white,font=\scriptsize\bfseries,
+    minimum size=1.05cm,inner sep=0pt,line width=0.6pt},
+  playerw/.style={circle,draw=black!70,fill=catanwhite,text=black,font=\scriptsize\bfseries,
+    minimum size=1.05cm,inner sep=0pt,line width=0.6pt},
+  bank/.style={draw=black!70,fill=gray!15,rounded corners=2pt,font=\scriptsize\bfseries,
+    minimum width=1.1cm,minimum height=0.6cm,align=center},
+  trade/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]},line width=1.2pt,catanwood},
+  flow/.style={-{Stealth[length=2.2mm]},line width=1pt,black!70},
+  bub/.style={draw=#1!80!black,fill=#1!10,rounded corners=4pt,font=\small,
+    align=left,inner sep=3pt,anchor=west,text width=8.6cm},
+  thinkbub/.style={draw=catanblue!70,dashed,fill=white,rounded corners=4pt,
+    font=\small\itshape,align=left,inner sep=3pt,anchor=west,text width=8.6cm},
+  spk/.style={font=\scriptsize\bfseries,text=#1!85!black,anchor=east},
+  box/.style={draw=#1!80!black,fill=#1!12,rounded corners=2pt,font=\footnotesize,
+    align=center,inner sep=3pt},
+}
+\newcommand{\rclabwood}{Wd}
+\newcommand{\rclabbrick}{Br}
+\newcommand{\rclabsheep}{Sh}
+\newcommand{\rclabwheat}{Wh}
+\newcommand{\rclabore}{Or}
+\newcommand{\rclabany}{?}
+% a resource card at (x,y): \rc{x}{y}{wheat}
+\newcommand{\rc}[3]{\node[rcard,rc #3] at (#1,#2) {\csname rclab#3\endcsname};}
+% a row of cards starting at (x,y): \rcrow{x}{y}{wood,brick,wheat}
+\newcommand{\rcrow}[3]{%
+  \foreach \rr [count=\ii from 0] in {#3} {%
+    \pgfmathsetmacro{\rcx}{#1+0.42*\ii}%
+    \edef\rctmp{\noexpand\rc{\rcx}{#2}{\rr}}\rctmp}}
+% a tiny house icon (settlement) with its base centre at (x,y)
+\newcommand{\house}[3]{%
+  \filldraw[fill=#3,draw=black,line width=0.5pt]
+    (#1-0.16,#2) -- ++(0.32,0) -- ++(0,0.2) -- ++(-0.16,0.16) -- ++(-0.16,-0.16) -- cycle;}
+% a harbour on sea hex (q,r) with piers towards the corners at angles a1, a2
+\newcommand{\harbour}[5]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \draw[line width=1.6pt,brown!70!black] (0,0.1) -- (#3:0.88);
+    \draw[line width=1.6pt,brown!70!black] (0,0.1) -- (#4:0.88);
+    \fill[brown!70!black] (0,0.1) circle (0.09);
+  \end{scope}%
+  \catanlabel{#1}{#2}{#5}}
+% dialogue lines: \say{overlay}{y}{colour}{Name}{text}, \think{overlay}{y}{text}
+\newcommand{\say}[5]{%
+  \node[spk=#3,visible on=#1] at (0,#2) {#4};
+  \node[bub=#3,visible on=#1] at (0.15,#2) {#5};}
+\newcommand{\think}[3]{%
+  \node[spk=catanblue,visible on=#1] at (0,#2) {You (thinking)};
+  \node[thinkbub,visible on=#1] at (0.15,#2) {#3};}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Last week, this week}
+  \begin{columns}[T]
+  \begin{column}{0.55\textwidth}
+  \begin{itemize}
+    \item<1-> \textbf{Last week:} the early game. What to build first, how to
+      keep your tempo up, and why a settlement now beats a settlement in
+      three turns.
+    \item<2-> \textbf{What you noticed:} the dice almost never give you
+      exactly the cards your build order asks for.
+    \item<3-> \textbf{This week:} the machine that fixes that, \alert{trading}.
+      Production puts cards in your hand; trading turns them into buildings.
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.4,-2.3) rectangle (5,1.2);
+    \node[font=\scriptsize\bfseries,anchor=west] at (-0.3,0.9) {Your hand};
+    \rcrow{0}{0.3}{sheep,sheep,sheep,wood}
+    \node[font=\scriptsize,anchor=west] at (1.8,0.3) {need: \brick};
+    \begin{scope}[visible on=<2->]
+      \catanhex{2.6}{0.6}{brick}{6}
+      \node[playerw,minimum size=0.5cm,fill=catanred,text=white] at (3.95,-1.2) {};
+      \node[callout] (c) at (1.0,-1.5) {lands on your\\rival's hex. Again.};
+      \draw[catanarrowthin] (c) -- (3.3,-1.1);
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \uncover<3->{Strong players are not only better at placing settlements; they are
+  better at \emph{converting}. They waste fewer cards, trade at the right
+  moment, and almost never hand an opponent the last card of a city.}
+\end{frame}
+
+\begin{frame}{This week}
+  \begin{objectives}
+  \begin{itemize}
+    \item Know the exact trading rules and the real cost of a build at 4:1,
+          3:1 and 2:1.
+    \item Decide when a harbour is worth a settlement spot, and what a 2:1
+          port on your best resource is really worth.
+    \item Value any trade with one question: who gets closer to a build, and
+          by how much?
+    \item Recognise the leader, refuse to feed him, and avoid being embargoed.
+    \item Negotiate: specific offers, auctions, bundles, the polite ``no''.
+    \item Time your trades: after the roll, before building, before a 7.
+  \end{itemize}
+  \end{objectives}
+\end{frame}
+
+% =====================================================================
+\section{Trading is the engine}
+\partslide{Trading is the engine}{Production is potential, trading is conversion}
+
+\begin{frame}{Factory, warehouse, conveyor belt}{Your board produces a fixed mix; your orders come in fixed bundles}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.6,-2.6) rectangle (13.4,2.1);
+    % factory
+    \begin{scope}[scale=0.42]
+      \catanhex{0}{0}{wheat}{6}
+      \catanhex{1}{0}{ore}{9}
+      \catanhex{0}{1}{sheep}{4}
+      \catanhex{1}{1}{sheep}{10}
+    \end{scope}
+    \node[font=\footnotesize\bfseries] at (0.9,1.7) {Factory};
+    \node[font=\scriptsize,align=center] at (0.9,-2.3) {your settlements\\(production)};
+    % warehouse
+    \begin{scope}[visible on=<2->]
+      \draw[flow] (2.4,0) -- (3.4,0);
+      \node[box=catanwood,minimum width=3cm,minimum height=1.6cm] (wh) at (5.0,0) {};
+      \rcrow{3.95}{0.15}{sheep,sheep,sheep,wheat,ore,sheep}
+      \node[font=\footnotesize\bfseries] at (5.0,1.7) {Warehouse};
+      \node[font=\scriptsize,align=center] at (5.0,-2.3) {your hand:\\too much of one thing};
+    \end{scope}
+    % conveyor
+    \begin{scope}[visible on=<3->]
+      \draw[flow] (6.6,0) -- (7.4,0);
+      \draw[line width=1pt,rounded corners=6pt,fill=gray!15] (7.5,-0.4) rectangle (9.6,0.4);
+      \foreach \x in {7.75,8.15,...,9.4} \draw[gray] (\x,0) circle (0.12);
+      \node[font=\footnotesize\bfseries,text=catanaccent] at (8.55,1.7) {Trading};
+      \node[font=\scriptsize,align=center] at (8.55,-2.3) {the conveyor\\belt};
+      \draw[flow] (9.7,0) -- (10.4,0);
+    \end{scope}
+    % order desk
+    \begin{scope}[visible on=<4->]
+      \node[font=\footnotesize\bfseries] at (12.1,1.7) {Order desk};
+      \node[font=\scriptsize,anchor=east] at (11.0,1.05) {road};
+      \rcrow{11.25}{1.05}{wood,brick}
+      \node[font=\scriptsize,anchor=east] at (11.0,0.35) {settl.};
+      \rcrow{11.25}{0.35}{wood,brick,wheat,sheep}
+      \node[font=\scriptsize,anchor=east] at (11.0,-0.35) {city};
+      \rcrow{11.25}{-0.35}{ore,ore,ore,wheat,wheat}
+      \node[font=\scriptsize,anchor=east] at (11.0,-1.05) {dev};
+      \rcrow{11.25}{-1.05}{ore,wheat,sheep}
+      \node[font=\scriptsize,align=center] at (12.1,-2.3) {fixed bundles\\(buildings)};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  \uncover<5->{Your production mix never matches the bundles exactly. Some
+  cards pile up, others are missing. \alert{Trading moves cards from the
+  warehouse to the order desk.}}
+\end{frame}
+
+\begin{frame}{An idle card is a wasted card}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \rc{0}{0}{sheep}
+    \node[font=\scriptsize,below=3mm] at (0,0) {idle for 3 turns};
+    \begin{scope}[visible on=<2->]
+      \draw[catanarrow] (0.3,0.2) -- (2.0,1.2);
+      \node[callout,anchor=west] at (2.05,1.25) {stolen by the robber};
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+      \draw[catanarrow] (0.3,0) -- (2.0,0);
+      \node[callout,anchor=west] at (2.05,0) {eaten by a 7 discard};
+    \end{scope}
+    \begin{scope}[visible on=<4->]
+      \draw[catanarrow] (0.3,-0.2) -- (2.0,-1.2);
+      \node[callout,anchor=west] at (2.05,-1.25) {not producing anything};
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  Good trading gives you two things:
+  \begin{itemize}
+    \item<5-> \textbf{Speed.} Builds come earlier. A settlement one round
+      earlier produces one more round of cards, and in a race it may decide
+      who gets the spot.
+    \item<6-> \textbf{Efficiency.} You lose fewer cards to bad ratios, to the
+      robber and to discards (Lecture 6).
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The trading rules, precisely}
+  \begin{rulebox}[Who, when and how]
+  \begin{itemize}
+    \item Only the \textbf{active player} may trade. Others may trade
+      \emph{with the active player}, never with each other.
+    \item Trades happen \textbf{after the roll}. (A development card may be
+      played before the roll.) Trading and building can then be mixed freely.
+    \item \textbf{Domestic trade} (players): any ratio both accept, but both
+      sides give at least one card. No gifts, no \sheep{} for \sheep{}.
+    \item \textbf{Maritime trade} (bank), only on your turn: 4:1; 3:1 at a
+      generic harbour; 2:1 of its resource at a specific harbour. You need a
+      settlement or city on one of the harbour's two corners.
+    \item The bank holds 19 cards of each resource. If it runs out, nobody
+      gets that resource from the bank.
+  \end{itemize}
+  \end{rulebox}
+\end{frame}
+
+\begin{frame}{Who may trade with whom?}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-3.4,-2.5) rectangle (3.4,2.5);
+    \node[player=catanred] (S) at (0,1.9) {Rival};
+    \node[player=catanblue] (Y) at (0,-1.9) {You};
+    \node[player=catanorange] (O) at (-2.8,0) {Orange};
+    \node[playerw] (W) at (2.8,0) {White};
+    \node[bank] (B) at (0,0) {Bank};
+    \only<1>{
+      \draw[trade] (Y) -- (O);
+      \draw[trade] (Y) -- (W);
+      \draw[trade] (Y) -- (B);
+      \draw[trade] (Y) to[bend right=55] (S);
+    }
+    \only<2->{
+      \draw[trade,catanred] (S) -- (O);
+      \draw[trade,catanred] (S) -- (W);
+      \draw[trade,catanred] (S) -- (B);
+      \draw[trade,catanred] (S) to[bend left=55] (Y);
+      \draw[dashed,gray,line width=1pt] (Y) -- (O)
+        node[midway,text=catanred,font=\LARGE\bfseries] {$\times$};
+      \draw[dashed,gray,line width=1pt] (Y) -- (B)
+        node[midway,text=catanred,font=\LARGE\bfseries] {$\times$};
+    }
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<1-> \textbf{Your turn:} you may trade with every player and with
+      the bank.
+    \item<2-> \textbf{Your rival's turn:} you may trade only with
+      \emph{him}. Not with orange, not with the bank.
+    \item<3-> So every offer he makes on his turn is a little dangerous:
+      \alert{he chooses whom to ask, and he only asks when it helps him.}
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Production is potential, trading is conversion}
+  \begin{columns}[c]
+  \begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.5,-2.4) rectangle (6.6,2.0);
+    \node[font=\footnotesize\bfseries] at (0.9,1.75) {Same production};
+    \node[font=\footnotesize\bfseries] at (4.9,1.75) {Buildings};
+    % row 1: you, poor conversion
+    \rcrow{0}{0.8}{sheep,wheat,ore,sheep,wood}
+    \rcrow{0}{0.2}{wheat,sheep,brick,ore,sheep}
+    \draw[flow] (2.2,0.5) -- (3.3,0.5);
+    \node[font=\scriptsize\bfseries,text=catanblue] at (-0.2,1.3) {you};
+    \begin{scope}[visible on=<2->]
+      \house{3.8}{0.35}{catanblue}\house{4.3}{0.35}{catanblue}\house{4.8}{0.35}{catanblue}
+    \end{scope}
+    % row 2: rival, good conversion
+    \rcrow{0}{-1.0}{sheep,wheat,ore,sheep,wood}
+    \rcrow{0}{-1.6}{wheat,sheep,brick,ore,sheep}
+    \draw[flow] (2.2,-1.3) -- (3.3,-1.3);
+    \node[font=\scriptsize\bfseries,text=catanred] at (-0.2,-0.5) {your rival};
+    \begin{scope}[visible on=<3->]
+      \house{3.8}{-1.45}{catanred}\house{4.3}{-1.45}{catanred}\house{4.8}{-1.45}{catanred}
+      \house{5.3}{-1.45}{catanred}\house{5.8}{-1.45}{catanred}
+      \draw[thick] (5.1,-1.55) -- (5.1,-1.7) -- (6.0,-1.7) -- (6.0,-1.55);
+      \node[font=\scriptsize,text=catanaccent] at (5.55,-2.0) {1--2 more};
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[Score = buildings, not cards]
+    Two players with identical production can be one or two buildings apart
+    after ten rounds, purely because of how well they convert.
+    Your rival is probably that one or two buildings ahead of you.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Bank, harbours and the real price of a build}
+\partslide{The real price of a build}{Bank, harbours and players}
+
+\begin{frame}{The price of one missing card}{The number you pay over and over again during the game}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=0.95cm]
+    \path[use as bounding box] (-2.6,-0.6) rectangle (4.6,4.6);
+    \draw[->,thick] (-0.2,0) -- (4.4,0);
+    \foreach \n/\lab/\col/\s in {4/Bank 4:1/gray/1,3/Harbour 3:1/catansea/2,
+        2/Harbour 2:1/catansea!70!black/3,1/Player 1:1/catanwood/4} {
+      \pgfmathsetmacro{\yy}{4.4-\s*1.0}
+      \node[anchor=east,font=\footnotesize] at (-0.25,\yy) {\lab};
+      \begin{scope}[visible on=<\s->]
+        \fill[\col] (0,\yy-0.3) rectangle (\n,\yy+0.3);
+        \foreach \k in {1,...,\n} \rc{\k-0.5}{\yy}{sheep}
+        \node[anchor=west,font=\footnotesize\bfseries] at (\n+0.1,\yy) {\n\ \ifnum\n=1 card\else cards\fi};
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+  \begin{itemize}
+    \item<1-> The bank always trades with you, at a bad price.
+    \item<2-> A harbour improves the price.
+    \item<4-> Players may give you a much better price, but only if they want
+      to, and they get something too.
+  \end{itemize}
+  \uncover<5->{You are usually short one or two cards for a build, so
+  \alert{4, 3 or 2} is what you keep paying.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The full price list}{If you had to pay a whole build with one surplus resource}
+  \centering
+  \begin{tabular}{lccccc}
+  \toprule
+  Way of trading & 1 card & Road & Dev card & Settlement & City \\
+                 &        & (2 cards) & (3 cards) & (4 cards) & (5 cards) \\
+  \midrule
+  Bank 4:1            & \textbf{4} & 8 & 12 & 16 & 20 \\
+  Generic harbour 3:1 & \textbf{3} & 6 & 9 & 12 & 15 \\
+  Specific harbour 2:1 & \textbf{2} & 4 & 6 & 8 & 10 \\
+  Player, fair 1:1    & \textbf{1} & 2 & 3 & 4 & 5 \\
+  Player, overpay 2:1 & \textbf{2} & 4 & 6 & 8 & 10 \\
+  \bottomrule
+  \end{tabular}
+
+  \vspace{4mm}
+  \begin{keyidea}[Read the first column]
+    Nobody pays a whole city with sheep. The useful number is the price of
+    \emph{one missing card}: 4 at the bank, 3 at a 3:1 harbour, 2 at a 2:1
+    harbour.
+  \end{keyidea}
+\end{frame}
+
+\begin{frame}{Example: one missing card}{You hold 2 ore, 2 wheat and 5 sheep, and you want a city}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-3.2,-3.6) rectangle (10.6,1.1);
+    \node[font=\scriptsize\bfseries,anchor=east] at (-0.3,0.6) {Hand};
+    \rcrow{0}{0.6}{ore,ore,wheat,wheat}
+    \rcrow{2.0}{0.6}{sheep,sheep,sheep,sheep,sheep}
+    \node[font=\scriptsize,anchor=west] at (4.2,0.6) {missing: 1 \ore};
+    \foreach \lab/\n/\who/\keep/\yy/\s in {
+        No harbour/4/Bank/1/-0.3/2,
+        3:1 harbour/3/Harbour/2/-1.1/3,
+        2:1 sheep harbour/2/Harbour/3/-1.9/4,
+        Player 1:1/1/Orange/4/-2.7/5} {
+      \begin{scope}[visible on=<\s->]
+        \node[font=\scriptsize\bfseries,anchor=east] at (-0.3,\yy) {\lab};
+        \foreach \k in {1,...,\n} \rc{0.42*\k-0.42}{\yy}{sheep}
+        \draw[flow] (1.9,\yy) -- (2.7,\yy);
+        \node[bank] at (3.4,\yy) {\who};
+        \draw[flow] (4.1,\yy) -- (4.9,\yy);
+        \rc{5.2}{\yy}{ore}
+        \node[font=\scriptsize,anchor=west] at (5.6,\yy) {cost \n, keep \keep\ \sheep};
+      \end{scope}
+    }
+    \node[callout,visible on=<5->,anchor=west] at (8.7,-2.7) {but Orange\\gains too};
+  \end{tikzpicture}
+  \uncover<6->{Every step down the list saves you a card you can use for the
+  next build or a development card.}
+\end{frame}
+
+\begin{frame}{What a harbour does}{It produces nothing; it changes the exchange rate of cards you already produce}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.72]
+    \catanhexplain{0}{-1}{sea}
+    \catanhexplain{1}{-1}{sea}
+    \catanhexplain{2}{-1}{sea}
+    \catanhex{0}{0}{wheat}{8}
+    \catanhex{1}{0}{wheat}{9}
+    \catanhex{2}{0}{ore}{10}
+    \catanhex{0}{1}{sheep}{10}
+    \catanhex{1}{1}{brick}{5}
+    \harbour{1}{-1}{210}{270}{2:1 wheat}
+    \only<2->{\settlementat{0}{0}{0}{catanblue}}
+    \only<3->{\spotat{0}{0}{5}{A}}
+    \only<4->{\draw[catanaccent,line width=1.5pt,dashed] (\cornerpt{0}{0}{0}) -- (\cornerpt{0}{0}{5});}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{itemize}
+    \item<1-> A 2:1 \wheat{} harbour: its two piers mark the two corners
+      that may use it.
+    \item<2-> \textbf{Blue's spot:} \tok{8} + \tok{9} wheat + harbour.
+      $5+4 = 9$ pips, all \wheat.
+    \item<3-> \textbf{Spot A:} the same two wheat hexes plus \tok{10} sheep,
+      no harbour. $5+4+3 = 12$ pips.
+    \item<4-> The two corners are adjacent (distance rule), so you can have
+      only one of them. Which one?
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Port spot or spot A? As a settlement}{About $9/9 = 1$ wheat per round in a 4-player game; 10 rounds}
+  \begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.42cm,y=1cm]
+    \path[use as bounding box] (-4.4,-0.7) rectangle (13.4,3.5);
+    \draw[->,thick] (0,-0.2) -- (0,3.3);
+    \draw[thick] (-0.2,0) -- (13.2,0);
+    \foreach \k in {0,5,10} \node[font=\tiny] at (\k,-0.35) {\k};
+    \node[font=\scriptsize] at (12.4,-0.35) {cards};
+    % port spot: 10 wheat -> 5 cards of choice
+    \node[anchor=east,font=\scriptsize,align=right] at (-0.2,2.7) {port spot,\\at 2:1};
+    \fill[catanwheat] (0,2.45) rectangle (10,2.95);
+    \node[font=\tiny] at (5,2.7) {10 wheat};
+    \fill[visible on=<2->,catanaccent!70] (0,2.0) rectangle (5,2.4);
+    \node[visible on=<2->,font=\tiny\bfseries,anchor=west] at (5.1,2.2) {= 5 cards of your choice};
+    % port spot at bank
+    \node[visible on=<3->,anchor=east,font=\scriptsize,align=right] at (-0.2,1.3) {same wheat\\at the bank};
+    \fill[visible on=<3->,catanwheat] (0,1.05) rectangle (10,1.55);
+    \fill[visible on=<3->,gray] (0,0.6) rectangle (2.5,1.0);
+    \node[visible on=<3->,font=\tiny\bfseries,anchor=west] at (2.6,0.8) {= 2.5 cards};
+    % spot A
+    \node[visible on=<4->,anchor=east,font=\scriptsize,align=right] at (-0.2,0.25) {spot A};
+    \fill[visible on=<4->,catanwheat] (0,0.05) rectangle (10,0.45);
+    \fill[visible on=<4->,catansheep] (10,0.05) rectangle (13,0.45);
+    \node[visible on=<4->,font=\tiny] at (5,0.25) {10 wheat (surplus at 4:1)};
+    \node[visible on=<4->,font=\tiny] at (11.5,0.25) {+3};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+  \begin{itemize}
+    \item<2-> At the port, 10 wheat become \textbf{5 cards} of your choice.
+    \item<3-> At the bank, only \textbf{2.5}.
+    \item<4-> Spot A gives 10 wheat and 3 sheep, but surplus wheat trades
+      at 4:1.
+    \item<5-> \alert{If you need most of that wheat yourself, A is better. If
+      wheat is your surplus, the port wins.}
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Port spot or spot A? After a city}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.45cm,y=1cm]
+    \path[use as bounding box] (-4.0,-0.7) rectangle (11.4,3.2);
+    \draw[thick] (0,0) -- (11,0);
+    \foreach \k in {0,5,10} \node[font=\tiny] at (\k,-0.35) {\k};
+    \node[anchor=east,font=\scriptsize,align=right] at (-0.2,2.5) {city wheat\\10 rounds};
+    \fill[catanwheat] (0,2.25) rectangle (10,2.75);
+    \node[font=\tiny] at (5,2.5) {about 20 wheat (2 per round)};
+    \node[visible on=<2->,anchor=east,font=\scriptsize] at (-0.2,1.5) {via 2:1 port};
+    \fill[visible on=<2->,catanaccent!70] (0,1.25) rectangle (10,1.75);
+    \node[visible on=<2->,font=\tiny\bfseries] at (5,1.5) {10 cards of your choice};
+    \node[visible on=<3->,anchor=east,font=\scriptsize] at (-0.2,0.6) {via bank};
+    \fill[visible on=<3->,gray] (0,0.35) rectangle (5,0.85);
+    \node[visible on=<3->,font=\tiny\bfseries,text=white] at (2.5,0.6) {5 cards};
+    \draw[visible on=<4->,thick] (5.1,0.85) -- (5.1,1.0) -- (10,1.0) -- (10,0.85);
+    \node[visible on=<4->,font=\scriptsize\bfseries,text=catanaccent] at (7.6,0.55) {+5 cards};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> Upgrade the port settlement: about 2 \wheat{} per round.
+    \item<2-> The harbour turns that into about \textbf{1 card of your choice
+      per round}, on top of everything else you produce.
+    \item<4-> Five extra cards in 10 rounds: more than a settlement's worth.
+  \end{itemize}
+  \begin{uncoverenv}<5->
+  \begin{keyidea}[Verdict]
+    The port spot wins if you will city it (or already produce wheat
+    elsewhere). As a lonely settlement, spot A is better.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{3:1 or 2:1: what is one surplus card worth?}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-2.4,-0.8) rectangle (4.6,2.9);
+    \foreach \lab/\f/\txt/\yy/\s/\col in {Bank 4:1/1/$\frac14$ card/2.4/1/gray,
+        Harbour 3:1/1.333/$\frac13$ card/1.4/2/catansea,
+        Harbour 2:1/2/$\frac12$ card/0.4/3/catansea!70!black} {
+      \node[anchor=east,font=\footnotesize] at (-0.2,\yy) {\lab};
+      \draw[gray!60] (0,\yy-0.25) rectangle (4,\yy+0.25);
+      \begin{scope}[visible on=<\s->]
+        \fill[\col] (0,\yy-0.25) rectangle (\f,\yy+0.25);
+        \node[anchor=west,font=\footnotesize\bfseries] at (\f+0.05,\yy) {\txt};
+      \end{scope}
+    }
+    \node[font=\scriptsize] at (2,-0.4) {value of one surplus \wheat{} (full bar = 1 card)};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<2-> \textbf{3:1} saves 1 card per bank trade. One bank trade every
+      2--3 rounds: about \textbf{3--5 cards} per game. Pleasant, rarely
+      decisive. Shines for heavy producers and embargoed players.
+    \item<3-> \textbf{2:1} saves 2 cards per trade and \emph{doubles} the
+      trade value of every card of its resource. Huge, \alert{but only if you
+      produce a lot of it}.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The harbour rule of thumb}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.6,-1.2) rectangle (13,1.3);
+    \shade[left color=catanred!40,right color=catanwood!50] (0,-0.25) rectangle (12,0.25);
+    \draw (0,-0.25) rectangle (12,0.25);
+    \foreach \k in {0,2,...,16} \draw (\k*0.75,-0.25) -- (\k*0.75,-0.4) node[below,font=\tiny] {\k};
+    \node[font=\scriptsize,anchor=west] at (12.2,0) {pips of the};
+    \node[font=\scriptsize,anchor=west] at (12.2,-0.4) {resource};
+    \draw[catanaccent,line width=2pt] (6,-0.45) -- (6,0.45);
+    \draw[catanaccent,line width=2pt] (7.5,-0.45) -- (7.5,0.45);
+    \node[font=\scriptsize\bfseries,text=catanaccent] at (6.75,0.75) {8--10 pips: about 1 card per round};
+    \node[font=\scriptsize,visible on=<2->] at (2.3,0.75) {almost worthless};
+    \node[font=\scriptsize,visible on=<2->] at (10.5,0.75) {build on it!};
+  \end{tikzpicture}
+  \begin{keyidea}[When is a harbour worth a settlement?]
+  \begin{itemize}
+    \item A \textbf{2:1} harbour: when you produce about \textbf{8--10 pips}
+      of its resource (roughly one card per round), or will after a city.
+    \item A \textbf{3:1} harbour: worth a mediocre spot only if you trade with
+      the bank often.
+    \item A harbour on a resource you barely produce is almost worthless.
+  \end{itemize}
+  \end{keyidea}
+\end{frame}
+
+\begin{frame}{Pitfall: the romantic harbour}
+  \begin{columns}[c]
+  \begin{column}{0.47\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.68]
+    \catanhexplain{0}{-1}{sea}
+    \catanhexplain{1}{-1}{sea}
+    \catanhexplain{2}{-1}{sea}
+    \catanhex{0}{0}{sheep}{12}
+    \catanhex{1}{0}{wood}{11}
+    \catanhex{2}{0}{ore}{4}
+    \catanhex{-1}{1}{wheat}{10}
+    \catanhex{0}{1}{brick}{6}
+    \catanhex{1}{1}{wheat}{9}
+    \harbour{1}{-1}{210}{270}{3:1}
+    \only<2->{\roadat{0}{1}{5}{catanblue}}
+    \only<3->{\roadat{0}{1}{0}{catanblue}}
+    \only<4->{\roadat{0}{0}{5}{catanblue}}
+    \settlementat{0}{1}{5}{catanblue}
+    \only<5->{\settlementat{0}{0}{0}{catanblue}}
+    \node[callout,visible on=<5->] (c) at (5.4,2.6) {\tok{12} + \tok{11}\\= 3 pips};
+    \draw[catanarrowthin,visible on=<5->] (c) -- (\cornerpt{0}{0}{0});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> ``I'll drive to the coast, so I can trade.''
+    \item<2-> Three roads \ldots
+    \item<5-> \ldots plus a settlement: \textbf{10 cards} for a building that
+      produces about \textbf{a third of a card} per round.
+  \end{itemize}
+  \begin{uncoverenv}<6->
+  \begin{pitfall}[A multiplier on nothing is nothing]
+    Unless you produce the harbour's resource in bulk, that settlement would
+    have done more good almost anywhere inland.
+  \end{pitfall}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Two hidden advantages of a harbour}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-2.7,-2.3) rectangle (2.7,2.3);
+    \node[player=catanblue] (Y) at (0,0) {You};
+    \node[player=catanred] (S) at (0,1.8) {Rival};
+    \node[player=catanorange] (O) at (-2.1,0.9) {Orange};
+    \node[playerw] (W) at (2.1,0.9) {White};
+    \node[bank,fill=catansea!40] (H) at (0,-1.8) {Harbour};
+    \foreach \p in {S,O,W} {
+      \draw[dashed,gray,line width=1pt] (Y) -- (\p)
+        node[midway,text=catanred,font=\Large\bfseries,visible on=<2->] {$\times$};
+    }
+    \draw[trade,line width=1.6pt] (Y) -- (H);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> \textbf{Independence.} The bank cannot refuse you.
+    \item<2-> When the table stops trading with you (and if you are winning,
+      it will), a harbour is the only trading partner you have left.
+    \item<3-> \textbf{Privacy.} A bank trade tells an opponent nothing he can
+      use in a counter-offer, and it hands nobody a card.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Valuing a trade}
+\partslide{Valuing a trade}{Who gets closer to a build, and by how much?}
+
+\begin{frame}{The one-question test}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-3,-1.8) rectangle (3,2.2);
+    \fill[black!70] (-0.3,-1.5) -- (0.3,-1.5) -- (0,0.6) -- cycle;
+    \begin{scope}[alt=<2->{rotate around={12:(0,0.6)}}{}]
+      \draw[line width=2pt,black!70] (-2.4,0.6) -- (2.4,0.6);
+      \draw[black!70] (-2.4,0.6) -- (-2.4,0.1);
+      \draw[black!70] (2.4,0.6) -- (2.4,0.1);
+      \draw[fill=catanblue!15,draw=catanblue] (-3.0,-0.1) rectangle (-1.8,0.1);
+      \draw[fill=catanred!15,draw=catanred] (1.8,-0.1) rectangle (3.0,0.1);
+      \node[font=\scriptsize\bfseries,text=catanblue] at (-2.4,1.0) {you};
+      \node[font=\scriptsize\bfseries,text=catanred] at (2.4,1.0) {partner};
+      \only<2->{\draw[fill=catanblue,draw=black,line width=1pt] (-2.75,0.1) rectangle (-2.05,0.5);
+        \node[font=\tiny\bfseries,text=catanblue] at (-2.4,-0.3) {city now};}
+      \only<2->{\rc{2.4}{0.38}{wheat}\node[font=\tiny\bfseries,text=catanred] at (2.4,-0.3) {one card};}
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  You are not trying to get ``more cards'' than your partner. You are trying
+  to reach 10\VP{} faster than everybody else.
+  \begin{uncoverenv}<2->
+  \begin{keyidea}[The test]
+    A trade is good for you if it moves \emph{you} closer to a build this
+    turn or next turn \emph{more} than it moves your partner closer to a build.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Counting cards is the wrong measure}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \textbf{``Lost'' a card \ldots}\par\vspace{1mm}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.4,-1.4) rectangle (5.4,1.0);
+    \rcrow{0}{0.5}{sheep,sheep}
+    \draw[flow] (1.0,0.5) -- (2.0,0.5) node[midway,above,font=\tiny]{you give};
+    \rc{2.4}{0.5}{ore}
+    \node[font=\tiny,anchor=west] at (2.7,0.5) {you get};
+    \begin{scope}[visible on=<2->]
+      \draw[flow] (2.4,0.15) -- (2.4,-0.55);
+      \draw[fill=catanblue,draw=black,line width=1pt] (2.15,-1.0) rectangle (2.65,-0.65);
+      \node[font=\scriptsize,anchor=west,align=left] at (2.9,-0.85) {city now:\\+1\VP, double production};
+    \end{scope}
+  \end{tikzpicture}
+  \uncover<2->{\alert{\ldots and won the trade.}}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \textbf{``Broke even'' \ldots}\par\vspace{1mm}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.4,-1.4) rectangle (5.4,1.0);
+    \rc{0}{0.5}{wheat}
+    \draw[flow] (0.3,0.5) -- (1.3,0.5) node[midway,above,font=\tiny]{to rival};
+    \rc{1.7}{0.5}{brick}
+    \node[font=\tiny,anchor=west] at (2.0,0.5) {to you};
+    \begin{scope}[visible on=<3->]
+      \draw[flow] (0,0.15) -- (0,-0.55);
+      \draw[fill=catanred,draw=black,line width=1pt] (-0.25,-1.0) rectangle (0.25,-0.65);
+      \node[font=\scriptsize,anchor=west,align=left] at (0.4,-0.85) {his city};
+      \node[font=\scriptsize,anchor=west,align=left] at (2.0,-0.85) {your brick: just sits};
+    \end{scope}
+  \end{tikzpicture}
+  \uncover<3->{\alert{\ldots and lost the trade badly.}}
+  \end{column}
+  \end{columns}
+  \vspace{3mm}
+  \uncover<4->{\begin{center}Cards are a means. Buildings are the score.\end{center}}
+\end{frame}
+
+\begin{frame}{Step 1: what does the card let \emph{me} build?}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.2,-0.3) rectangle (7.6,4.4);
+    \foreach \h/\lab/\col/\s in {4/Completes a build now/catanwood/1,
+        3/Completes a build next turn/catanwood!60/2,
+        1.6/Helps a build 2+ turns away/catanwheat/3,
+        0.4/Nothing/catanred!50/4} {
+      \pgfmathsetmacro{\xx}{(\s-1)*1.85}
+      \begin{scope}[visible on=<\s->]
+        \fill[\col] (\xx,0) rectangle (\xx+1.6,\h);
+        \node[font=\scriptsize,align=center,text width=1.6cm,anchor=south] at (\xx+0.8,\h) {\lab};
+      \end{scope}
+    }
+    \draw[thick] (-0.1,0) -- (7.4,0);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+  \begin{enumerate}
+    \item<1-> \textbf{Now:} highest value, usually worth a premium.
+    \item<2-> \textbf{Next turn} (with likely production): high value.
+    \item<3-> \textbf{Two or more turns away:} low value; it may be robbed or
+      discarded first.
+    \item<4-> \textbf{Nothing:} zero, or negative if it pushes you over 7
+      cards.
+  \end{enumerate}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step 2: what does it let \emph{him} build?}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-2.6,-2.0) rectangle (2.6,2.0);
+    \node[player=catanred,minimum size=1.3cm] (P) at (0,0) {Partner};
+    \node[box=catanwheat,visible on=<2->] (b) at (-1.6,1.5) {his board:\\what he produces};
+    \node[box=catanwheat,visible on=<3->] (h) at (1.6,1.5) {his hand size};
+    \node[box=catanwheat,visible on=<4->] (r) at (0,-1.6) {what he has been asking for};
+    \draw[catanarrowthin,visible on=<2->] (b) -- (P);
+    \draw[catanarrowthin,visible on=<3->] (h) -- (P);
+    \draw[catanarrowthin,visible on=<4->] (r) -- (P);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  Do the same classification for your partner, with the card you
+  \emph{give}.
+  \begin{itemize}
+    \item<2-> Look at his board: what does he produce, what not?
+    \item<3-> Count his hand.
+    \item<4-> Remember what he asked for.
+  \end{itemize}
+  \begin{uncoverenv}<5->
+  \begin{keyidea}[Rule of suspicion]
+    If he asks for exactly one card, assume it completes something.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step 3: who are the other two players?}{Trading is cooperative between the traders, competitive against everyone else}
+  \begin{columns}[c]
+  \begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1.1cm,y=0.42cm]
+    \path[use as bounding box] (-0.8,-1.6) rectangle (4.6,9.2);
+    \draw[thick] (-0.5,0) -- (4.4,0);
+    \foreach \x/\lab/\col/\v/\w in {0/You/catanblue/5/6, 1/Orange/catanorange/4/5,
+        2/Rival/catanred/7/7, 3/White/gray/4/4} {
+      \fill[\col!70] (\x+0.05,0) rectangle (\x+0.65,\v);
+      \node[font=\tiny\bfseries,text=white] at (\x+0.35,0.6) {\v};
+      \node[font=\scriptsize,anchor=north] at (\x+0.35,-0.2) {\lab};
+      \ifnum\w>\v
+        \fill[visible on=<2->,catanwood] (\x+0.05,\v) rectangle (\x+0.65,\w);
+        \node[visible on=<2->,font=\tiny\bfseries] at (\x+0.35,\w+0.5) {+1};
+      \fi
+    }
+    \draw[visible on=<3->,dashed,catanred,thick] (-0.3,7) -- (4.3,7);
+    \node[visible on=<3->,font=\scriptsize,text=catanred,anchor=south] at (2,7.6) {gap to the leader shrinks};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+  \begin{itemize}
+    \item<2-> You and orange trade, and both gain one step.
+    \item<3-> Equal gains are still \textbf{good for both of you}: the two
+      players outside the trade gained nothing.
+    \item<4-> Trading with someone \textbf{behind}: good even at a fair or
+      slightly generous rate.
+    \item<5-> Trading with the \textbf{leader}: bad even at a slightly
+      favourable rate.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A ten-second decision path}{For any trade offer}
+  \centering
+  \begin{tikzpicture}[
+      q/.style={draw=catanwheat!70!black,fill=catanwheat!18,rounded corners=2pt,
+        text width=5.0cm,align=center,font=\footnotesize,minimum height=0.75cm},
+      yes/.style={draw=catanwood!80!black,fill=catanwood!10,rounded corners=2pt,
+        text width=4.4cm,align=center,font=\footnotesize,minimum height=0.7cm},
+      no/.style={draw=catanred!80!black,fill=catanred!8,rounded corners=2pt,
+        text width=4.4cm,align=center,font=\footnotesize,minimum height=0.7cm},
+      arr/.style={-{Stealth[length=2mm]},line width=0.7pt},
+      lab/.style={font=\scriptsize}]
+    \path[use as bounding box] (-3.0,-4.8) rectangle (9.2,0.45);
+    \node[q] (a) at (0,0) {Is the partner the leader, or about to win?};
+    \node[no] (a1) at (6.4,0) {Say no.};
+    \draw[arr] (a) -- node[above,lab]{yes} (a1);
+    \begin{scope}[visible on=<2->]
+      \node[q] (b) at (0,-1.1) {Does the card I get complete a build this turn or next?};
+      \node[no] (b1) at (6.4,-1.1) {Only at a very good rate, or to dodge a 7 discard.};
+      \draw[arr] (a) -- node[right,lab]{no} (b);
+      \draw[arr] (b) -- node[above,lab]{no} (b1);
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+      \node[q] (c) at (0,-2.2) {Does the card I give complete a build for him?};
+      \node[yes] (c1) at (6.4,-2.2) {Good trade. Take it, even 1:1.};
+      \draw[arr] (b) -- node[right,lab]{yes} (c);
+      \draw[arr] (c) -- node[above,lab]{no} (c1);
+    \end{scope}
+    \begin{scope}[visible on=<4->]
+      \node[q] (d) at (0,-3.3) {Is my build at least as big as his (city beats road)?};
+      \node[yes] (d1) at (6.4,-3.3) {Trade; ask for a sweetener.};
+      \node[no] (d2) at (0,-4.4) {Say no, or find another partner.};
+      \draw[arr] (c) -- node[right,lab]{yes} (d);
+      \draw[arr] (d) -- node[above,lab]{yes} (d1);
+      \draw[arr] (d) -- node[right,lab]{no} (d2);
+    \end{scope}
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Fair 1-for-1, or overpay 2-for-1?}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+  \centering
+  \textit{A card's value depends on what it completes.}\par\vspace{3mm}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.3,-1.6) rectangle (4.0,1.6);
+    \rcrow{0}{0.9}{sheep,sheep}
+    \draw[flow] (0.9,0.9) -- (1.8,0.9);
+    \rc{2.1}{0.9}{wheat}
+    \draw[flow,visible on=<2->] (2.1,0.55) -- (2.1,-0.25);
+    \node[visible on=<2->,font=\scriptsize,align=center] at (2.1,-0.7) {the 10th point?\\pay 3 for 1 if you must};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.6\textwidth}
+  \small
+  \begin{itemize}
+    \item<1-> \textbf{Overpay when the card completes a build now} and the
+      build is worth more than the extra card. A settlement on 11--12 pips
+      one round earlier makes about one more card, and may win a spot.
+    \item<2-> \textbf{Overpay without hesitation for the winning build.} The
+      game ends before the partner can use what you gave him.
+    \item<3-> \textbf{Don't overpay} for a card you will use in two or three
+      turns: a premium for a card exposed to the robber and to 7s.
+    \item<4-> \textbf{Be suspicious of a 2:1 in your favour.} The one card is
+      probably the last card of something big for him.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Example: paying two for one is right}{Your turn. You hold wood, brick, sheep, sheep and need one wheat}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.72]
+    \catanhex{0}{0}{brick}{6}
+    \catanhex{1}{0}{wheat}{5}
+    \catanhex{-1}{1}{wood}{9}
+    \catanhex{0}{1}{sheep}{10}
+    \catanhex{1}{1}{ore}{3}
+    \roadat{0}{0}{3}{catanblue}
+    \roadat{0}{0}{4}{catanblue}
+    \roadat{1}{0}{5}{catanred}
+    \settlementat{0}{0}{3}{catanblue}
+    \settlementat{1}{0}{0}{catanred}
+    \only<1-3>{\spotat{0}{0}{5}{!}}
+    \only<4->{\settlementat{0}{0}{5}{catanblue}}
+    \node[callout,visible on=<1->] (c) at (3.3,-3.2) {\tok{6}\,\tok{5}\,\tok{10}: 12 pips};
+    \draw[catanarrowthin] (c) -- (\cornerpt{0}{0}{5});
+    \only<1-3>{\draw[catanred,dashed,line width=1.4pt,-{Stealth}] (\cornerpt{1}{0}{5}) -- (\cornerpt{1}{0}{4}) -- (\cornerpt{1}{0}{3});}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.55\textwidth}
+  \small
+  \begin{itemize}
+    \item<1-> Your rival's road is two segments from the spot. Orange has
+      wheat but does not need sheep.
+  \end{itemize}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-1.5,-1.0) rectangle (6.5,0.4);
+    \tikzset{bub/.append style={text width=4.8cm}}
+    \say{<2->}{0}{catanblue}{You}{``Two sheep for one wheat?''}
+    \say{<3->}{-0.7}{catanorange}{Orange}{``Deal.''}
+  \end{tikzpicture}
+  \begin{itemize}
+    \item<4-> You build now: about $12/9 \approx 1.3$ cards per round from
+      today, and your rival cannot take the spot.
+    \item<5-> Cost: one extra \sheep. \alert{Excellent trade.}
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Never feed the leader}
+\partslide{Never feed the leader}{The most important trading rule in the game}
+
+\begin{frame}{Why a fair trade with the leader is unfair}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.5cm]
+    \path[use as bounding box] (-2.0,-1.6) rectangle (13.2,1.8);
+    \foreach \row/\who/\col/\v in {0.8/Rival/catanred/8, -0.6/You/catanblue/6} {
+      \node[anchor=east,font=\scriptsize\bfseries,text=\col] at (-0.3,\row) {\who};
+      \foreach \k in {1,...,10} {
+        \draw[fill=white] (\k-1,\row-0.25) rectangle (\k-0.1,\row+0.25);
+        \node[font=\tiny] at (\k-0.55,\row) {\k};
+      }
+      \foreach \k in {1,...,\v} \fill[\col!70] (\k-1,\row-0.25) rectangle (\k-0.1,\row+0.25);
+    }
+    \fill[visible on=<2->,catanred!35] (8,0.55) rectangle (8.9,1.05);
+    \fill[visible on=<2->,catanblue!35] (6,-0.85) rectangle (6.9,-0.35);
+    \node[visible on=<2->,font=\scriptsize] at (4.5,-1.35) {a ``fair'' trade: both +1 step};
+    \node[visible on=<3->,callout,anchor=west] at (10.1,0.8) {1 step\\left};
+    \node[visible on=<3->,callout,anchor=west] at (10.1,-0.6) {3 steps\\left};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+  \begin{itemize}
+    \item<1-> The leader needs fewer steps to 10\VP{} than you.
+    \item<2-> A ``fair'' trade gives both of you one step.
+    \item<3-> For him that step is a much bigger share of what is left.
+  \end{itemize}
+  \uncover<4->{\alert{\textbf{Do not trade with the player who is about to
+  win.}}}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How to tell who is winning: count, don't guess}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1.15cm,y=0.42cm]
+    \path[use as bounding box] (-0.8,-1.6) rectangle (3.6,10.6);
+    \draw[thick] (-0.3,0) -- (3.4,0);
+    % rival: 2 settl (2), 1 city (2), LR (2), +1 settl = 7 visible; 3 hidden cards
+    \fill[catanred!70] (0.05,0) rectangle (0.75,7);
+    \node[font=\tiny\bfseries,text=white] at (0.4,3.5) {7};
+    \foreach \k in {7,8,9} \draw[visible on=<2->,dashed,catanred,thick,fill=catanred!8]
+      (0.1,\k+0.1) rectangle (0.7,\k+0.9) node[midway,font=\tiny] {?};
+    \node[font=\scriptsize,anchor=north] at (0.4,-0.2) {Rival};
+    % orange: 8 visible
+    \fill[catanorange!80] (1.15,0) rectangle (1.85,8);
+    \node[font=\tiny\bfseries,text=white] at (1.5,4) {8};
+    \node[font=\scriptsize,anchor=north] at (1.5,-0.2) {Orange};
+    % you: 6
+    \fill[catanblue!70] (2.25,0) rectangle (2.95,6);
+    \node[font=\tiny\bfseries,text=white] at (2.6,3) {6};
+    \node[font=\scriptsize,anchor=north] at (2.6,-0.2) {You};
+    \node[visible on=<3->,callout] at (0.4,11.0) {+ big hand};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \small
+  For each player, add up:
+  \begin{itemize}
+    \item<1-> settlements (1\VP), cities (2\VP), Longest Road and Largest
+      Army (2\VP{} each);
+    \item<2-> hidden development cards: 5 of the 25 are victory points, so
+      several unplayed cards may hide 1--2\VP;
+    \item<3-> potential: hand size, production, open spots, closeness to
+      Longest Road or Largest Army.
+  \end{itemize}
+  \uncover<4->{7 visible + three hidden cards + a big hand \alert{is the
+  leader}, even if someone else shows 8.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The leader threshold}
+  \centering
+  \begin{tikzpicture}[x=1.2cm]
+    \path[use as bounding box] (-0.6,-1.0) rectangle (11,1.2);
+    \foreach \k in {0,...,10} {
+      \ifnum\k<7 \fill[gray!25] (\k-0.45,-0.3) rectangle (\k+0.45,0.3);
+      \else \fill[catanred!60] (\k-0.45,-0.3) rectangle (\k+0.45,0.3); \fi
+      \node[font=\footnotesize\bfseries] at (\k,0) {\k};
+    }
+    \node[font=\scriptsize,text=catanred,anchor=south] at (8.5,0.4) {the leader};
+    \node[font=\scriptsize,anchor=north] at (8.5,-0.4) {(or 6 + several hidden cards)};
+    \node[font=\scriptsize,anchor=south] at (3,0.4) {trade normally};
+  \end{tikzpicture}
+  \begin{keyidea}[From about 7 visible points]
+    Trade with the leader only if the trade gives you a build of your own
+    \emph{right now} and gives him nothing he can build soon. Usually that
+    means: \textbf{no trade at all}.
+  \end{keyidea}
+  \begin{uncoverenv}<2->
+  \begin{pitfall}[Being polite to the leader]
+    ``He offered two for one, it would be rude to refuse.'' It is not rude,
+    it is Catan. Every card you give the leader is a vote for him to win.
+    The other two players will usually thank you and follow your example.
+  \end{pitfall}
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Trading with your rival}
+\partslide{Trading with your rival}{Fair in cards, unfair in buildings}
+
+\begin{frame}{How a strong player trades}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  Your rival has played a lot. He probably trades well. That means he:
+  \begin{enumerate}
+    \item<2-> asks for \textbf{exactly} what completes his builds,
+    \item<3-> makes offers that \textbf{sound fair},
+    \item<4-> makes them when you are \textbf{not paying attention}.
+  \end{enumerate}
+  \uncover<5->{The next slides show how to defend yourself.}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-2.3,-1.9) rectangle (2.3,1.9);
+    \node[player=catanred,minimum size=1.3cm] (S) at (0,0) {Rival};
+    \node[box=catanred,visible on=<2->] (a) at (0,1.5) {exact requests};
+    \node[box=catanred,visible on=<3->] (b) at (-1.4,-1.4) {fair-sounding};
+    \node[box=catanred,visible on=<4->] (c) at (1.4,-1.4) {good timing};
+    \draw[catanarrowthin,visible on=<2->] (S) -- (a);
+    \draw[catanarrowthin,visible on=<3->] (S) -- (b);
+    \draw[catanarrowthin,visible on=<4->] (S) -- (c);
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Read your rival's board the way he reads it}
+  \begin{columns}[c]
+  \begin{column}{0.47\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.82]
+    \catanhex{-1}{0}{wood}{10}
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{wheat}{5}
+    \catanhex{-1}{1}{ore}{5}
+    \catanhex{0}{1}{sheep}{9}
+    \catanhex{1}{1}{brick}{4}
+    \only<2->{
+      \roadat{0}{0}{2}{catanred}
+      \roadat{0}{0}{3}{catanred}
+      \roadat{0}{0}{4}{catanred}
+      \cityat{0}{0}{2}{catanred}
+      \settlementat{0}{0}{5}{catanred}}
+    \only<3->{
+      \settlementat{0}{1}{3}{catanblue}
+      \settlementat{0}{1}{5}{catanblue}}
+    \only<4->{\highlighthex{0}{0}{catanwheat!70!black}\highlighthex{1}{0}{catanwheat!70!black}}
+    \only<5->{\highlighthex{-1}{1}{catanaccent}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<2-> \textbf{Red (rival):} city on \tok{6} wheat + \tok{10} wood;
+      settlement on \tok{6} wheat, \tok{5} wheat, \tok{9} sheep.
+    \item<3-> \textbf{Blue (you):} touching \tok{5} ore and \tok{4} brick.
+    \item<4-> He produces wheat in bulk (19 wheat pips counting the city):
+      his surplus, he will happily give it away.
+    \item<5-> He produces \textbf{zero ore}. Every city needs three, every
+      development card one. You are one of the few ore producers.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Translate his offers}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-1.6,-3.9) rectangle (12.4,0.5);
+    \tikzset{bub/.append style={text width=4.6cm}}
+    \say{<1->}{0}{catanred}{Rival}{``One wheat for one ore?''}
+    \draw[catanarrow,visible on=<2->] (5.2,0) -- (6.2,0);
+    \node[thinkbub,visible on=<2->,text width=5.6cm] at (6.4,0)
+      {``Give me one third of a city for a card I have too many of.''};
+    \say{<3->}{-1.7}{catanred}{Rival}{(holds 2 \ore{} + 2 \wheat{}) ``One ore, please?''}
+    \begin{scope}[visible on=<4->]
+      \draw[catanarrow] (5.2,-1.7) -- (6.2,-1.7);
+      \rcrow{6.5}{-1.7}{ore,ore,wheat,wheat}
+      \node[rcard,rc ore,line width=1.4pt,draw=catanaccent] at (8.3,-1.7) {Or};
+      \draw[flow] (8.7,-1.7) -- (9.4,-1.7);
+      \draw[fill=catanred,draw=black,line width=1pt] (9.55,-1.9) rectangle (10.1,-1.5);
+      \node[font=\footnotesize\bfseries,text=catanred,anchor=west] at (10.3,-1.7) {Answer: no.};
+    \end{scope}
+    \node[visible on=<5->,font=\small,text width=13cm,align=left,anchor=west] at (-1.5,-3.2)
+      {His wheat is worth little to you unless it completes a build of yours
+      \emph{now}. His ore need is permanent: you can charge for it.};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Against a strong opponent: two habits}
+  \begin{versusrival}[Ask: what does this let him build?]
+    Before every trade with your rival, ask yourself: ``If I give him this card,
+    what can he build \emph{this turn}?'' Count his hand, remember what he
+    collected and what he asked for. ``A city'' or ``a settlement on that great
+    spot'': you need an equally big build in return, or you say no.
+    ``Nothing yet'': the trade is probably fine.
+  \end{versusrival}
+  \begin{uncoverenv}<2->
+  \begin{versusrival}[He makes fair-sounding offers]
+    A strong player rarely offers a bad-looking trade. He offers 1:1, which
+    feels fair, at the exact moment his 1 completes his build and yours does
+    not. \textbf{Fair in cards, unfair in buildings.} Answer with ``what
+    would I build with it?'' before ``okay''.
+  \end{versusrival}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Fair in cards, unfair in buildings}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-1,-2.9) rectangle (13,1.6);
+    \node[font=\footnotesize\bfseries] at (2.5,1.3) {In cards};
+    \rc{1.5}{0.4}{ore}
+    \rc{3.5}{0.4}{wheat}
+    \draw[trade] (1.85,0.4) -- (3.15,0.4);
+    \node[font=\scriptsize,text=catanblue] at (1.5,-0.25) {you give};
+    \node[font=\scriptsize,text=catanred] at (3.5,-0.25) {he gives};
+    \node[font=\Large\bfseries,text=catanwood] at (2.5,-1.0) {1 = 1};
+    \begin{scope}[visible on=<2->]
+      \node[font=\footnotesize\bfseries] at (9,1.3) {In buildings};
+      \draw[fill=catanred,draw=black,line width=1pt] (7.1,0.1) rectangle (7.9,0.7);
+      \node[font=\scriptsize,text=catanred] at (7.5,-0.25) {his city: +1\VP};
+      \node[font=\scriptsize,text=catanblue,align=center] at (10.5,0.35) {your wheat:\\sits in your hand};
+      \node[font=\Large\bfseries,text=catanred] at (9,-1.0) {+1\VP{} vs.\ 0};
+    \end{scope}
+    \node[visible on=<3->,font=\small,anchor=west] at (-0.8,-2.2)
+      {Habit: ``what would \emph{I} build with it?'' comes before ``okay''.};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{A dialogue with your rival}{His turn. He has 6 cards. Last turn he asked for ore, got none, built nothing}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-2.2,-4.9) rectangle (10,0.4);
+    \say{<1->}{0}{catanred}{Rival}{``Wheat for ore? One for one.''}
+    \think{<2->}{-1.2}{He produces no ore, has 6 cards and wants exactly one.
+      Probably \ore{} \ore{} \wheat{} \wheat{} plus two others. My ore completes
+      his city on the \tok{6}. His wheat does nothing for me this turn.}
+    \say{<3->}{-2.45}{catanblue}{You}{``Not this turn, sorry.''}
+    \say{<4->}{-3.15}{catanred}{Rival}{``Two wheat for one ore?''}
+    \say{<5->}{-3.85}{catanblue}{You}{``Still no. I need my ore.''}
+    \say{<6->}{-4.55}{catanred}{Rival}{``Fine.''}
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{What that ``no'' bought you}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.5,-2.2) rectangle (6,1.4);
+    \node[font=\scriptsize\bfseries,anchor=west] at (-0.4,1.1) {His options next turn:};
+    \node[font=\scriptsize,anchor=west] at (-0.4,0.45) {bank};
+    \rcrow{0.6}{0.45}{wheat,wheat,wheat,wheat}
+    \draw[flow] (2.4,0.45) -- (3.1,0.45);
+    \rc{3.4}{0.45}{ore}
+    \node[font=\scriptsize,anchor=west] at (3.7,0.45) {costs 4 cards};
+    \node[font=\scriptsize,anchor=west] at (-0.4,-0.45) {or wait};
+    \node[font=\scriptsize,anchor=west] at (0.6,-0.45) {\ldots a turn without a city};
+    \node[callout,visible on=<2->] at (2.6,-1.5) {cost to you: nothing};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> He ends his turn without the city.
+    \item<2-> Either he pays 4:1 at the bank or he waits. You slowed the
+      strongest player at the table, for free.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+  \begin{uncoverenv}<3->
+  \begin{pitfall}[Saying yes to be nice]
+    You want everyone to have fun, and that is good. But you came here to
+    win, and a strong player respects you more if you play properly.
+    Strong players are fine with ``no''; it is usually the polite player
+    who finds it awkward.
+  \end{pitfall}
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Negotiation tactics}
+\partslide{Negotiation tactics}{Getting good trades offered and accepted}
+
+\begin{frame}{Read what others need, without asking}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-6.5,-2.6) rectangle (6.5,2.4);
+    \node[player=catanred,minimum size=1.6cm,align=center,font=\scriptsize\bfseries] (P) at (0,0) {What does\\he need?};
+    \foreach \ang/\txt/\s in {
+        90/{\textbf{His board.} No brick hexes $\Rightarrow$ he always wants \brick.}/1,
+        18/{\textbf{His next build.} Open spots $\Rightarrow$ settlement cards; ore/wheat $\Rightarrow$ cities.}/2,
+        -54/{\textbf{Asked before.} Asked twice for ore, got none $\Rightarrow$ still needs ore.}/3,
+        -126/{\textbf{Gave away or discarded.} That is his surplus.}/4,
+        162/{\textbf{The dice.} Who got what recently (Lecture 9).}/5} {
+      \node[box=catanwheat,text width=3.6cm,visible on=<\s->] (n\s) at (\ang:3.6cm and 1.9cm) {\txt};
+      \draw[catanarrowthin,visible on=<\s->] (n\s) -- (P);
+    }
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Make specific offers}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \centering\textbf{Vague}\par\vspace{2mm}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-1.3,-1.6) rectangle (5.5,0.4);
+    \tikzset{bub/.append style={text width=4.0cm}}
+    \say{<1->}{0}{catanblue}{You}{``Anybody have brick?''}
+    \say{<2->}{-0.75}{catanorange}{Orange}{``What do you give?''}
+    \node[visible on=<3->,font=\scriptsize,text=catanred] at (2.2,-1.4) {now \emph{she} names the price};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering\textbf{Specific}\par\vspace{2mm}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-1.3,-1.6) rectangle (5.5,0.4);
+    \tikzset{bub/.append style={text width=4.0cm}}
+    \say{<4->}{0}{catanblue}{You}{``One sheep for one brick.''}
+    \say{<5->}{-0.75}{catanorange}{Orange}{``Deal.''}
+    \node[visible on=<5->,font=\scriptsize,text=catanwood!80!black] at (2.2,-1.4) {you anchored the price};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \vspace{4mm}
+  \uncover<6->{\begin{keyidea}[Name your price]
+    A specific offer anchors the negotiation and is easy to accept with one
+    word.
+  \end{keyidea}}
+\end{frame}
+
+\begin{frame}{Offer to the table: create competition}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-3.4,-2.4) rectangle (3.4,2.3);
+    \node[player=catanblue] (Y) at (0,-1.8) {You};
+    \node[player=catanred] (S) at (0,1.8) {Rival};
+    \node[player=catanorange] (O) at (-2.6,0.2) {Orange};
+    \node[playerw] (W) at (2.6,0.2) {White};
+    \node[callout,visible on=<1->] at (0,0.3) {``Who gives me brick?''};
+    \draw[catanarrowthin,visible on=<2->] (W) -- (Y) node[pos=0.62,below right,font=\scriptsize] {brick for 2 \sheep};
+    \draw[catanarrowthin,visible on=<3->] (O) -- (Y) node[pos=0.62,below left,font=\scriptsize] {brick for 1 \sheep};
+    \draw[catanarrow,visible on=<4->,catanwood] (O) to[bend right=25] (Y);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<1-> On your turn everybody may trade with you. Let them compete:
+      ``I have sheep and wood. Who gives me brick?''
+    \item<2-> If two players have brick, the price goes down.
+    \item<4-> Then pick the partner who is \textbf{furthest behind}, not the
+      first one who answered.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Bundle}{Two cards can complete something where one cannot}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-1,-2.4) rectangle (12,1.5);
+    \node[player=catanblue] at (0,0) {You};
+    \node[playerw] at (11,0) {White};
+    \only<1>{
+      \rc{3.5}{0.35}{sheep}
+      \draw[flow] (4,0.35) -- (7,0.35);
+      \rc{7.5}{-0.35}{ore}
+      \draw[flow] (7,-0.35) -- (4,-0.35);
+      \node[font=\large\bfseries,text=catanred] at (5.5,-1.3) {``sheep for ore'': no};
+    }
+    \only<2->{
+      \rcrow{3.1}{0.35}{sheep,wood}
+      \draw[flow] (4,0.35) -- (7,0.35);
+      \rcrow{7.1}{-0.35}{ore,brick}
+      \draw[flow] (7,-0.35) -- (4,-0.35);
+      \node[font=\large\bfseries,text=catanwood] at (5.5,-1.3) {``sheep and wood for ore and brick'': maybe!};
+    }
+    \node[visible on=<3->,callout] at (7.1,1.1) {the card that matters\\is hidden in the bundle};
+    \draw[catanarrowthin,visible on=<3->] (7.1,0.75) -- (7.1,-0.05);
+  \end{tikzpicture}
+
+  \begin{itemize}
+    \item<2-> Nobody wants your single surplus card, but two together
+      complete something for them.
+    \item<3-> The other player sees a 2:2 trade, not that the \ore{} is the
+      card you need most.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Hide your hand, and say no politely}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \textbf{Don't reveal your whole hand}\par\vspace{1mm}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-1.2,-2.2) rectangle (5.6,0.4);
+    \tikzset{bub/.append style={text width=4.3cm}}
+    \say{<1->}{0}{catanred}{Bad}{``I need one wheat for a city.''}
+    \node[visible on=<2->,font=\scriptsize,text=catanred,text width=5.3cm,anchor=west] at (-1.1,-0.8)
+      {a wheat is now worth a city to you: the price is two, and everyone knows you are close.};
+    \say{<3->}{-1.7}{catanwood}{Good}{``I'd like a wheat.''}
+  \end{tikzpicture}
+  \uncover<3->{Let them guess. Never show your cards.}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \textbf{Say no politely, and often}\par\vspace{1mm}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-1.2,-2.2) rectangle (5.6,0.4);
+    \tikzset{bub/.append style={text width=4.3cm}}
+    \say{<4->}{0}{catanblue}{You}{``Not this turn.''}
+  \end{tikzpicture}
+  \vspace{-14mm}
+  \begin{itemize}
+    \item<4-> A complete sentence: no burnt bridges, no explanation.
+    \item<5-> Refusing is free; accepting a bad trade is not.
+    \item<6-> A player who sometimes says no gets better offers.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Example: running an auction on your turn}{You need one brick for a settlement. Rival 8 points, orange 5, white 4}
+  \begin{columns}[T]
+  \begin{column}{0.22\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\scriptsize\bfseries] at (0.6,0.6) {your hand};
+    \rcrow{0}{0}{wood,wood,sheep,sheep}
+    \rcrow{0}{-0.65}{sheep,wheat}
+    \rc{0.84}{-0.65}{any}
+    \node[font=\tiny] at (0.84,-1.15) {brick?};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.76\textwidth}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-2.1,-4.6) rectangle (8.9,0.4);
+    \tikzset{bub/.append style={text width=7.6cm},thinkbub/.append style={text width=7.6cm}}
+    \say{<1->}{0}{catanblue}{You}{``I want one brick. I'm paying sheep.''}
+    \say{<2->}{-0.7}{catanred}{Rival}{``I'll give you brick for wheat.''}
+    \think{<3->}{-1.45}{The wheat is part of my settlement, and he is the leader anyway.}
+    \say{<4->}{-2.2}{catanblue}{You}{``Wheat is not available. Orange, white?''}
+    \say{<5->}{-2.9}{gray}{White}{``Brick for two sheep.''}
+    \say{<6->}{-3.6}{catanorange}{Orange}{``Brick for one sheep.''}
+    \say{<7->}{-4.3}{catanblue}{You}{``Orange, deal.''}
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What a good trade looks like}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-3.6,-2.2) rectangle (3.6,2.0);
+    \node[player=catanblue] (Y) at (0,-1.5) {You};
+    \node[player=catanred] (S) at (0,1.5) {Rival};
+    \node[player=catanorange] (O) at (-2.8,0) {Orange};
+    \node[playerw] (W) at (2.8,0) {White};
+    \draw[flow,catanbrick,line width=1.4pt] (O) to[bend right=15] node[pos=0.5,left] {\tikz\node[rcard,rc brick]{Br};} (Y);
+    \draw[flow,catansheep!70!black,line width=1.4pt,visible on=<2->] (Y) to[bend right=15] node[pos=0.5,right] {\tikz\node[rcard,rc sheep]{Sh};} (O);
+    \only<3->{\house{0.9}{-1.8}{catanblue}}
+    \node[visible on=<4->,font=\scriptsize,text=catanred] at (0,0.65) {gets nothing};
+  \end{tikzpicture}
+  \begin{itemize}
+    \item<3-> You built your settlement and paid \textbf{one} card.
+    \item<2-> Orange, who is behind, got a \sheep{} she wanted.
+    \item<4-> Your rival got nothing. \alert{That is what a good trade looks like.}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Example: a bundle that works}{You hold 2 ore, 2 wheat, sheep, wood and need one more ore for a city}
+  \begin{tikzpicture}
+    \path[use as bounding box] (-1.6,-2.6) rectangle (12.4,0.4);
+    \tikzset{bub/.append style={text width=8.0cm}}
+    \say{<1->}{0}{catanblue}{You}{``White, my sheep and wood for your ore and a brick?''}
+    \say{<2->}{-0.7}{gray}{White}{``I need the brick for my road.''}
+    \say{<3->}{-1.4}{catanblue}{You}{``Then wood for ore, straight.''}
+    \say{<4->}{-2.1}{gray}{White}{``Okay.''}
+    \begin{scope}[visible on=<4->]
+      \rcrow{9.0}{-0.4}{ore,ore,ore,wheat,wheat}
+      \draw[flow] (9.85,-0.8) -- (9.85,-1.5);
+      \draw[fill=catanblue,draw=black,line width=1pt] (9.55,-2.15) rectangle (10.15,-1.7);
+      \node[font=\scriptsize,anchor=west] at (10.3,-1.9) {city!};
+    \end{scope}
+  \end{tikzpicture}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<5-> You opened with a bundle, which hid that the \ore{} mattered,
+      and fell back to a simple 1:1 that still completes your city.
+    \item<6-> White builds a road with your \wood; your city is worth far
+      more than her road. And she is behind.
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{Timing and the 7}
+\partslide{Timing and the 7}{When to trade}
+
+\begin{frame}{Trade after the roll, before you build}
+  \centering
+  \begin{tikzpicture}[st/.style={draw=black!60,fill=gray!10,rounded corners=3pt,
+      minimum width=1.85cm,minimum height=0.9cm,font=\footnotesize,align=center}]
+    \path[use as bounding box] (-1.2,-2.4) rectangle (13.2,1.8);
+    \foreach \x/\lab/\n in {0/(dev card)/a,2.4/Roll/b,4.8/Collect/c,7.2/Trade/d,9.6/Build/e,12.0/Pass/f}
+      \node[st] (\n) at (\x,0) {\lab};
+    \foreach \a/\b in {a/b,b/c,c/d,d/e,e/f} \draw[flow] (\a) -- (\b);
+    \node[st,fill=catanaccent!25,draw=catanaccent,line width=1.2pt] at (7.2,0) {\textbf{Trade}};
+    \node[callout,visible on=<2->] (r) at (3.6,1.45) {the dice may give you the card you wanted};
+    \draw[catanarrowthin,visible on=<2->] (r) -- (b);
+    \node[callout,visible on=<3->] (p) at (3.6,-1.6) {plan during the others' turns:\\what to build, which card is missing};
+    \draw[catanarrowthin,visible on=<3->] (p) -- (a);
+    \node[callout,visible on=<4->] (s) at (10.3,-1.6) {crisp, specific offer\\-- no thinking aloud};
+    \draw[catanarrowthin,visible on=<4->] (s) -- (d);
+  \end{tikzpicture}
+  \begin{itemize}
+    \item<5-> \textbf{On other players' turns} you can only trade with the
+      active player. Use it when \emph{they} ask for your surplus and it
+      completes nothing big for them: a free fix of your hand.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Trade down a big hand}{On a 7, 8 or more cards means discarding half (rounded down): 9 cards lose 4}
+  \begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.45cm,y=0.5cm]
+    \path[use as bounding box] (-7.4,-0.8) rectangle (10.6,5.6);
+    \foreach \lab/\after/\yy/\s in {Bank 4:1/6/4.8/1, Harbour 3:1/7/3.8/2,
+        Harbour 2:1/8/2.8/3, Player 1:1/9/1.8/4, Player 2:1 (give 2)/8/0.8/5} {
+      \node[anchor=east,font=\scriptsize] at (-0.3,\yy) {\lab};
+      \begin{scope}[visible on=<\s->]
+        \ifnum\after>7
+          \fill[catanred!60] (0,\yy-0.35) rectangle (\after,\yy+0.35);
+        \else
+          \fill[catanwood!60] (0,\yy-0.35) rectangle (\after,\yy+0.35);
+        \fi
+        \node[anchor=west,font=\scriptsize\bfseries] at (\after+0.1,\yy) {9 $\to$ \after};
+      \end{scope}
+    }
+    \draw[dashed,thick,catanaccent] (7.5,0) -- (7.5,5.4);
+    \node[font=\tiny,text=catanaccent,anchor=south] at (7.5,5.3) {safe up to 7};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+  Before you end a turn with a big hand, ask:
+  \begin{enumerate}
+    \item Can I build?
+    \item If not, can I trade down to 7 or fewer?
+  \end{enumerate}
+  \uncover<4->{A 1:1 trade does not shrink your hand, but it can set up a
+  build next turn.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Example: nine cards and nothing to build}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-2.2,-2.7) rectangle (11.8,1.0);
+    \node[font=\scriptsize\bfseries,anchor=east] at (-0.3,0.4) {9 cards};
+    \only<1-2>{\rcrow{0}{0.4}{sheep,sheep,sheep,sheep,sheep,ore,ore,wood,wheat}}
+    \only<3->{
+      \rcrow{0}{0.4}{sheep,ore,ore,wood,wheat}
+      \rc{2.3}{0.4}{brick}
+      \node[font=\scriptsize,anchor=west] at (2.7,0.4) {6 cards: safe};}
+    \node[visible on=<2>,callout,anchor=west] at (4.2,0.4) {P(a 7 in the next 3 rolls) $= 1-(5/6)^3 \approx 42\%$ -- and then you discard 4};
+    \begin{scope}[visible on=<3->]
+      \node[font=\scriptsize\bfseries,anchor=east] at (-0.3,-0.8) {trade};
+      \rcrow{0}{-0.8}{sheep,sheep,sheep,sheep}
+      \draw[flow] (1.7,-0.8) -- (2.4,-0.8);
+      \node[bank] at (3.1,-0.8) {Bank};
+      \draw[flow] (3.8,-0.8) -- (4.5,-0.8);
+      \rc{4.8}{-0.8}{brick}
+    \end{scope}
+    \begin{scope}[visible on=<4->]
+      \node[font=\scriptsize\bfseries,anchor=east] at (-0.3,-2.0) {build};
+      \rcrow{0}{-2.0}{wood,brick,wheat,sheep}
+      \draw[flow] (1.7,-2.0) -- (2.4,-2.0);
+      \house{2.8}{-2.2}{catanblue}
+      \node[font=\scriptsize,anchor=west] at (3.2,-2.0) {settlement! You end the turn with just};
+      \rcrow{7.95}{-2.0}{ore,ore}
+    \end{scope}
+  \end{tikzpicture}
+  \begin{uncoverenv}<5->
+  \begin{keyidea}[Always check what the trade-down leaves you with]
+    Often the bank trade that saves you from the 7 is also a build.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Pitfall: hoarding for a perfect trade}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.5,-2.4) rectangle (6.2,1.6);
+    \foreach \k in {1,2,3} {
+      \draw[fill=white,rounded corners=2pt] (1.5*\k-1.5,0.4) rectangle ++(0.9,0.9);
+      \node[font=\footnotesize\bfseries] at (1.5*\k-1.05,0.85) {roll \k};
+      \node[font=\scriptsize] at (1.5*\k-1.05,0.1) {no 7: $\frac56$};
+    }
+    \node[visible on=<2->,font=\footnotesize,anchor=west] at (-0.4,-0.7)
+      {at least one 7: $1-\frac{125}{216} \approx 42\%$};
+    \node[visible on=<3->,font=\footnotesize,anchor=west] at (-0.4,-1.4)
+      {expected loss: $0.42\times 4 \approx 1.7$ cards};
+    \node[visible on=<4->,font=\footnotesize,anchor=west,text=catanred] at (-0.4,-2.1)
+      {+ you are the obvious robber target};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> ``I'll keep my 9 cards; next turn someone will give me ore 1:1.''
+      Maybe.
+    \item<3-> You are betting four cards on it.
+    \item<5-> The bank's three extra cards now buy safety and turn dead
+      cards into a card you need, usually cheaper than the gamble.
+  \end{itemize}
+  \uncover<5->{\scriptsize The full story of the 7 is in Lecture 6.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Embargoes, and a checklist}
+\partslide{Embargoes}{and a trade checklist}
+
+\begin{frame}{The embargo}{When the table refuses to trade with one player}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-3.4,-2.5) rectangle (3.4,2.5);
+    \node[player=catanred] (S) at (0,1.9) {Rival};
+    \node[player=catanblue] (Y) at (0,-1.9) {You};
+    \node[player=catanorange] (O) at (-2.7,-0.2) {Orange};
+    \node[playerw] (W) at (2.7,-0.2) {White};
+    \node[bank] (B) at (2.5,1.9) {Bank 4:1};
+    \draw[trade] (Y) -- (O);
+    \draw[trade] (Y) -- (W);
+    \draw[trade] (O) -- (W);
+    \foreach \p in {Y,O,W}
+      \draw[dashed,gray,line width=1pt] (S) -- (\p)
+        node[midway,text=catanred,font=\LARGE\bfseries,visible on=<2->] {$\times$};
+    \draw[flow,visible on=<3->] (S) -- (B);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<1-> It happens to the leader (as it should) and to players who seem
+      greedy or threatening.
+    \item<2-> Against a strong player it is one of the few tools the table
+      has. Use it on your rival when he leads:
+  \end{itemize}
+  \begin{tikzpicture}
+    \tikzset{bub/.append style={text width=5.0cm}}
+    \say{<2->}{0}{catanblue}{You}{``He is at 8. I'm not trading with him anymore,
+      and I think you shouldn't either.''}
+  \end{tikzpicture}
+  \begin{itemize}
+    \item<3-> Most tables agree. Now he pays 4:1 for every missing card.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Don't get embargoed yourself}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \path[use as bounding box] (-0.2,-1.8) rectangle (4.4,1.6);
+    \node[font=\scriptsize\bfseries] at (1.0,1.3) {looks scary};
+    \draw[fill=catanblue,draw=black,line width=1pt] (0.45,0.2) rectangle (1.05,0.65);
+    \house{1.6}{0.2}{catanblue}
+    \node[font=\tiny] at (1.0,-0.15) {city + settlement};
+    \node[font=\scriptsize\bfseries] at (3.4,1.3) {looks harmless};
+    \draw[fill=catanaccent!20,rounded corners=1pt] (2.95,0.1) rectangle (3.35,0.75);
+    \draw[fill=catanaccent!20,rounded corners=1pt] (3.45,0.1) rectangle (3.85,0.75);
+    \node[font=\tiny] at (3.4,-0.15) {2 dev cards};
+    \node[font=\scriptsize,align=center] at (2.2,-1.1) {same 3\VP{}, if the cards\\are victory points};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.6\textwidth}
+  \small
+  Being cut off means paying 4:1 for every missing card. To avoid it:
+  \begin{itemize}
+    \item<1-> \textbf{Don't look like the leader.} Hidden points are less
+      threatening than visible ones.
+    \item<2-> \textbf{Be a reasonable partner early.} Goodwill lasts
+      surprisingly long.
+    \item<3-> \textbf{Don't brag.} ``I'm almost there'' invites an embargo.
+    \item<4-> \textbf{Have a harbour.} If you plan to lead, plan to be cut off.
+    \item<5-> \textbf{Point at someone else.} The most dangerous visible
+      player gets embargoed; make sure that is not you.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Who gets embargoed at your table?}
+  \begin{versusrival}[Count the points for the table]
+    Strong players often win partly because the table keeps trading with
+    them: they are friendly, they make generous-looking offers, and the other
+    players don't count points. \textbf{Count for them.}
+  \end{versusrival}
+  \vspace{2mm}
+  \centering
+  \begin{tikzpicture}
+    \tikzset{bub/.append style={text width=8cm}}
+    \say{<2->}{0}{catanblue}{You (friendly)}{``Careful, he's got 8 points already.''}
+    \node[visible on=<3->,font=\small,anchor=west,text width=10cm] at (-1.9,-1.1)
+      {You will be surprised how much slower he gets when nobody gives him a card.};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{The trade checklist}{With practice it takes a few seconds}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{enumerate}
+    \item<1-> \textbf{Who is my partner?} The leader or 8+ points: stop, unless
+      this trade wins me the game now.
+    \item<2-> \textbf{What do I build with it?} This turn, next turn, or
+      nothing?
+    \item<3-> \textbf{What does he build with it?} Hand size, production,
+      recent requests.
+    \item<4-> \textbf{Compare the builds.} City $>$ settlement $>$ dev card
+      $>$ road (roughly). Mine bigger and sooner: trade.
+  \end{enumerate}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{enumerate}\setcounter{enumi}{4}
+    \item<5-> \textbf{Can I get it cheaper?} Bank, harbour, another partner,
+      an auction.
+    \item<6-> \textbf{What does it reveal?} Don't announce that a card
+      completes a city.
+    \item<7-> \textbf{Hand size.} After the trade and my builds, more than 7
+      cards?
+    \item<8-> \textbf{Relative gain.} Does it help both of us against the
+      leader? Then a fair rate is fine.
+  \end{enumerate}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Situations and typical answers}
+  \centering
+  \small
+  \begin{tabularx}{0.95\textwidth}{>{\raggedright\arraybackslash}p{5.6cm}X}
+  \toprule
+  Situation & Typical right answer \\
+  \midrule
+  Card completes your build now & Trade; pay up to 2:1, more for the win. \\
+  Card completes his city or settlement, not yours & Refuse, or demand a build of your own in return. \\
+  Partner is the leader & Refuse (except for your own winning build). \\
+  Partner is far behind, both gain & Trade at a fair rate; you both gain on the leader. \\
+  9+ cards, no build & Trade down with the bank or a harbour. \\
+  Someone offers you 2 for 1 & Ask what your one card completes for him. \\
+  \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% =====================================================================
+\section{Wrap-up}
+
+\begin{frame}{Homework}
+  \begin{practice}[This week at the table: at least two games]
+  \small
+  \begin{enumerate}
+    \item \textbf{Before every trade}, run the one-question test: ``What do I
+      build with it, what does he build with it?''
+    \item \textbf{Say no to your rival at least three times} when his request
+      completes a city or a strong settlement. Watch his tempo.
+    \item \textbf{Run one auction} on your turn: name what you want and what
+      you pay, and let two players compete.
+    \item \textbf{Never end a turn with 8+ cards} if a bank or harbour trade
+      can bring you to 7.
+    \item \textbf{Take notes:} trades made, how many completed a build that
+      turn, cards lost to 7s, your rival's trades (and with whom).
+    \item \textbf{Harbour experiment:} if a 2:1 harbour on a resource you
+      produce 8+ pips of is available, take it and count its uses.
+  \end{enumerate}
+  \end{practice}
+\end{frame}
+
+\begin{frame}{Summary (1/2)}
+  \begin{summarybox}[The economics]
+  \begin{itemize}
+    \item Trading converts production into buildings; unused cards are lost
+      tempo and robber food.
+    \item Only the active player trades; bank 4:1, generic harbour 3:1,
+      specific harbour 2:1. The price of one missing card is 4, 3 or 2.
+    \item A 2:1 harbour doubles the trade value of a resource; worth it only
+      with about 8+ pips of it, or a city. A harbour on nothing is nothing.
+    \item A trade is good if it moves you closer to a build this turn or next
+      more than it moves your partner.
+    \item Overpay to complete a build now, pay anything for the winning
+      build; don't overpay for cards you will use later.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+\begin{frame}{Summary (2/2)}
+  \begin{summarybox}[The people]
+  \begin{itemize}
+    \item Never trade with the leader. Count visible points plus hidden
+      development cards.
+    \item Against a strong opponent: ask ``what does this let him build?'' and never
+      give him the last card of a city.
+    \item Make specific offers, auction to the table, bundle, hide your hand,
+      and say ``not this turn''.
+    \item Trade after rolling and before building; trade down a big hand
+      before a 7 eats it.
+    \item Avoid embargoes: don't look like the leader, be a fair partner
+      early, own a harbour.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+
+\begin{frame}{Quiz (1/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{1}
+    \item It is your rival's turn. With whom may you trade?
+    \begin{choices}
+      \item With anybody at the table.
+      \item Only with your rival.
+      \item Only with the bank.
+      \item With nobody; only your own turn allows trading.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{2}
+    \item Which of these is \emph{not} allowed in the standard rules?
+    \begin{choices}
+      \item A 4:1 trade with the bank on your turn.
+      \item Using a 2:1 harbour for its resource on your turn.
+      \item Giving your rival a card for nothing.
+      \item Giving 3 cards for 1 to another player on your turn.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (2/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{3}
+    \item You need a city but have none of its cards, only a big pile of
+      \sheep. How many \sheep{} would the city cost at 4:1, at a 3:1 harbour
+      and at a 2:1 \sheep{} harbour?
+    \item A 2:1 harbour is most valuable when \ldots
+    \begin{choices}
+      \item you produce very little of its resource.
+      \item you produce a lot of its resource.
+      \item it is next to the desert.
+      \item its resource is the scarcest on the board.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{5}
+    \item Your settlement touches \tok{8} wheat, \tok{9} wheat and a 2:1
+      \wheat{} harbour. In a 4-player game, about how many \wheat{} does it
+      produce per round? Over 10 rounds, how many cards of your choice does
+      that wheat buy via the harbour, and how many via the bank at 4:1?
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (3/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{6}
+    \item Which statement best describes a good trade?
+    \begin{choices}
+      \item You receive more cards than you give.
+      \item It moves you closer to a build this turn or next more than it
+        moves your partner.
+      \item It is exactly 1:1.
+      \item It is made with the first player who answers.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{7}
+    \item Your rival has asked for \ore{} twice this game, produces no ore,
+      holds 5 cards, and now offers one \wheat{} for one \ore{} on his turn.
+      The \wheat{} completes nothing for you this turn. What do you do?
+    \begin{choices}
+      \item Accept, it is a fair 1:1.
+      \item Decline.
+      \item Accept, because wheat is always useful.
+      \item Accept, but only if he says what he will build.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (4/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{8}
+    \item Give two reasons why a fair 1:1 trade with a player who is far
+      behind can be good for you.
+    \item When is paying two cards for one most clearly correct?
+    \begin{choices}
+      \item To get a card you will need in three turns.
+      \item When the card completes your winning build this turn.
+      \item Whenever you hold more than 5 cards.
+      \item Never; overpaying is always a mistake.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{10}
+    \item You hold 9 cards at the end of your turn and cannot build
+      anything. You have no harbour. What is usually best?
+    \begin{choices}
+      \item Keep all 9 cards for next turn.
+      \item Make a 4:1 bank trade, going down to 6 cards.
+      \item Offer several 1:1 trades to the table.
+      \item Ask the leader for a 2:1 trade in your favour.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (5/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{11}
+    \item A 7 is rolled and you hold 10 cards. How many do you discard? How
+      many if you had made one 4:1 bank trade on your previous turn (nothing
+      else changed)?
+    \item Which way of asking reveals the \emph{least} about your hand?
+    \begin{choices}
+      \item ``I need one wheat for a city.''
+      \item ``One sheep for one wheat, anyone?''
+      \item Showing your cards so people see what you need.
+      \item ``I have three ore and one wheat.''
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{13}
+    \item A player has 8 visible points and two unplayed development cards.
+      On his turn he offers you two \brick{} for one \ore. What do you do?
+    \begin{choices}
+      \item Accept; you get two cards for one.
+      \item Decline.
+      \item Accept if the \brick{} completes a road for you.
+      \item Counter with three \brick{} for one \ore.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (6/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{14}
+    \item What is the best way to keep the table from embargoing you?
+    \begin{choices}
+      \item Announce how close you are, so people respect you.
+      \item Keep points hidden, be a fair partner early, have a harbour.
+      \item Refuse every trade all game.
+      \item Only trade with the leader.
+    \end{choices}
+    \item Name three things you can observe that tell you what another
+      player needs, without asking him.
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{16}
+    \item Which of these is a \emph{bundle} offer?
+    \begin{choices}
+      \item ``Who has brick?''
+      \item ``Sheep and wood for your ore and brick.''
+      \item ``Four sheep to the bank for an ore.''
+      \item ``Not this turn.''
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (7/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.62\textwidth}
+  \begin{quiz}{17}
+    \item Your rival's board (right): city on \tok{6} wheat/\tok{10} wood,
+      settlement on \tok{6} wheat/\tok{5} wheat/\tok{9} sheep. Which resource
+      will he most want from you, and why be careful giving it?
+    \item In which part of your turn should you normally make your trades?
+    \begin{choices}
+      \item Before rolling the dice.
+      \item After rolling, before building.
+      \item After building, right before passing the dice.
+      \item On other players' turns, with the bank.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.35\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.55]
+    \catanhex{-1}{0}{wood}{10}
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{wheat}{5}
+    \catanhex{-1}{1}{ore}{5}
+    \catanhex{0}{1}{sheep}{9}
+    \catanhex{1}{1}{brick}{4}
+    \roadat{0}{0}{2}{catanred}
+    \roadat{0}{0}{3}{catanred}
+    \roadat{0}{0}{4}{catanred}
+    \cityat{0}{0}{2}{catanred}
+    \settlementat{0}{0}{5}{catanred}
+    \settlementat{0}{1}{3}{catanblue}
+    \settlementat{0}{1}{5}{catanblue}
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (8/8)}
+  \small
+  \begin{quiz}{19}
+    \item You are choosing between two corners that are adjacent to each
+      other: one gives 12 pips of mixed resources, the other gives 9 pips of
+      \wheat{} plus a 2:1 \wheat{} harbour. Under what condition is the
+      harbour corner the better choice?
+    \item You are at 9 points (all visible), hold \ore{} \ore{} \ore{}
+      \wheat{} \sheep{} \sheep{}, and have a settlement to upgrade. Orange
+      (6 points) has wheat but only accepts two \sheep{} for one \wheat.
+      Should you accept? Explain.
+  \end{quiz}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+
+\begin{frame}{Solutions (1/5)}
+  \begin{solutions}{1}
+    \item \answer{(b) Only with your rival.} Only the active player trades, and
+      the others may trade only with him. No bank trades on someone else's
+      turn either.
+    \item \answer{(c) Giving your rival a card for nothing.} Both sides of a
+      domestic trade must give at least one card. Uneven ratios like 3:1 are
+      fine if both agree.
+    \item \answer{20, 15 and 10 sheep.} A city is 5 cards; each missing card
+      costs 4, 3 or 2 sheep. The per-card price is what matters game-long.
+    \item \answer{(b) You produce a lot of its resource.} A harbour only
+      changes the exchange rate of cards you already have. Scarcity does not
+      help if you do not produce it.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/5)}
+  \begin{solutions}{5}
+    \item \answer{About 1 wheat per round; about 5 cards via the harbour,
+      2.5 via the bank.} $5+4=9$ pips, so about $9/9=1$ wheat per round; 10
+      wheat at 2:1 is 5 cards, at 4:1 only 2.5.
+    \item \answer{(b).} Card counts are irrelevant; buildings win games.
+      Getting fewer cards can be excellent if the card completes your build now.
+    \item \answer{(b) Decline.} The \ore{} completes or nearly completes his
+      city; his \wheat{} does nothing for you. Fair in cards, unfair in
+      buildings. Asking what he builds (d) does not change that.
+    \item \answer{Both of you gain on the other two players (especially the
+      leader), and it can complete or speed up your build by converting a
+      surplus card.} Trading is cooperative between the traders.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/5)}
+  \begin{solutions}{9}
+    \item \answer{(b) When it completes your winning build.} The game ends at
+      once, so the extra card cannot hurt you. Overpaying for later cards (a)
+      is a premium for cards exposed to the robber and 7s.
+    \item \answer{(b) A 4:1 bank trade.} 9 cards become 6, so a 7 cannot cost
+      you 4 cards. A 1:1 trade (c) keeps 9 cards; trading with the leader (d)
+      is bad anyway.
+    \item \answer{5 cards; with the bank trade, 0.} Half of 10 is 5. A 4:1
+      trade shrinks the hand by 3, to 7, and you only discard with 8 or more.
+    \item \answer{(b).} It names the card and your price, but not what it
+      completes. (a) and (d) tell everybody a single wheat is worth a city to
+      you.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/5)}
+  \begin{solutions}{13}
+    \item \answer{(b) Decline.} With 8 visible points and two hidden cards he
+      may be at 9 or 10 soon: the leader. A 2:1 offer in your favour suggests
+      your \ore{} completes something big for him.
+    \item \answer{(b).} Hidden points are less threatening, early goodwill
+      lasts, and a harbour keeps you independent. Announcing your score (a)
+      is the fastest way to be cut off.
+    \item \answer{Any three of: what his settlements produce (and don't), open
+      spots at his road ends, what he asked for, what he gave away or
+      discarded, recent rolls, his hand size.}
+    \item \answer{(b).} A bundle combines two or more cards on each side; it
+      can work when single cards do not and hides which card you care about.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/5)}
+  \begin{solutions}{17}
+    \item \answer{Ore.} He makes lots of wheat (\tok{6} under a city, plus
+      \tok{5}) and no ore, so ore is his bottleneck for cities and dev cards.
+      Each \ore{} is a third of a city; never give him the last one.
+    \item \answer{(b) After rolling, before building.} Trading before the roll
+      is not allowed, the roll may bring the card, after building is too late,
+      and no bank trades on others' turns.
+    \item \answer{When you will have surplus wheat: you plan to city that
+      corner (or already produce wheat elsewhere).} As a city: about 2 wheat
+      per round, about 1 card of your choice per round via the harbour.
+    \item \answer{Yes.} The \wheat{} completes your city (3 \ore{} + 2
+      \wheat), your 10th point: you win at once, so the extra \sheep{} cannot
+      help orange.
+  \end{solutions}
+\end{frame}
+
+\end{document}

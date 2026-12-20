@@ -1,0 +1,189 @@
+% =====================================================================
+%  Beamer theme for the "How to beat a stronger player at Catan" slide decks.
+%
+%  Usage (from inside a lecture directory):
+%
+%    \documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+%    \input{../common/catan-slides}
+%    \lecturesetup{3}{Opening Placement II}{The second settlement}
+%    \begin{document}
+%    \makelecturetitle
+%    \begin{frame}{A slide} ... \end{frame}
+%    ...
+%    \end{document}
+% =====================================================================
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{tikz}
+\usepackage[skins]{tcolorbox}
+
+\input{../common/catan-board}
+
+% ---------------------------------------------------------------------
+%  Theme
+% ---------------------------------------------------------------------
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{frametitle}{fg=catanaccent}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamercolor{structure}{fg=catanaccent}
+\setbeamercolor{normal text}{fg=black!85}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamercolor{section in toc}{fg=black!85}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+
+\setbeamertemplate{frametitle}{%
+  \vspace*{3mm}%
+  \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle
+  \ifx\insertframesubtitle\@empty\else
+    \par{\usebeamerfont{framesubtitle}\normalsize\itshape\color{gray}\insertframesubtitle}%
+  \fi
+  \par\vspace{-1mm}{\color{catanaccent}\rule{\linewidth}{0.6pt}}%
+}
+
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \hbox to \paperwidth{%
+    \hspace*{8mm}{\scriptsize\color{gray}Catan \textbullet\ Week \lecturenumber: \lecturetitle}%
+    \hfill
+    {\scriptsize\color{gray}\insertframenumber\,/\,\inserttotalframenumber}\hspace*{8mm}}%
+  \vspace*{2.5mm}%
+}
+
+% ---------------------------------------------------------------------
+%  Title
+% ---------------------------------------------------------------------
+\newcommand{\lecturenumber}{0}
+\newcommand{\lecturetitle}{Untitled}
+\newcommand{\lecturesubtitle}{}
+
+% \lecturesetup{<number>}{<title>}{<subtitle>}
+\newcommand{\lecturesetup}[3]{%
+  \renewcommand{\lecturenumber}{#1}%
+  \renewcommand{\lecturetitle}{#2}%
+  \renewcommand{\lecturesubtitle}{#3}%
+  \title{Lecture #1: #2}%
+  \subtitle{#3}%
+  \hypersetup{pdftitle={Catan Lecture #1: #2},pdfauthor={How to Play}}%
+}
+
+\newcommand{\makelecturetitle}{%
+  \begin{frame}[plain]
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[catanaccent] (current page.north west) rectangle
+        ([yshift=-0.62\paperheight]current page.north east);
+      \begin{scope}[shift={([xshift=-2.2cm,yshift=1.9cm]current page.south east)},scale=0.75]
+        \catanhex{0}{0}{wheat}{6}
+        \catanhex{1}{0}{ore}{5}
+        \catanhex{0}{1}{brick}{9}
+        \catanhex{-1}{1}{wood}{4}
+        \catanhex{-1}{0}{sheep}{10}
+      \end{scope}
+      \node[anchor=north west,text width=0.8\paperwidth,text=white,
+        font=\small\bfseries] at ([xshift=10mm,yshift=-10mm]current page.north west)
+        {HOW TO BEAT A STRONGER PLAYER AT CATAN \quad\textbullet\quad WEEK \lecturenumber\ OF 10};
+      \node[anchor=south west,text width=0.85\paperwidth,text=white]
+        at ([xshift=10mm,yshift=0.42\paperheight]current page.south west)
+        {{\fontsize{26}{30}\selectfont\bfseries Lecture \lecturenumber: \lecturetitle}\par
+         \vspace{3mm}{\Large\itshape \lecturesubtitle}};
+    \end{tikzpicture}
+  \end{frame}
+}
+
+% A section divider slide: \partslide{Quiz}{20 questions}
+\newcommand{\partslide}[2]{%
+  \begin{frame}[plain]
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[catanaccent] (current page.north west) rectangle (current page.south east);
+      \node[text=white,align=center] at (current page.center)
+        {{\fontsize{30}{34}\selectfont\bfseries #1}\\[4mm]{\Large\itshape #2}};
+    \end{tikzpicture}
+  \end{frame}
+}
+
+% ---------------------------------------------------------------------
+%  Content boxes (one box should fit on a slide; never nest them).
+%  To reveal a box on a later click, wrap it:
+%    \begin{uncoverenv}<3->\begin{keyidea} ... \end{keyidea}\end{uncoverenv}
+% ---------------------------------------------------------------------
+\tcbset{catanbox/.style={enhanced,arc=1.5mm,boxrule=0.6pt,
+    left=2mm,right=2mm,top=1mm,bottom=1mm,fonttitle=\bfseries\small,
+    before skip=1.5mm,after skip=1.5mm}}
+
+\newtcolorbox{objectives}{catanbox,colback=catansea!12,colframe=catansea!80!black,
+  title={What you will learn this week}}
+\newtcolorbox{keyidea}[1][Key idea]{catanbox,colback=catanwheat!18,
+  colframe=catanwheat!70!black,title={#1}}
+\newtcolorbox{workedexample}[1][Example]{catanbox,colback=catanwood!6,
+  colframe=catanwood!80!black,title={#1}}
+\newtcolorbox{pitfall}[1][Common mistake]{catanbox,colback=catanred!6,
+  colframe=catanred!80!black,title={#1}}
+\newtcolorbox{rulebox}[1][Rules reminder]{catanbox,colback=gray!8,
+  colframe=gray!60!black,title={#1}}
+\newtcolorbox{versusrival}[1][Against a strong opponent]{catanbox,colback=catanblue!6,
+  colframe=catanblue!80!black,title={#1}}
+\newtcolorbox{practice}[1][This week at the table]{catanbox,colback=catanorange!8,
+  colframe=catanorange!80!black,title={#1}}
+\newtcolorbox{summarybox}[1][Summary]{catanbox,colback=catanaccent!6,
+  colframe=catanaccent,title={#1}}
+
+% ---------------------------------------------------------------------
+%  Quiz and solutions (numbering continues across slides)
+%
+%    \begin{quiz}{5} \item ... \item ... \end{quiz}   % questions 5, 6, ...
+%    \begin{choices} \item ... \end{choices}          % (a), (b), ...
+%    \begin{solutions}{5} \item ... \end{solutions}   % answers A5, A6, ...
+% ---------------------------------------------------------------------
+\newenvironment{quiz}[1]%
+  {\begin{enumerate}[Q1.]\setcounter{enumi}{\numexpr#1-1\relax}%
+   \setlength{\itemsep}{1.6mm}}%
+  {\end{enumerate}}
+\newenvironment{choices}%
+  {\begin{enumerate}[(a)]\setlength{\itemsep}{0pt}}%
+  {\end{enumerate}}
+\newcounter{catansol}
+\newenvironment{solutions}[1]%
+  {\small\begin{list}{\textbf{\color{catanaccent}A\arabic{catansol}.}}%
+     {\usecounter{catansol}\setlength{\leftmargin}{2.2em}%
+      \setlength{\labelwidth}{2em}\setlength{\itemsep}{1.4mm}%
+      \setlength{\topsep}{1mm}\setlength{\parsep}{0pt}}%
+   \setcounter{catansol}{\numexpr#1-1\relax}}%
+  {\end{list}}
+\newcommand{\answer}[1]{\textbf{\color{catanwood!80!black}#1}}
+
+% ---------------------------------------------------------------------
+%  Animation (overlay) and annotation helpers for TikZ
+%
+%    \node[visible on=<2->] ...      appears from click 2 on
+%    \draw[alt=<3>{red}{gray}] ...   style depends on the click
+%    \only<2->{\settlementat{0}{0}{1}{catanblue}}   pieces appearing
+%    \draw[catanarrow] (a) -- (b);   thick annotation arrow
+%    \node[callout] at (x,y) {text}; annotation label
+%    \highlighthex{q}{r}{colour}     thick outline around a hex
+%    \hexcenter{q}{r}                coordinate of a hex centre, e.g.
+%                                    \draw[catanarrow] (3,1) -- (\hexcenter{0}{0});
+%    \cornerpt{q}{r}{k}              coordinate of corner k of hex (q,r), use as (\cornerpt{0}{0}{1})
+% ---------------------------------------------------------------------
+\tikzset{
+  invisible/.style={opacity=0,text opacity=0},
+  alt/.code args={<#1>#2#3}{\alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}},
+  visible on/.style={alt={#1{}{invisible}}},
+  catanarrow/.style={-{Stealth[length=3mm,width=2.4mm]},line width=1.6pt,catanaccent},
+  catanarrowthin/.style={-{Stealth[length=2.2mm]},line width=0.9pt,catanaccent},
+  callout/.style={draw=catanaccent,fill=white,rounded corners=1.5pt,
+    font=\footnotesize,inner sep=2pt,align=center,line width=0.8pt},
+}
+\newcommand{\hexcenter}[2]{{sqrt(3)*((#1)+0.5*(#2))},{-1.5*(#2)}}
+\newcommand{\cornerpt}[3]{{sqrt(3)*((#1)+0.5*(#2))+cos(30+60*(#3))},{-1.5*(#2)+sin(30+60*(#3))}}
+\newcommand{\highlighthex}[3]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \draw[#3,line width=2.4pt]
+      (30:0.93) -- (90:0.93) -- (150:0.93) -- (210:0.93) -- (270:0.93) -- (330:0.93) -- cycle;
+  \end{scope}%
+}

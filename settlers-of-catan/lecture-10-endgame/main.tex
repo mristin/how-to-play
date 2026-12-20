@@ -1,0 +1,2013 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{10}{The Endgame and Putting It All Together}{Counting to ten and closing the game}
+
+% ---------------------------------------------------------------------
+%  Local helpers
+% ---------------------------------------------------------------------
+% The board used for the annotated example game.
+\newcommand{\lectureboard}{%
+  \catanhex{0}{-2}{ore}{10}%
+  \catanhex{1}{-2}{sheep}{2}%
+  \catanhex{2}{-2}{wood}{9}%
+  \catanhex{-1}{-1}{wheat}{12}%
+  \catanhex{0}{-1}{brick}{6}%
+  \catanhex{1}{-1}{sheep}{4}%
+  \catanhex{2}{-1}{brick}{10}%
+  \catanhex{-2}{0}{wheat}{9}%
+  \catanhex{-1}{0}{wood}{11}%
+  \catanhexplain{0}{0}{desert}%
+  \catanhex{1}{0}{wood}{3}%
+  \catanhex{2}{0}{ore}{8}%
+  \catanhex{-2}{1}{wood}{8}%
+  \catanhex{-1}{1}{ore}{3}%
+  \catanhex{0}{1}{wheat}{4}%
+  \catanhex{1}{1}{sheep}{5}%
+  \catanhex{-2}{2}{brick}{5}%
+  \catanhex{-1}{2}{wheat}{6}%
+  \catanhex{0}{2}{sheep}{11}%
+  \draw[catansea!60!black,line width=1pt] (\cornerpt{-1}{2}{3}) -- (-1.75,-4.05);
+  \node[draw=catansea!60!black,fill=catansea!40,rounded corners=1pt,
+    font=\tiny\bfseries,inner sep=1.5pt] at (-1.75,-4.05) {2:1 wheat};%
+}
+
+% A vertical victory point bar: \vpbar{x}{label}{visible}{hidden}{colour}
+\newcommand{\vpbar}[5]{%
+  \begin{scope}[shift={(#1,0)}]
+    \foreach \vpi in {1,...,10} {\draw[gray!45,fill=white] (0,{(\vpi-1)*0.3}) rectangle (0.7,{\vpi*0.3});}
+    \ifnum#3>0 \foreach \vpi in {1,...,#3} {\draw[black!60,fill=#5] (0,{(\vpi-1)*0.3}) rectangle (0.7,{\vpi*0.3});}\fi
+    \ifnum#4>0
+      \pgfmathtruncatemacro{\vpa}{#3+1}\pgfmathtruncatemacro{\vpb}{#3+#4}%
+      \foreach \vpi in {\vpa,...,\vpb} {\draw[black!60,dashed,fill=#5!25] (0,{(\vpi-1)*0.3}) rectangle (0.7,{\vpi*0.3});
+        \node[font=\tiny\bfseries] at (0.35,{(\vpi-0.5)*0.3}) {?};}%
+    \fi
+    \node[below,font=\scriptsize,align=center] at (0.35,0) {#2};
+  \end{scope}%
+}
+
+% Resource and development cards (TikZ, inside a tikzpicture)
+\newcommand{\rescard}[3]{\node[draw=black!70,fill=catan#2!75,minimum width=0.42cm,
+  minimum height=0.6cm,rounded corners=1pt,font=\tiny\bfseries,inner sep=0pt] at (#1) {#3};}
+\newcommand{\devcard}[2]{\node[draw=black!70,fill=violet!25,minimum width=0.62cm,
+  minimum height=0.6cm,rounded corners=1pt,font=\tiny\bfseries,inner sep=0pt,align=center] at (#1) {#2};}
+% A row of resource cards: \handrow{x}{y}{ore/O,wheat/Wh,...}
+\newcommand{\handrow}[3]{\foreach \hr/\hl [count=\hc] in {#3} {\rescard{{#1+0.5*(\hc-1)},#2}{\hr}{\hl}}}
+
+\tikzset{
+  flowbox/.style={draw=catanaccent,fill=catanaccent!8,rounded corners=2pt,
+    font=\footnotesize,align=center,inner sep=3pt,line width=0.7pt},
+  phase/.style={draw=black!60,rounded corners=2pt,font=\footnotesize\bfseries,
+    align=center,minimum height=0.8cm,inner sep=3pt},
+}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Last week, this week}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \textbf{Last week (Week 9):} reading the table.
+    \begin{itemize}
+      \item Tracking what your rival holds.
+      \item Counting his development cards.
+      \item Not looking like the leader.
+    \end{itemize}
+    \vspace{2mm}
+    \textbf{Nine weeks gave you:} better spots, a cleaner early game,
+    sharper trades, a meaner robber and a plan for the special cards.
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \textbf{This week:} the last three or four turns.
+    \begin{itemize}
+      \item<2-> Most lost games are lost at 8 or 9 points, not in the setup.
+      \item<3-> The wrong build, a fat hand cut in half by a 7, or two quiet
+            turns for your rival.
+      \item<4-> Today: count, plan, race, stop him -- then a full annotated
+            game, a checklist and a cheat sheet.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Objectives}
+  \begin{objectives}
+  \begin{itemize}
+    \item Recognise when the endgame starts: switch from ``growing'' to ``counting''.
+    \item List every path to 10\VP, with the exact cards and turns each needs.
+    \item Plan and assemble a multi-build winning turn while managing the 7-risk.
+    \item Stay quiet at 8, and stop your rival at 8--9 with robber, embargo,
+          blocking and special cards.
+    \item Run a race calculation: your turns versus his, and what follows.
+    \item Use a per-turn checklist and the course cheat sheet, and keep improving.
+  \end{itemize}
+  \end{objectives}
+\end{frame}
+
+% =====================================================================
+\section{The endgame begins at seven}
+\partslide{Part 1}{The endgame begins at seven}
+
+\begin{frame}{From growing to counting}{The question changes around 7 VP}
+  \centering
+  \begin{tikzpicture}[x=1.25cm]
+    \draw[->,thick] (0,0) -- (10.5,0) node[right,font=\footnotesize] {VP};
+    \foreach \x in {0,...,10} {\draw (\x,0.08) -- (\x,-0.08) node[below,font=\scriptsize] {\x};}
+    \fill[catansheep!50,visible on=<1->] (0,0.25) rectangle (3,1.1);
+    \node[font=\footnotesize,align=center,visible on=<1->] at (1.5,0.68) {Opening\\maximise production};
+    \fill[catanwheat!60,visible on=<2->] (3,0.25) rectangle (7,1.1);
+    \node[font=\footnotesize,align=center,visible on=<2->] at (5,0.68) {Middle game\\production into position};
+    \fill[catanaccent!35,visible on=<3->] (7,0.25) rectangle (10,1.1);
+    \node[font=\footnotesize,align=center,visible on=<3->] at (8.5,0.68) {\textbf{Endgame}\\what gets me to 10?};
+    \draw[catanaccent,line width=2pt,visible on=<3->] (7,-0.4) -- (7,1.6);
+    \node[callout,visible on=<3->] at (7,1.9) {the switch};
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \begin{uncoverenv}<4->\begin{keyidea}[The endgame switch]
+    Around 7\VP\ (yours or anyone's) stop asking which build is \emph{best};
+    ask which builds \emph{finish}. Measure every build in victory points
+    per turn, not in pips per round.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The same city, two different values}{A build that pays off too late is a bad build}
+  \centering
+  \begin{tikzpicture}[x=1.0cm,y=1cm]
+    \draw[->,thick] (0,0) -- (10.5,0);
+    \node[below left,font=\scriptsize] at (10.5,-0.3) {rounds from now};
+    \foreach \x in {0,2,...,10} {\draw (\x,0.08) -- (\x,-0.08) node[below,font=\scriptsize] {\x};}
+    \fill[catanore!60] (0,2.5) rectangle (6,2.85);
+    \node[font=\footnotesize,anchor=south west,inner sep=1pt] at (0,2.87) {A new city pays for itself after about 6 rounds};
+    \draw[dashed,gray] (6,0) -- (6,3.3);
+    \fill[catanwood!50,visible on=<2->] (0,1.4) rectangle (10,1.75);
+    \node[font=\footnotesize,anchor=south west,inner sep=1pt,visible on=<2->] at (0,1.77) {At 4\VP: the game lasts many more rounds};
+    \node[callout,anchor=west,visible on=<2->] at (10.6,1.57) {great build};
+    \fill[catanred!45,visible on=<3->] (0,0.3) rectangle (2.5,0.65);
+    \node[font=\footnotesize,anchor=south west,inner sep=1pt,visible on=<3->] at (0,0.67) {At 8\VP: the game may end in 2--3 rounds};
+    \node[callout,draw=catanred,anchor=west,visible on=<3->] at (10.6,0.47) {mediocre build};
+  \end{tikzpicture}
+
+  \vspace{2mm}
+  \uncover<4->{In the opening you maximise production. At 8\VP\ the only
+  question is: \alert{what gets me to ten, and how fast?}}
+\end{frame}
+
+\begin{frame}{True points and visible points}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \vpbar{0}{true}{7}{1}{catanblue}
+    \vpbar{1.6}{what the\\table sees}{7}{0}{catanblue}
+    \node[callout,visible on=<3->] (sb) at (0.9,3.55) {stealth budget = 1};
+    \draw[catanarrowthin,visible on=<3->] (sb) -- (0.35,2.25);
+    \node[font=\tiny,left] at (0,3) {10};
+    \node[font=\tiny,left] at (0,0) {0};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+    \begin{itemize}
+      \item<1-> \textbf{Visible:} buildings, Longest Road, Largest Army -- everyone can count it.
+      \item<1-> \textbf{True:} visible plus hidden VP cards (Week 7).
+      \item<2-> Your \textbf{true} score tells you how close you are.
+      \item<2-> Your \textbf{visible} score tells you how hard the table will attack you.
+      \item<3-> The gap is your \alert{stealth budget}: a hidden VP card is a full
+            point that costs zero aggression.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How the table reacts to your visible score}
+  \centering
+  \begin{tikzpicture}
+    \shade[left color=catansheep!70,right color=catanred!80] (0,0) rectangle (12,0.6);
+    \draw (0,0) rectangle (12,0.6);
+    \foreach \x/\l in {2/7 visible\\+1 hidden,6/8 visible,10/9 visible} {
+      \draw[thick] (\x,-0.1) -- (\x,0.7);
+      \node[below,font=\footnotesize\bfseries,align=center] at (\x,-0.1) {\l};}
+    \node[callout,visible on=<2->,text width=3.2cm] at (2,2) {``Just one of the leaders.'' Nobody targets you.};
+    \node[callout,visible on=<3->,text width=3.2cm] at (6,2) {The table is nervous, but busy with its own plans.};
+    \node[callout,draw=catanred,visible on=<4->,text width=3.2cm] at (10,2) {Robber on you every time, no trades: one against three.};
+    \node[visible on=<5->,circle,fill=catanwheat,draw=black,line width=1pt,minimum size=6mm,font=\scriptsize\bfseries] at (2,0.3) {!};
+    \node[visible on=<5->,font=\footnotesize\bfseries,text=catanaccent] at (2,3.1) {sweet spot to launch the winning turn};
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \uncover<4->{At 9 visible, everyone knows you win next turn unless they stop you.
+  Players spend knights and roads just to take your special cards away.}
+\end{frame}
+
+\begin{frame}{Do not climb the last steps one at a time}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1.1cm,y=0.85cm]
+    \draw[->] (0,6) -- (0,11.3) node[above,font=\tiny] {VP};
+    \foreach \y in {7,...,10} {\node[left,font=\tiny] at (0,\y) {\y};}
+    \draw[->] (0,6) -- (5,6) node[below left,font=\tiny] {turns};
+    \draw[gray,line width=2pt] (0.3,7) -- (1.3,7) -- (1.3,8) -- (2.3,8) -- (2.3,9) -- (3.3,9) -- (3.3,10) -- (4.3,10);
+    \fill[catanred!25,visible on=<2->] (2.3,8.6) rectangle (3.3,9.4);
+    \node[font=\tiny,text=catanred,align=center,visible on=<2->] at (2.8,10.4) {3 players\\stop you};
+    \draw[catanblue,line width=2.5pt,visible on=<3->] (0.3,7) -- (1.3,7) -- (1.3,8) -- (2.3,8);
+    \draw[catanarrow,catanblue,visible on=<3->] (2.3,8) -- (2.3,10);
+    \node[callout,draw=catanblue,visible on=<3->] at (1.0,9.9) {one jump};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{uncoverenv}<2->\begin{pitfall}[Building to 9 visible one point at a time]
+    Every turn at 9 visible is a turn in which three players do nothing but stop you.
+  \end{pitfall}\end{uncoverenv}
+  \begin{uncoverenv}<3->\begin{keyidea}[Jump]
+    Go from 8 (or 7 visible) straight to 10 in one turn. Plan the last two
+    points as \emph{one} turn whenever possible.
+  \end{keyidea}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Your rival already knows this}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \vpbar{0}{rival}{8}{0}{catanred}
+    \node[font=\tiny,left] at (0,3) {10};
+    \devcard{1.6,1.2}{?}
+    \devcard{2.35,1.2}{?}
+    \devcard{3.1,1.2}{?}
+    \node[font=\scriptsize] at (2.35,0.6) {unplayed dev cards};
+    \draw[catanarrow,catanred,visible on=<2->] (0.35,2.5) to[bend left=50] (0.35,3.0);
+    \node[callout,draw=catanred,visible on=<2->] at (2.4,2.8) {city + VP card,\\or road for LR};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+  \begin{versusrival}[He already knows this]
+    \begin{itemize}
+      \item<1-> An experienced player jumps from 8 to 10 routinely: a city plus a
+            VP card, or a road that steals Longest Road.
+      \item<2-> At 8 visible with a few unplayed development cards, assume he is
+            \alert{one turn away}.
+      \item<3-> Do not wait for him to show 9. He may never show 9 at all.
+    \end{itemize}
+  \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Counting exact paths to ten}
+\partslide{Part 2}{Counting exact paths to ten}
+
+\begin{frame}{There are only five sources of points}
+  \centering
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Source & Gain & Cost \\
+    \midrule
+    New settlement & $+1$\VP & road(s) to a legal spot + \wood, \brick, \wheat, \sheep \\
+    City upgrade & $+1$\VP & 3 \ore\ + 2 \wheat\ (frees a settlement piece) \\
+    Longest Road taken & $+2$\VP & roads (2 cards each) to exceed the holder \\
+    Largest Army taken & $+2$\VP & knights played to exceed the holder \\
+    Hidden VP card & $+1$\VP & a dev card (\ore, \wheat, \sheep) and luck \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{4mm}
+  \begin{uncoverenv}<2->\begin{keyidea}[Special cards count double -- twice]
+    Taking a special card is $+2$ for you \emph{and} $-2$ for the old holder:
+    the 4-point swing from Week 8. That is why they dominate endgame counting.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The 4-point swing}{Two roads for Longest Road}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries] at (1.15,3.7) {before};
+    \vpbar{0}{you}{6}{0}{catanblue}
+    \vpbar{1.6}{rival}{8}{0}{catanred}
+    \node[font=\tiny,left] at (0,3) {10};
+    \fill[catanwheat,visible on=<1| handout:0>] (1.6,1.8) rectangle (2.3,2.4);
+    \node[font=\tiny\bfseries,visible on=<1| handout:0>] at (1.95,2.1) {LR};
+    \begin{scope}[visible on=<2->]
+      \draw[catanarrow] (3.0,1.5) -- (4.4,1.5);
+      \node[font=\scriptsize,align=center] at (3.7,2.0) {2 roads,\\4 cards};
+    \end{scope}
+    \begin{scope}[shift={(5,0)}]
+      \node[font=\footnotesize\bfseries,visible on=<2->] at (1.15,3.7) {after};
+      \only<2->{\vpbar{0}{you}{8}{0}{catanblue}
+      \vpbar{1.6}{rival}{6}{0}{catanred}
+      \fill[catanwheat] (0,1.8) rectangle (0.7,2.4);
+      \node[font=\tiny\bfseries] at (0.35,2.1) {LR};}
+    \end{scope}
+    \node[callout,visible on=<3->,text width=4.2cm] at (10.6,1.6)
+      {gap was 2 behind,\\now 2 ahead:\\a swing of \textbf{4 points}\\for just 4 cards};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{A sample position}{You: 8 true points}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+    \begin{itemize}
+      \item 1 city, 3 settlements, Largest Army = \textbf{7 visible}.
+      \item One hidden VP card: \textbf{8 true}.
+      \item Your longest road: 4. Rival holds Longest Road with 5.
+      \item One legal settlement spot, one road away.
+    \end{itemize}
+    \vspace{1mm}
+    {\footnotesize Abbreviations: W = \wood, B = \brick, S = \sheep, Wh = \wheat, O = \ore.}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.3,3.5) {Your hand (6 cards)};
+    \handrow{0}{2.9}{ore/O,ore/O,wheat/Wh,wheat/Wh,wood/W,sheep/S}
+    \node[font=\footnotesize\bfseries,anchor=west,visible on=<2->] at (-0.3,2.1) {Production per round};
+    \begin{scope}[visible on=<2->]
+    \foreach \r/\l/\v [count=\i] in {ore/O/0.6,wheat/Wh/1.0,wood/W/0.7,brick/B/1.0,sheep/S/0.4} {
+      \node[font=\scriptsize,anchor=east] at (0,{1.9-0.38*\i}) {\l};
+      \fill[catan\r!80,draw=black!60] (0.05,{1.9-0.38*\i-0.13}) rectangle ({0.05+2.8*\v},{1.9-0.38*\i+0.13});
+      \node[font=\scriptsize,anchor=west] at ({0.1+2.8*\v},{1.9-0.38*\i}) {\v};}
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \vspace{1mm}
+  \uncover<3->{\textbf{Rounds} (rough): for each missing resource, missing cards $\div$
+  production rate; take the largest, then shave a little for trades.}
+\end{frame}
+
+\begin{frame}{Every path to $+2$}{From the sample position}
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X c l c >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \# & Path to $+2$ & Cards & Missing & Rounds & Can he stop it? \\
+    \midrule
+    1 & Two cities & 6O 4Wh (10) & 4O 2Wh & 5--7 & No, but slow (ore) \\
+    2 & City + settlement (1 road) & 3O 3Wh 2W 2B 1S (11) & 1O 1Wh 1W 2B & $\approx$2 & Yes: take or block the spot \\
+    3 & Longest Road: 2 roads (6 $>$ 5) & 2W 2B (4) & 1W 2B & $\approx$2 & Yes: extend his road or cut yours \\
+    4 & City + dev card, hoping for VP & 4O 3Wh 1S (8) & 2O 1Wh & $\approx$3 & No, but only $\approx$25\% \\
+    5 & Two settlements (3 roads) & 5W 5B 2Wh 2S (14) & 4W 5B 1S & 5--6 & Yes \\
+    6 & Road Building card (if held) & 0 & -- & now & Only before your turn \\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{3mm}
+  \normalsize
+  \uncover<2->{Six candidate paths. Which one do you collect for? Next slide.}
+\end{frame}
+
+\begin{frame}{Reading the table of paths}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanblue,fill=catanblue!15,circle,font=\footnotesize\bfseries,align=center,minimum size=1.4cm] (s) at (0,0) {8\\true};
+    \foreach \n/\y/\txt/\c in {1/1.6/{1. Two cities: 10 cards, 5--7 rounds}/catanore,
+                               2/0.8/{2. City + settlement: 11 cards, $\approx$2 rounds}/catanwheat,
+                               3/0/{3. Two roads (LR): 4 cards, $\approx$2 rounds}/catanwood,
+                               4/-0.8/{4. City + dev card: 8 cards, 25\% lottery}/violet,
+                               5/-1.6/{5. Two settlements: 14 cards, 5--6 rounds}/catanbrick} {
+      \node[draw=\c!80!black,fill=\c!20,rounded corners=1.5pt,font=\scriptsize,minimum width=5.4cm,minimum height=0.55cm] (p\n) at (4.6,\y*1.1) {\txt};
+      \draw[->,gray] (s) -- (p\n.west);
+    }
+    \foreach \n/\t in {1/too slow on ore,4/a lottery,5/too slow} {
+      \draw[line width=1.5pt,catanred,visible on=<2->] (p\n.west) -- (p\n.east);
+      \node[callout,draw=catanred,visible on=<2->,anchor=west] at ($(p\n.east)+(0.3,0)$) {\t};}
+    \draw[catanblue,line width=2.2pt,rounded corners=2pt,visible on=<3->] ($(p3.south west)+(-0.08,-0.08)$) rectangle ($(p3.north east)+(0.08,0.08)$);
+    \node[callout,draw=catanblue,visible on=<3->,anchor=west] at ($(p3.east)+(0.3,0)$) {fewest cards, $+2$ at once};
+    \node[callout,visible on=<4->,anchor=west] at ($(p2.east)+(0.3,0)$) {as fast, but 11 cards and blockable};
+  \end{tikzpicture}
+
+  \vspace{2mm}
+  \uncover<3->{Path 3 jumps you from 8 true to 10 in one turn: nobody ever sees you at 9.}
+\end{frame}
+
+\begin{frame}{The real lesson: overlap}{Collect for two paths at once}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \draw[fill=catanwheat!25,draw=catanwheat!70!black,thick] (-0.8,0) ellipse (2.0cm and 1.3cm);
+    \draw[fill=catanwood!20,draw=catanwood!80!black,thick,fill opacity=0.7] (1.0,0) ellipse (1.4cm and 1.0cm);
+    \node[font=\scriptsize\bfseries] at (-1.7,1.0) {Path 2};
+    \node[font=\scriptsize\bfseries] at (1.9,1.2) {Path 3};
+    \node[font=\scriptsize,align=center] at (-1.7,0) {O, Wh\\S};
+    \node[font=\scriptsize\bfseries,align=center] at (0.6,0) {W, B};
+    \draw[catanred,line width=2pt,visible on=<2| handout:0>] (0.2,-0.8) -- (2.2,0.8) (0.2,0.8) -- (2.2,-0.8);
+    \draw[catanred,line width=2pt,visible on=<3->] (-2.6,-0.9) -- (-0.8,0.9) (-2.6,0.9) -- (-0.8,-0.9);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{itemize}
+      \item<1-> Paths 2 and 3 both need \wood\ and \brick.
+      \item<1-> Collect 2 \wood\ + 2 \brick: two winning paths stay open.
+      \item<2-> He extends his road to 6? Path 3 is dead: \alert{switch to Path 2}.
+      \item<3-> He takes your spot? Path 2 is dead: \alert{you still have Path 3}.
+    \end{itemize}
+    \begin{uncoverenv}<4->\begin{keyidea}
+      Prefer the hand that keeps several paths alive.
+    \end{keyidea}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The paths-to-ten routine}{At 7 VP and every turn after}
+  \centering
+  \begin{tikzpicture}[node distance=6mm]
+    \node[flowbox,text width=2.7cm,minimum height=1.5cm,visible on=<1->] (a) {\textbf{1. List}\\every path to 10: specials, cities, settlements, hidden VP};
+    \node[flowbox,text width=2.7cm,minimum height=1.5cm,right=of a,visible on=<2->] (b) {\textbf{2. Cost}\\total cost, cards missing, rounds needed};
+    \node[flowbox,text width=2.7cm,minimum height=1.5cm,right=of b,visible on=<3->] (c) {\textbf{3. Threats}\\mark the paths your rival (or anyone) can block};
+    \node[flowbox,text width=2.7cm,minimum height=1.5cm,right=of c,visible on=<4->,fill=catanblue!12,draw=catanblue] (d) {\textbf{4. Choose}\\two fastest paths that share resources; collect for both};
+    \draw[catanarrow,visible on=<2->] (a) -- (b);
+    \draw[catanarrow,visible on=<3->] (b) -- (c);
+    \draw[catanarrow,visible on=<4->] (c) -- (d);
+    \draw[catanarrowthin,dashed,visible on=<5->] (d.south) to[bend left=20] node[below,font=\scriptsize] {repeat every turn: positions change} (a.south);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Do not forget the special cards}{Cards needed for $+2$\VP}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.4cm]
+    \foreach \l/\v/\c [count=\i] in {Two roads (LR)/4/catanwood,Two settlements/8/catanbrick,City + settlement/9/catanwheat,Two cities/10/catanore} {
+      \node[font=\scriptsize,anchor=east] at (0,-0.65*\i) {\l};
+      \fill[\c!80,draw=black!60,visible on=<\i->] (0.1,{-0.65*\i-0.2}) rectangle (0.1+\v,{-0.65*\i+0.2});
+      \node[font=\scriptsize\bfseries,anchor=west,visible on=<\i->] at (0.2+\v,-0.65*\i) {\v};}
+    \node[font=\tiny,anchor=west] at (0.1,-3.25) {resource cards (no roads counted)};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+  \begin{uncoverenv}<5->\begin{pitfall}[Forgetting the special cards]
+    Players count buildings naturally and forget that Longest Road and Largest
+    Army are often the cheapest 2\VP\ on the board.
+  \end{pitfall}\end{uncoverenv}
+  \uncover<5->{Before every endgame turn ask: \emph{``How many roads or knights
+  until I take a special card?''}}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Counting dev-card luck honestly}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {0,...,24} {
+      \pgfmathtruncatemacro{\cx}{mod(\i,5)}
+      \pgfmathtruncatemacro{\cy}{\i/5}
+      \ifnum\i<5 \def\cc{catanwheat}\else\def\cc{violet!20}\fi
+      \draw[fill=\cc,rounded corners=1pt] (\cx*0.55,-\cy*0.7) rectangle ++(0.45,0.6);
+    }
+    \foreach \i in {0,...,3} {\node[font=\tiny\bfseries] at (\i*0.55+0.225,0.3) {VP};}
+    \node[font=\tiny\bfseries,visible on=<1>] at (4*0.55+0.225,0.3) {VP};
+    \node[font=\tiny\bfseries,text=catanblue,visible on=<2->] at (4*0.55+0.225,0.3) {you};
+    \only<2->{
+      \foreach \i in {5,...,15} {
+        \pgfmathtruncatemacro{\cx}{mod(\i,5)}
+        \pgfmathtruncatemacro{\cy}{\i/5}
+        \fill[white,opacity=0.75] (\cx*0.55,-\cy*0.7) rectangle ++(0.45,0.6);
+        \draw[gray] (\cx*0.55,-\cy*0.7) -- ++(0.45,0.6);}
+    }
+    \node[font=\scriptsize,below] at (1.25,-2.9) {25 development cards};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+    \begin{itemize}
+      \item<1-> 5 of 25 cards are VP cards: a blind buy is a VP card
+            $\frac{5}{25} = 20\%$ of the time.
+      \item<2-> Late game: 12 cards gone, one VP card is yours, none revealed.
+            At most 4 VP cards hide among the 13 left (fewer if others hold some).
+      \item<3-> Your chance: at most $\frac{4}{13} \approx 31\%$.
+      \item<4-> A VP card bought this turn may be revealed at once if it gives you 10:
+            ``buy a card at 9'' is a real, if modest, winning attempt.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Planning and assembling the winning turn}
+\partslide{Part 3}{Planning and assembling the winning turn}
+
+\begin{frame}{The winning turn is assembled, not improvised}{Common combinations from 8 true points}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanblue,fill=catanblue!15,circle,font=\footnotesize\bfseries,align=center,minimum size=1.3cm] (s) at (0,0) {8\\true};
+    \foreach \ang/\txt/\n [count=\i] in {
+        90/{\textbf{City + steal LR}\\3O 2Wh + 1--2 roads: $+1+2$}/1,
+        30/{\textbf{Road + steal LR}\\just the roads: $+2$}/2,
+        -30/{\textbf{Knight + steal LA}\\ $+2$, even before you roll}/3,
+        -90/{\textbf{City + settlement}\\9 cards + roads: the classic}/4,
+        180/{\textbf{Building + reveal VP}\\one build; the reveal is free}/5} {
+      \node[flowbox,text width=3.4cm,visible on=<\i->] (c\n) at ({4.6*cos(\ang)},{1.85*sin(\ang)}) {\txt};
+      \draw[catanarrowthin,visible on=<\i->] (s) -- (c\n);
+    }
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  \uncover<6->{Built over two or three turns, like a rummy hand, while the table looks elsewhere.
+  From 8, ``overkill'' to 11 is fine.}
+\end{frame}
+
+\begin{frame}{The hand-size problem}{At least one 7 in a round of four rolls}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {1,...,4} {
+      \node[draw,rounded corners=2pt,minimum width=2.1cm,minimum height=1cm,font=\footnotesize,align=center,visible on=<\i->] (r\i) at (2.9*\i,0) {roll \i\\no 7: $\frac{5}{6}$};
+    }
+    \foreach \i in {1,2,3} {\pgfmathtruncatemacro{\j}{\i+1}\node[font=\large,visible on=<\j->] at (2.9*\i+1.45,0) {$\times$};}
+    \node[flowbox,visible on=<5->,font=\small] (p) at (7.25,-1.9) {no 7 in the round: $\left(\frac{5}{6}\right)^4 \approx 0.48$};
+    \node[flowbox,visible on=<6->,font=\small,fill=catanred!15,draw=catanred] (q) at (7.25,-3.2) {at least one 7: $1 - 0.48 = \mathbf{0.52}$};
+    \draw[catanarrowthin,visible on=<6->] (p) -- (q);
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \uncover<7->{End your turn with 8 or more cards and you lose half of them before your next
+  build phase \alert{slightly more often than not}.}
+\end{frame}
+
+\begin{frame}{What a 7 does to a winning hand}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.3,1.0) {9 cards: discard 4};
+    \handrow{0}{0.3}{ore/O,ore/O,ore/O,wheat/Wh,wheat/Wh,wood/W,brick/B,wheat/Wh,sheep/S}
+    \begin{scope}[visible on=<2->]
+      \foreach \i in {0,2,5,7} {\draw[catanred,line width=1.6pt] (0.5*\i-0.25,0) -- (0.5*\i+0.25,0.6) (0.5*\i-0.25,0.6) -- (0.5*\i+0.25,0);}
+      \node[callout,draw=catanred,anchor=west] at (4.8,0.3) {winning turn gone};
+    \end{scope}
+    \begin{scope}[shift={(0,-2)},visible on=<3->]
+      \node[font=\footnotesize\bfseries,anchor=west] at (-0.3,1.0) {7 cards: nothing happens};
+      \handrow{0}{0.3}{ore/O,ore/O,ore/O,wheat/Wh,wheat/Wh,wood/W,sheep/S}
+      \node[callout,draw=catanblue,anchor=west] at (3.8,0.3) {at most one card stolen};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \uncover<4->{The winning turn often needs 8 or more cards -- exactly the threshold
+  at which a 7 makes you discard half (rounded down).}
+\end{frame}
+
+\begin{frame}{Three ways to hold a big winning hand}
+  \begin{keyidea}[Holding a winning hand]
+  \begin{enumerate}
+    \item<1-> \textbf{Stay at 7 and let the dice finish it.} End your turn with at most
+          7 cards, chosen so that your own roll or a trade on your turn completes the hand.
+    \item<2-> \textbf{Store resources as development cards.} A Year of Plenty or
+          Road Building in hand is ``2 resources'' that a 7 cannot touch and the
+          robber cannot steal. Buy it one turn early: you cannot play a card the
+          turn you buy it.
+    \item<3-> \textbf{Accept the risk consciously.} 8 or 9 cards can be right, e.g.\
+          if your rival is one turn from winning and you must try. Make sure a discard
+          of half still leaves at least one winning path.
+  \end{enumerate}
+  \end{keyidea}
+\end{frame}
+
+\begin{frame}{Example: building the hand for city + settlement}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.3,3.1) {Needed (9 cards)};
+    \node[font=\scriptsize,anchor=west] at (-0.3,2.65) {city};
+    \handrow{0}{2.1}{ore/O,ore/O,ore/O,wheat/Wh,wheat/Wh}
+    \node[font=\scriptsize,anchor=west] at (2.9,2.65) {settlement};
+    \handrow{3.2}{2.1}{wood/W,brick/B,wheat/Wh,sheep/S}
+    \node[font=\footnotesize\bfseries,anchor=west,visible on=<2->] at (-0.3,1.0) {Your hand at the end of last turn (7 cards: safe)};
+    \only<2->{\handrow{0}{0.3}{ore/O,ore/O,ore/O,wheat/Wh,wheat/Wh}
+      \handrow{3.2}{0.3}{wood/W,sheep/S}}
+    \only<2->{\devcard{5.5,0.3}{YoP}}
+    \begin{scope}[visible on=<3->]
+      \draw[catanred,dashed,thick,rounded corners=2pt] (3.45,1.75) rectangle (4.45,2.45);
+      \node[callout,draw=catanred,anchor=west] (m) at (7.0,2.1) {missing: \brick\ + \wheat};
+    \end{scope}
+    \draw[catanarrow,visible on=<4->] (5.5,0.65) to[bend right=30] (4.0,1.72);
+    \node[callout,visible on=<4->,anchor=west] at (7.0,0.3) {Year of Plenty after the roll};
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \begin{itemize}
+    \item<4-> On your turn: roll, play Year of Plenty for \brick\ and \wheat, build both, win
+          -- with \emph{any} roll.
+    \item<5-> A 7 before your turn cannot hurt you. This is exactly the winning turn of
+          the example game later today.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Development card rules that decide endgames}
+  \begin{rulebox}[Dev card rules]
+  \begin{itemize}
+    \item At most \textbf{one} development card per turn, at any time during your
+          turn, including before you roll.
+    \item You may not play a card bought this turn, \textbf{except} a VP card
+          that gives you 10 points.
+    \item You win the moment you have 10\VP\ during your own turn.
+    \item Largest Army: at least 3 knights, and you must \emph{exceed} the holder.
+    \item Longest Road: at least 5 segments; ties keep the holder.
+  \end{itemize}
+  \end{rulebox}
+\end{frame}
+
+\begin{frame}{Last-turn tricks: knights and Road Building}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \textbf{Knight for Largest Army}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {1,2,3} {\node[circle,draw,fill=catanred!60,minimum size=5mm] at (0.65*\i,0.9) {};
+                           \node[circle,draw,fill=catanblue!60,minimum size=5mm] at (0.65*\i,0) {};}
+    \node[circle,draw,fill=catanblue!60,minimum size=5mm,visible on=<2->] at (2.6,0) {};
+    \node[font=\scriptsize,anchor=east] at (0.3,0.9) {rival 3};
+    \node[font=\scriptsize,anchor=east] at (0.3,0) {you};
+    \node[callout,visible on=<2->,anchor=west] at (3.1,0.45) {4 $>$ 3: $+2$ / $-2$};
+  \end{tikzpicture}
+  \begin{itemize}
+    \item<2-> Your fourth knight takes it. If that makes 10, win \emph{before} rolling.
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \textbf{Road Building for Longest Road}
+  \centering
+  \begin{tikzpicture}[x=0.42cm]
+    \foreach \i in {1,...,6} {\fill[catanred,draw=black] (\i-1,0.9) rectangle (\i-0.15,1.1);}
+    \foreach \i in {1,...,5} {\fill[catanblue,draw=black] (\i-1,0) rectangle (\i-0.15,0.2);}
+    \foreach \i in {6,7} {\fill[catanblue!50,draw=black,dashed,visible on=<3->] (\i-1,0) rectangle (\i-0.15,0.2);}
+    \node[font=\scriptsize,anchor=east] at (-0.2,1.0) {rival 6};
+    \node[font=\scriptsize,anchor=east] at (-0.2,0.1) {you 5};
+    \node[callout,visible on=<4->,anchor=west] at (7.3,0.55) {7 $>$ 6};
+  \end{tikzpicture}
+  \begin{itemize}
+    \item<3-> Two free roads: the most common ``out of nowhere'' win.
+    \item<4-> Count his road too: if he has 6, you need 7, not 6.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Last-turn tricks: Year of Plenty and Monopoly}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+    \begin{itemize}
+      \item<1-> \textbf{Year of Plenty} completes a build: two cards of your choice,
+            \emph{after} you see your roll. The perfect finisher for a city.
+      \item<2-> \textbf{Monopoly} completes a build: you need 2 \wheat\ and the table holds
+            plenty? Monopoly on \wheat\ finishes your city \emph{and} empties your rival's wheat.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanblue,fill=catanblue!20,circle,minimum size=1.1cm,font=\footnotesize\bfseries] (y) at (0,0) {you};
+    \begin{scope}[visible on=<2->]
+    \node[draw=catanred,fill=catanred!20,circle,minimum size=1cm,font=\scriptsize\bfseries] (s) at (-2,1.6) {rival};
+    \node[draw=catanorange,fill=catanorange!20,circle,minimum size=1cm,font=\scriptsize\bfseries] (o) at (0,2.2) {orange};
+    \node[draw=gray,fill=gray!10,circle,minimum size=1cm,font=\scriptsize\bfseries] (w) at (2,1.6) {white};
+    \draw[catanarrow] (s) -- node[left,font=\scriptsize] {3 Wh} (y);
+    \draw[catanarrowthin] (o) -- node[right,font=\scriptsize] {1} (y);
+    \draw[catanarrowthin] (w) -- node[right,font=\scriptsize] {0} (y);
+    \end{scope}
+    \devcard{1.4,-0.2}{Mono-\\poly}
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Two dev cards, one turn? No.}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\l in {0/before roll,2.6/roll,5.2/trade,7.8/build} {\node[phase,fill=gray!10,minimum width=2.3cm] at (\x,0) {\l};}
+    \node[font=\footnotesize\bfseries,anchor=east] at (-1.4,0) {Turn A};
+    \devcard{0,-1}{Knight}
+    \node[font=\scriptsize,anchor=west] at (0.4,-1) {takes Largest Army};
+    \devcard{5.2,-1}{Road\\Build.}
+    \draw[catanred,line width=2pt,visible on=<2->] (4.8,-1.35) -- (5.6,-0.65) (4.8,-0.65) -- (5.6,-1.35);
+    \node[callout,draw=catanred,visible on=<2->,anchor=west] at (6.0,-1) {second card: not allowed};
+    \begin{scope}[shift={(0,-2.6)},visible on=<3->]
+      \foreach \x/\l in {0/before roll,2.6/roll,5.2/trade,7.8/build} {\node[phase,fill=gray!10,minimum width=2.3cm] at (\x,0) {\l};}
+      \node[font=\footnotesize\bfseries,anchor=east] at (-1.4,0) {Turn B};
+      \devcard{0,-1}{Road\\Build.}
+      \node[font=\scriptsize,anchor=west] at (0.4,-1) {takes Longest Road};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  \begin{uncoverenv}<3->\begin{pitfall}[Two dev cards in one turn]
+    Only one development card per turn. If your plan needs two cards, it needs two turns.
+  \end{pitfall}\end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Staying quiet, and stopping your rival}
+\partslide{Part 4}{Staying quiet, and stopping your rival}
+
+\begin{frame}{Staying quiet at 8}{Your job is to be boring}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanred,fill=catanred!10,rounded corners=4pt,font=\footnotesize,align=center] (q) at (0,1.6) {``How many points\\do you have?''};
+    \draw[catanred,fill=catanred!10] (-0.2,1.05) -- (-0.5,0.7) -- (0.1,1.05);
+    \node[draw=catanblue,fill=catanblue!10,rounded corners=4pt,font=\footnotesize,align=center,visible on=<2->] (a) at (0.6,0) {``Seven.''};
+    \node[font=\scriptsize,text=gray,visible on=<2->] at (0.6,-0.6) {(true: 8)};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.62\textwidth}
+    \begin{itemize}
+      \item<1-> \textbf{Do not announce.} No ``I'm close'', no sighs, no grinning at your hand.
+      \item<2-> Answer ``how many points?'' with the visible number and nothing more.
+      \item<3-> \textbf{Hide VP cards} until the winning turn. A card bought at 7: knight or point?
+            Let them wonder.
+      \item<4-> \textbf{Do not overtake visibly.} If a build neither finishes the game nor
+            protects a winning path, is it worth the attention?
+      \item<5-> \textbf{Trade with the others, not the leader:} small, fair trades with the
+            trailing players.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Keep the winning resources diverse}{A Monopoly or a steal should never kill your turn}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.3,1.0) {Hand A};
+    \handrow{0}{0.3}{ore/O,ore/O,ore/O,ore/O,wheat/Wh}
+    \node[font=\footnotesize\bfseries,anchor=west] at (5.7,1.0) {Hand B};
+    \handrow{6}{0.3}{ore/O,ore/O,wheat/Wh,wood/W,brick/B}
+    \begin{scope}[visible on=<2->]
+      \devcard{-1.2,-1.0}{Mono:\\ore}
+      \foreach \i in {0,1,2,3} {\draw[catanred,line width=1.6pt] (0.5*\i-0.22,0.02) -- (0.5*\i+0.22,0.58) (0.5*\i-0.22,0.58) -- (0.5*\i+0.22,0.02);}
+      \foreach \i in {0,1} {\draw[catanred,line width=1.6pt] (6+0.5*\i-0.22,0.02) -- (6+0.5*\i+0.22,0.58) (6+0.5*\i-0.22,0.58) -- (6+0.5*\i+0.22,0.02);}
+      \node[callout,draw=catanred] at (1.0,-1.0) {loses 4: plan gone};
+      \node[callout,draw=catanblue] at (7.0,-1.0) {loses 2: survives};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \begin{itemize}
+    \item<3-> A diverse hand loses at most one useful card to a steal and survives any single Monopoly.
+    \item<3-> It also keeps several builds possible.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Stopping your rival: robber on his bottleneck}{Run \emph{his} paths-to-ten routine first}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \catanhex{0}{0}{ore}{8}
+    \catanhex{1}{0}{sheep}{4}
+    \catanhex{0}{1}{brick}{5}
+    \catanhex{-1}{1}{wood}{10}
+    \catanhex{-1}{0}{sheep}{11}
+    \catanhex{0}{-1}{wood}{3}
+    \catanhex{1}{-1}{wheat}{9}
+    \cityat{0}{0}{5}{catanred}
+    \settlementat{1}{0}{1}{catanred}
+    \only<2| handout:0>{\robberat{0}{0}\highlighthex{0}{0}{gray}}
+    \draw[catanred,line width=2pt,visible on=<2| handout:0>] (-0.5,-0.5) -- (0.5,0.5) (-0.5,0.5) -- (0.5,-0.5);
+    \only<3->{\robberat{1}{-1}\highlighthex{1}{-1}{catanaccent}}
+    \node[callout,visible on=<3->] (b) at (3.3,1.9) {his only wheat};
+    \draw[catanarrowthin,visible on=<3->] (b) -- (\hexcenter{1}{-1});
+    \node[callout,draw=gray,visible on=<2->] (c) at (1.9,-2.3) {ore city: more pips};
+    \draw[catanarrowthin,gray,visible on=<2->] (c) -- (\cornerpt{0}{0}{5});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+    \begin{itemize}
+      \item<1-> Which builds does he need? What is he missing? Which paths can you cut?
+      \item<2-> Not simply his highest-pip hex\ldots
+      \item<3-> \ldots but the hex that produces \alert{what he is missing} (Week 6).
+            He needs \wheat\ and has one wheat hex: that is the target.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Stopping your rival: the trade embargo}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanred,fill=catanred!20,circle,minimum size=1.2cm,font=\footnotesize\bfseries,align=center] (s) at (0,0) {rival\\8 VP};
+    \node[draw=catanblue,fill=catanblue!20,circle,minimum size=0.9cm,font=\scriptsize\bfseries] (y) at (-2.2,-1.4) {you};
+    \node[draw=catanorange,fill=catanorange!20,circle,minimum size=0.9cm,font=\scriptsize\bfseries] (o) at (0,2.1) {orange};
+    \node[draw=gray,fill=gray!10,circle,minimum size=0.9cm,font=\scriptsize\bfseries] (w) at (2.2,-1.4) {white};
+    \foreach \p in {y,o,w} {\draw[<->,thick,gray] (\p) -- (s);}
+    \begin{scope}[visible on=<2->]
+      \foreach \p/\a in {y/-147,o/90,w/-33} {\node[catanred,font=\Large\bfseries] at ($(s)!0.55!(\p)$) {$\times$};}
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+    \begin{itemize}
+      \item<1-> Do not trade with him -- Week 5's rule at its strongest.
+      \item<2-> Say it out loud, once, politely:\\
+            \emph{``He's at 8 with three dev cards; I'm not giving him anything.''}
+      \item<3-> Then the other two players stop feeding him as well.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Stopping your rival: take his last spot}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{wood}{4}
+    \catanhex{0}{1}{sheep}{9}
+    \catanhex{-1}{1}{brick}{10}
+    \catanhex{-1}{0}{ore}{5}
+    \catanhex{0}{-1}{sheep}{3}
+    \catanhex{1}{-1}{wood}{11}
+    \roadat{0}{0}{0}{catanred}
+    \roadat{-1}{1}{1}{catanblue}
+    \only<3->{\roadat{0}{0}{3}{catanblue}}
+    \settlementat{0}{0}{1}{catanred}
+    \settlementat{-1}{1}{2}{catanblue}
+    \spotat{0}{0}{5}{X}
+    \draw[catanarrowthin,catanred,dashed,visible on=<2->] (\cornerpt{0}{0}{0}) to[bend left=30] (\cornerpt{0}{0}{5});
+    \only<3->{\settlementat{0}{0}{4}{catanblue}}
+    \draw[catanred,line width=2pt,visible on=<3->] ($(\cornerpt{0}{0}{5})+(-0.2,-0.2)$) -- ($(\cornerpt{0}{0}{5})+(0.2,0.2)$) ($(\cornerpt{0}{0}{5})+(-0.2,0.2)$) -- ($(\cornerpt{0}{0}{5})+(0.2,-0.2)$);
+    \node[callout,visible on=<3->] (d) at (2.6,-2.6) {distance rule:\\X is dead};
+    \draw[catanarrowthin,visible on=<3->] (d) -- (\cornerpt{0}{0}{5});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+    \begin{itemize}
+      \item<1-> He has one legal spot left: X (\tok{6} \tok{4} \tok{9}).
+      \item<2-> His road already points at it.
+      \item<3-> A settlement \emph{on} it -- or next to it, by the distance rule --
+            removes a whole path.
+      \item<4-> In the endgame this is worth it even if your spot has only 4 pips.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Stopping your rival: specials, Monopoly, hidden points}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+    \begin{itemize}
+      \item<1-> \textbf{Contest his special cards.} One road that keeps yours longer, or a
+            settlement that cuts his road (Week 8): a 2- or 4-point swing.
+      \item<2-> \textbf{Monopoly on what he needs.} Collecting \ore\ for a city? Monopoly on
+            \ore\ ruins two or three of his turns and may finish your own build.
+      \item<3-> \textbf{Deduce his hidden points.} With 10 true points he would already
+            have won on his turn.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[node distance=5mm]
+    \node[flowbox,visible on=<3->] (a) {8 visible + 2 unknown dev cards};
+    \node[flowbox,below=of a,visible on=<4->] (b) {both VP cards? then 10 true};
+    \node[flowbox,below=of b,visible on=<5->] (c) {he would have won already};
+    \node[flowbox,below=of c,visible on=<6->,fill=catanblue!12,draw=catanblue] (d) {\textbf{at most 9 true}};
+    \draw[catanarrowthin,visible on=<4->] (a) -- (b);
+    \draw[catanarrowthin,visible on=<5->] (b) -- (c);
+    \draw[catanarrowthin,visible on=<6->] (c) -- (d);
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Make the table do the work}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanred,fill=catanred!20,circle,minimum size=1.2cm,font=\footnotesize\bfseries,align=center] (s) at (0,0) {rival\\leader};
+    \node[draw=catanblue,fill=catanblue!20,circle,minimum size=0.9cm,font=\scriptsize\bfseries] (y) at (-2.2,-1.5) {you};
+    \node[draw=catanorange,fill=catanorange!20,circle,minimum size=0.9cm,font=\scriptsize\bfseries] (o) at (-1.6,1.8) {orange};
+    \node[draw=gray,fill=gray!10,circle,minimum size=0.9cm,font=\scriptsize\bfseries] (w) at (2.2,-0.6) {white};
+    \draw[catanarrowthin,visible on=<1->] (y) -- node[below right,font=\tiny] {``he's at 8''} (s);
+    \draw[catanarrow,visible on=<2->] (o) -- node[above right,font=\tiny] {robber} (s);
+    \draw[catanarrow,visible on=<2->] (w) -- node[above,font=\tiny] {no trades} (s);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{versusrival}[Make the table do the work]
+    \begin{itemize}
+      \item<1-> You cannot stop a strong player alone. At 8--9 he is the leader, and the
+            other two are your natural allies.
+      \item<2-> Point out his score factually, the moment it matters; let them place their
+            robbers and refuse their trades.
+      \item<3-> Week 9: do not look like the leader. Now make sure everyone sees that
+            \emph{he} is.
+    \end{itemize}
+  \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{But do not over-defend}
+  \begin{pitfall}[Defending when you should be racing]
+    Defence costs tempo. A knight played on his hex is a knight not played for your
+    own army; a blocking settlement is a settlement not on a good spot.
+  \end{pitfall}
+  \vspace{2mm}
+  \centering
+  \begin{tikzpicture}
+    \node[flowbox,text width=4.5cm] (a) at (0,0) {Clearly faster than him?};
+    \node[flowbox,text width=4.5cm,fill=catanblue!12,draw=catanblue,visible on=<2->] (b) at (6.5,0) {keep racing; defend only with moves that also help you};
+    \draw[catanarrow,visible on=<2->] (a) -- node[above,font=\scriptsize] {yes} (b);
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \uncover<3->{How do you know who is faster? The race calculation -- next part.}
+\end{frame}
+
+% =====================================================================
+\section{The race calculation}
+\partslide{Part 5}{The race calculation}
+
+\begin{frame}{Race calculation in four steps}{How many turns do I need, and how many does he need?}
+  \centering
+  \begin{tikzpicture}[node distance=5mm]
+    \node[flowbox,text width=2.8cm,minimum height=1.6cm,visible on=<1->] (a) {\textbf{1. Fastest path}\\to 10; list the cards missing from the (tracked) hand};
+    \node[flowbox,text width=2.8cm,minimum height=1.6cm,right=of a,visible on=<2->] (b) {\textbf{2. Divide}\\rounds $\approx$ missing cards $\div$ production per round};
+    \node[flowbox,text width=2.8cm,minimum height=1.6cm,right=of b,visible on=<3->] (c) {\textbf{3. Trades}\\surplus at 4:1, 3:1, 2:1, or $\approx$1:1 if others trade};
+    \node[flowbox,text width=2.8cm,minimum height=1.6cm,right=of c,visible on=<4->] (d) {\textbf{4. Compare}\\largest number wins; compare in turns, mind who moves first};
+    \draw[catanarrow,visible on=<2->] (a) -- (b);
+    \draw[catanarrow,visible on=<3->] (b) -- (c);
+    \draw[catanarrow,visible on=<4->] (c) -- (d);
+  \end{tikzpicture}
+
+  \vspace{4mm}
+  \uncover<5->{Production from Week 1: a settlement on a $p$-pip hex yields about
+  $p/9$ cards per round; a city doubles that. Doable at the table in under a minute.}
+\end{frame}
+
+\begin{frame}{A worked race: the situation}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{workedexample}[Your rival: 8 visible]
+    \begin{itemize}
+      \item Needs two cities: 6 \ore, 4 \wheat.
+      \item Holds 3 \ore, 1 \wheat, 2 \brick, 1 \sheep.
+      \item Produces $\approx$1.5 \ore, 0.5 \wheat\ and 1.5 other cards per round.
+    \end{itemize}
+    \centering
+    \begin{tikzpicture}
+      \handrow{0}{0}{ore/O,ore/O,ore/O,wheat/Wh,brick/B,brick/B,sheep/S}
+    \end{tikzpicture}
+  \end{workedexample}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{uncoverenv}<2->\begin{workedexample}[You: 7 true (6 visible + VP)]
+    \begin{itemize}
+      \item Need 3 points: a city ($+1$) and two roads for Longest Road ($+2$).
+      \item Hold 1 \ore, 2 \wheat, 1 \wood, 1 \brick.
+      \item Produce $\approx$0.9 \ore, 1.0 \wood, 0.8 \brick\ per round.
+    \end{itemize}
+    \centering
+    \begin{tikzpicture}
+      \handrow{0}{0}{ore/O,wheat/Wh,wheat/Wh,wood/W,brick/B}
+    \end{tikzpicture}
+  \end{workedexample}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A worked race: the numbers}
+  \centering
+  \small
+  \begin{tabular}{@{}lllcc@{}}
+    \toprule
+    Player and situation & Missing & Bottleneck & Rate/round & Rounds \\
+    \midrule
+    You & 2O 1W 1B & ore & 0.9 & $\approx$2 \\
+    \uncover<2->{Rival, others trade with him} & \uncover<2->{3O 3Wh} & \uncover<2->{wheat} & \uncover<2->{$0.5 + 1.5 \approx 2$} & \uncover<2->{$\approx$1.5} \\
+    \uncover<3->{Rival, embargo (bank 4:1 only)} & \uncover<3->{3O 3Wh} & \uncover<3->{wheat} & \uncover<3->{$0.5 + 1.5/4 \approx 0.9$} & \uncover<3->{$\approx$3.5} \\
+    \uncover<4->{Rival, embargo + robber on wheat} & \uncover<4->{3O 3Wh} & \uncover<4->{wheat} & \uncover<4->{$\approx 0.4$} & \uncover<4->{5+} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{5mm}
+  \begin{tikzpicture}[x=1.6cm]
+    \draw[->] (0,0) -- (6.3,0) node[right,font=\scriptsize] {rounds};
+    \foreach \x in {0,...,6} {\draw (\x,0.06) -- (\x,-0.06) node[below,font=\tiny] {\x};}
+    \fill[catanblue!70] (0,0.25) rectangle (2,0.55);
+    \node[font=\scriptsize,anchor=east] at (0,0.4) {you};
+    \begin{scope}[visible on=<2->]
+      \fill[catanred!80] (0,0.7) rectangle (1.5,1.0);
+      \node[font=\scriptsize,anchor=east] at (0,0.85) {rival, trades};
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+      \fill[catanred!50] (0,1.15) rectangle (3.5,1.45);
+      \node[font=\scriptsize,anchor=east] at (0,1.3) {rival, embargo};
+    \end{scope}
+    \begin{scope}[visible on=<4->]
+      \fill[catanred!25] (0,1.6) rectangle (5,1.9);
+      \draw[->,catanred!60] (5,1.75) -- (5.8,1.75);
+      \node[font=\scriptsize,anchor=east] at (0,1.75) {+ robber};
+    \end{scope}
+    \draw[dashed,catanblue,visible on=<2->] (2,0) -- (2,2.1);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{From a vague feeling to a concrete plan}
+  \begin{itemize}
+    \item<1-> If the table trades with him, \alert{he wins the race}: 1.5 rounds against your 2.
+    \item<2-> Under an embargo, you are clearly ahead: 2 against 3.5.
+    \item<3-> With the robber also on his wheat, you have breathing room.
+  \end{itemize}
+  \vspace{2mm}
+  \begin{uncoverenv}<4->\begin{keyidea}[The plan that follows]
+    ``He's doing well'' became: \textbf{announce the embargo}, \textbf{put the robber on his
+    wheat} at the next opportunity, and \textbf{keep racing} for city plus Longest Road.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Turn order breaks ties}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \draw[gray,thick,->] (0,0) ++(80:1.6) arc (80:-250:1.6);
+    \node[draw=catanred,fill=catanred!25,circle,minimum size=0.9cm,font=\scriptsize\bfseries] at (90:1.6) {rival};
+    \node[draw=catanorange,fill=catanorange!25,circle,minimum size=0.9cm,font=\tiny\bfseries] at (0:1.6) {orange};
+    \node[draw=catanblue,fill=catanblue!25,circle,minimum size=0.9cm,font=\scriptsize\bfseries] at (-90:1.6) {you};
+    \node[draw=gray,fill=gray!10,circle,minimum size=0.9cm,font=\tiny\bfseries] at (180:1.6) {white};
+    \node[callout,visible on=<2->] at (0,0) {both need\\1 more turn};
+    \node[callout,draw=catanred,visible on=<3->] at (2.2,2.0) {he moves first:\\he wins};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+    \begin{itemize}
+      \item<1-> Compare in \emph{turns}, not just rounds.
+      \item<2-> If you both need ``one more turn'' and he moves before you,
+            \alert{he is the favourite}.
+      \item<3-> A tie in the race is a loss for whoever moves later.
+      \item<4-> So in a tie, \textbf{defend} -- while still pursuing your own path.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Low-pip bottlenecks are fragile}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \catanhex{0}{0}{wheat}{12}
+    \highlighthex{0}{0}{catanaccent}
+    \node[callout] at (0,-1.5) {his only wheat};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+    \begin{itemize}
+      \item<1-> His only wheat is a \tok{12}: 1 pip.
+      \item<2-> One roll: wheat with probability $\frac{1}{36}$.
+      \item<3-> A whole round (4 rolls): $1 - \left(\frac{35}{36}\right)^4 \approx 11\%$.
+      \item<4-> He will need trades -- so the embargo bites hard.
+      \item<5-> \textbf{Estimates are averages.} One \tok{6} or \tok{8} can deliver two cards
+            early: treat a race within half a round as a coin flip and hedge with moves
+            that help both attack and defence.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What follows from the numbers}
+  \centering
+  \begin{tikzpicture}
+    \node[flowbox,font=\small] (r) at (0,0) {race\\calculation};
+    \node[flowbox,text width=3.6cm,fill=catanblue!12,draw=catanblue,visible on=<2->] (a) at (5,1.7) {\textbf{You faster by a round or more}\\race; defend only for free};
+    \node[flowbox,text width=3.6cm,fill=catanwheat!25,draw=catanwheat!70!black,visible on=<3->] (b) at (5,0) {\textbf{Roughly equal}\\race, but spend your robber and trades on him};
+    \node[flowbox,text width=3.6cm,fill=catanred!15,draw=catanred,visible on=<4->] (c) at (5,-1.7) {\textbf{He is faster}\\defend now: robber, embargo, block, contest};
+    \draw[catanarrow,visible on=<2->] (r) -- (a.west);
+    \draw[catanarrow,visible on=<3->] (r) -- (b.west);
+    \draw[catanarrow,visible on=<4->] (r) -- (c.west);
+    \node[callout,visible on=<5->,anchor=west,text width=3.1cm] at (7.6,-1.7) {then replan your own path for the turns you bought};
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+\section{A full game, annotated}
+\partslide{Part 6}{A full game, annotated}
+
+\begin{frame}{Setup (Weeks 1--3)}{Seats: rival (red) 1st, Orange 2nd, you (blue) 3rd, White 4th}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.56]
+    \lectureboard
+    \only<2->{\roadat{1}{0}{5}{catanred}\settlementat{1}{0}{5}{catanred}}
+    \only<3->{\roadat{-1}{0}{2}{catanorange}\settlementat{-1}{0}{3}{catanorange}}
+    \only<4->{\roadat{-1}{1}{3}{catanblue}\settlementat{-2}{1}{5}{catanblue}}
+    \only<5->{\roadat{1}{1}{3}{catanwhite}\roadat{1}{-2}{0}{catanwhite}
+              \settlementat{1}{1}{3}{catanwhite}\settlementat{1}{-2}{0}{catanwhite}}
+    \only<6->{\roadat{-1}{2}{1}{catanblue}\settlementat{-1}{1}{5}{catanblue}}
+    \only<7->{\roadat{2}{0}{1}{catanorange}\settlementat{2}{0}{1}{catanorange}}
+    \only<8->{\roadat{0}{-1}{1}{catanred}\settlementat{0}{-1}{2}{catanred}}
+    \only<2| handout:0>{\highlighthex{1}{0}{catanred}\highlighthex{2}{0}{catanred}\highlighthex{1}{1}{catanred}}
+    \only<4| handout:0>{\highlighthex{-2}{1}{catanblue}\highlighthex{-1}{1}{catanblue}\highlighthex{-2}{2}{catanblue}}
+    \only<6| handout:0>{\highlighthex{-1}{1}{catanblue}\highlighthex{0}{1}{catanblue}\highlighthex{-1}{2}{catanblue}}
+    \only<8| handout:0>{\highlighthex{0}{-1}{catanred}\highlighthex{-1}{-1}{catanred}\highlighthex{0}{-2}{catanred}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \footnotesize
+  \begin{enumerate}
+    \item<2-> \textbf{Rival:} wood \tok{3}, ore \tok{8}, sheep \tok{5} = 11 pips. Classic strong opener on a red number.
+    \item<3-> Orange.
+    \item<4-> \textbf{You:} wood \tok{8}, ore \tok{3}, brick \tok{5} = 11 pips. Best remaining total, scarce \brick\ on a good number (Week 2).
+    \item<5-> White, twice (snake order).
+    \item<6-> \textbf{You:} ore \tok{3}, wheat \tok{4}, wheat \tok{6} = 10 pips. Two wheat hexes; your roads already meet (Week 3).
+    \item<7-> Orange.
+    \item<8-> \textbf{Rival:} brick \tok{6}, wheat \tok{12}, ore \tok{10}: strong \brick\ and \ore, almost no \wheat.
+  \end{enumerate}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Reading the setup}{Your plan and his weakness}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.56]
+    \lectureboard
+    \roadat{1}{0}{5}{catanred}\roadat{0}{-1}{1}{catanred}
+    \roadat{-1}{0}{2}{catanorange}\roadat{2}{0}{1}{catanorange}
+    \roadat{1}{1}{3}{catanwhite}\roadat{1}{-2}{0}{catanwhite}
+    \roadat{-1}{1}{3}{catanblue}\roadat{-1}{2}{1}{catanblue}
+    \settlementat{1}{0}{5}{catanred}\settlementat{0}{-1}{2}{catanred}
+    \settlementat{-1}{0}{3}{catanorange}\settlementat{2}{0}{1}{catanorange}
+    \settlementat{1}{1}{3}{catanwhite}\settlementat{1}{-2}{0}{catanwhite}
+    \settlementat{-2}{1}{5}{catanblue}\settlementat{-1}{1}{5}{catanblue}
+    \draw[catanarrow,catanblue,visible on=<2->] (\cornerpt{-1}{1}{4}) to[bend left=20] (\cornerpt{-1}{2}{3});
+    \node[callout,draw=catanblue,visible on=<2->] (h) at (-4.2,-2.6) {expand to\\the harbour};
+    \only<3->{\highlighthex{-1}{-1}{catanred}}
+    \node[callout,draw=catanred,visible on=<3->] (w) at (-3.6,2.6) {his only wheat:\\1 pip};
+    \draw[catanarrowthin,catanred,visible on=<3->] (w) -- (\hexcenter{-1}{-1});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+    \begin{itemize}
+      \item<1-> Your weakness is clear: \alert{no \sheep\ at all}.
+      \item<2-> Plan: wood--brick expansion toward the south-west coast and its
+            2:1 wheat harbour; buy \sheep\ with \wheat.
+      \item<3-> His bottleneck will be \wheat: a single \tok{12}.
+            Week 2's scarcity analysis, applied to \emph{him}.
+      \item<4-> Note it now: it decides the endgame.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Rounds 1--6 (Weeks 4--6)}{Tempo first, then the embargo}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.56]
+    \lectureboard
+    \roadat{1}{0}{5}{catanred}\roadat{0}{-1}{1}{catanred}
+    \roadat{-1}{0}{2}{catanorange}\roadat{2}{0}{1}{catanorange}
+    \roadat{1}{1}{3}{catanwhite}\roadat{1}{-2}{0}{catanwhite}
+    \roadat{-1}{1}{3}{catanblue}\roadat{-1}{2}{1}{catanblue}
+    \only<2->{\roadat{-1}{2}{2}{catanblue}}
+    \settlementat{0}{-1}{2}{catanred}
+    \settlementat{-1}{0}{3}{catanorange}\settlementat{2}{0}{1}{catanorange}
+    \settlementat{1}{1}{3}{catanwhite}\settlementat{1}{-2}{0}{catanwhite}
+    \settlementat{-2}{1}{5}{catanblue}\settlementat{-1}{1}{5}{catanblue}
+    \only<2->{\settlementat{-1}{2}{3}{catanblue}}
+    \only<1-2| handout:0>{\settlementat{1}{0}{5}{catanred}}
+    \only<3->{\cityat{1}{0}{5}{catanred}}
+    \node[callout,draw=catanblue,visible on=<2->] (a) at (-4.0,-2.4) {3\VP};
+    \draw[catanarrowthin,visible on=<2->] (a) -- (\cornerpt{-1}{2}{3});
+    \node[callout,draw=catanred,visible on=<3->] (b) at (4.2,-2.4) {city on ore 8};
+    \draw[catanarrowthin,visible on=<3->] (b) -- (\cornerpt{1}{0}{5});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \small
+    \begin{itemize}
+      \item<1-> \textbf{Rounds 1--3:} wood \tok{8} and brick \tok{5} deliver; road toward the coast.
+      \item<2-> Trade \wheat\ for \sheep\ with White, settle on wheat \tok{6} + brick \tok{5}
+            at the 2:1 wheat harbour: \textbf{3\VP}. Early settlement beats early city.
+      \item<3-> \textbf{Rounds 4--6:} rival builds a city on ore \tok{8} and buys dev cards.
+      \item<4-> You refuse his \wheat\ trades (``sorry, I need it'') and trade \wheat\ 2:1 at the harbour.
+      \item<5-> He rolls a 7: you hold only 6 cards and lose just one stolen card.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Rounds 7--10 (Weeks 7--8)}{Points and special cards}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.56]
+    \lectureboard
+    \roadat{1}{0}{5}{catanred}\roadat{0}{-1}{1}{catanred}
+    \roadat{-1}{0}{2}{catanorange}\roadat{2}{0}{1}{catanorange}
+    \roadat{1}{1}{3}{catanwhite}\roadat{1}{-2}{0}{catanwhite}
+    \roadat{-1}{1}{3}{catanblue}\roadat{-1}{2}{1}{catanblue}\roadat{-1}{2}{2}{catanblue}
+    \only<2->{\roadat{-1}{0}{4}{catanblue}\roadat{-2}{1}{5}{catanblue}}
+    \only<3->{\roadat{0}{-1}{0}{catanred}}
+    \only<4->{\roadat{-1}{2}{3}{catanblue}\roadat{1}{0}{0}{catanred}}
+    \cityat{1}{0}{5}{catanred}
+    \settlementat{-1}{0}{3}{catanorange}\settlementat{2}{0}{1}{catanorange}
+    \settlementat{1}{1}{3}{catanwhite}\settlementat{1}{-2}{0}{catanwhite}
+    \settlementat{-2}{1}{5}{catanblue}\settlementat{-1}{1}{5}{catanblue}\settlementat{-1}{2}{3}{catanblue}
+    \only<2->{\settlementat{-1}{1}{1}{catanblue}}
+    \only<1-2| handout:0>{\settlementat{0}{-1}{2}{catanred}}
+    \only<3->{\cityat{0}{-1}{2}{catanred}\settlementat{0}{-1}{0}{catanred}}
+    \only<4->{\settlementat{1}{0}{1}{catanred}}
+    \only<4->{\roadnum{-2}{1}{5}{1}\roadnum{-1}{0}{4}{2}\roadnum{-1}{1}{3}{3}\roadnum{-1}{2}{2}{4}\roadnum{-1}{2}{3}{5}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \small
+    \begin{itemize}
+      \item<2-> \textbf{Rounds 7--9:} two roads north, a weak settlement on ore \tok{3} + wood \tok{11}:
+            \textbf{4\VP}. Low pips, but a point and a road anchor.
+      \item<3-> Rival: second city, plus a settlement on brick \tok{6}, sheep \tok{4}, sheep \tok{2}.
+      \item<4-> \textbf{Round 10:} a fifth segment in one chain: \alert{Longest Road}, \textbf{6\VP}.
+      \item<5-> Rival plays his third knight (Largest Army) and settles on wood \tok{3}, brick \tok{10},
+            sheep \tok{4}: \textbf{8 visible}.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Rounds 11--12 (Weeks 7--9)}{City, knight, hidden point}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.56]
+    \lectureboard
+    \roadat{1}{0}{5}{catanred}\roadat{0}{-1}{1}{catanred}\roadat{0}{-1}{0}{catanred}\roadat{1}{0}{0}{catanred}
+    \roadat{-1}{0}{2}{catanorange}\roadat{2}{0}{1}{catanorange}
+    \roadat{1}{1}{3}{catanwhite}\roadat{1}{-2}{0}{catanwhite}
+    \roadat{-1}{1}{3}{catanblue}\roadat{-1}{2}{1}{catanblue}\roadat{-1}{2}{2}{catanblue}
+    \roadat{-1}{0}{4}{catanblue}\roadat{-2}{1}{5}{catanblue}\roadat{-1}{2}{3}{catanblue}
+    \only<4->{\roadat{-1}{2}{4}{catanblue}}
+    \cityat{1}{0}{5}{catanred}\cityat{0}{-1}{2}{catanred}
+    \settlementat{0}{-1}{0}{catanred}\settlementat{1}{0}{1}{catanred}
+    \cityat{-1}{0}{3}{catanorange}\settlementat{2}{0}{1}{catanorange}
+    \settlementat{1}{1}{3}{catanwhite}\settlementat{1}{-2}{0}{catanwhite}
+    \settlementat{-1}{1}{5}{catanblue}\settlementat{-1}{2}{3}{catanblue}\settlementat{-1}{1}{1}{catanblue}
+    \only<1| handout:0>{\settlementat{-2}{1}{5}{catanblue}}
+    \only<2->{\cityat{-2}{1}{5}{catanblue}}
+    \only<3->{\robberat{2}{0}\highlighthex{2}{0}{black}}
+    \only<4->{\spotat{-1}{2}{5}{E}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \small
+    \begin{itemize}
+      \item<2-> City on your wood \tok{8} settlement: \textbf{7 visible}. Then three dev cards.
+      \item<3-> A knight: robber on his ore \tok{8} city.
+      \item<3-> A VP card: kept hidden. \textbf{8 true}.
+      \item<4-> A sixth road toward the coastal spot E: Longest Road is safer and one more
+            settlement spot is open.
+      \item<5-> (The third card is the Year of Plenty, bought last turn -- you will see why.)
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Start of your winning turn}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.56]
+    \lectureboard
+    \roadat{1}{0}{5}{catanred}\roadat{0}{-1}{1}{catanred}\roadat{0}{-1}{0}{catanred}\roadat{1}{0}{0}{catanred}
+    \roadat{-1}{0}{2}{catanorange}\roadat{2}{0}{1}{catanorange}
+    \roadat{1}{1}{3}{catanwhite}\roadat{1}{-2}{0}{catanwhite}
+    \roadat{-1}{1}{3}{catanblue}\roadat{-1}{2}{1}{catanblue}\roadat{-1}{2}{2}{catanblue}
+    \roadat{-1}{0}{4}{catanblue}\roadat{-2}{1}{5}{catanblue}\roadat{-1}{2}{3}{catanblue}\roadat{-1}{2}{4}{catanblue}
+    \cityat{1}{0}{5}{catanred}\cityat{0}{-1}{2}{catanred}
+    \settlementat{0}{-1}{0}{catanred}\settlementat{1}{0}{1}{catanred}
+    \cityat{-1}{0}{3}{catanorange}\settlementat{2}{0}{1}{catanorange}
+    \settlementat{1}{1}{3}{catanwhite}\settlementat{1}{-2}{0}{catanwhite}
+    \cityat{-2}{1}{5}{catanblue}
+    \settlementat{-1}{1}{5}{catanblue}\settlementat{-1}{2}{3}{catanblue}\settlementat{-1}{1}{1}{catanblue}
+    \robberat{2}{0}
+    \spotat{-1}{2}{5}{E}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \vpbar{0}{you}{7}{1}{catanblue}
+    \vpbar{1.4}{rival}{8}{0}{catanred}
+    \node[font=\tiny,left] at (0,3) {10};
+    \node[font=\scriptsize,anchor=west,align=left] at (2.6,2.4) {\textbf{You:} 1 city, 3 settlements,\\Longest Road (6) = 7 visible\\+ hidden VP card = 8 true};
+    \node[font=\scriptsize,anchor=west,align=left,visible on=<2->] at (2.6,1.1) {\textbf{Rival:} 2 cities, 2 settlements,\\Largest Army = 8 visible};
+    \node[font=\scriptsize,anchor=west,align=left,visible on=<3->] at (2.6,0.1) {\textbf{E:} your target spot};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Reading the position (Week 9): your rival}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+    \begin{itemize}
+      \item<1-> 8 visible. Bought 5 dev cards, played 3 knights: 2 unknown.
+      \item<2-> He cannot hold 2 VP cards, or he would have won: \alert{at most 9 true}.
+      \item<3-> He needs at least one city (3 \ore, 2 \wheat).
+      \item<4-> Tracking says he holds 3 \brick, 2 \sheep, 1 \ore.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \devcard{0,0}{Knight}\devcard{0.7,0}{Knight}\devcard{1.4,0}{Knight}
+    \devcard{2.3,0}{?}\devcard{3.0,0}{?}
+    \node[font=\tiny] at (0.7,-0.5) {played};
+    \node[font=\tiny] at (2.65,-0.5) {unknown};
+    \begin{scope}[visible on=<4->]
+    \handrow{0}{-1.4}{brick/B,brick/B,brick/B,sheep/S,sheep/S,ore/O}
+    \node[font=\tiny] at (1.25,-1.95) {his tracked hand};
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \vspace{2mm}
+  \uncover<5->{
+  \centering\footnotesize
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Cards per round & \wood & \brick & \sheep & \wheat & \ore \\
+    \midrule
+    Rival (robber on ore \tok{8}) & 0.67 & 2.00 & 1.67 & \textbf{0.22} & 0.67 \\
+    You & 1.33 & 1.33 & 0.00 & 1.44 & 0.89 \\
+    \bottomrule
+  \end{tabular}\par}
+\end{frame}
+
+\begin{frame}{Reading the position: why you must win now}
+  \begin{columns}[c]
+  \begin{column}{0.52\textwidth}
+    \begin{itemize}
+      \item<1-> His \wheat\ is starved: a single 1-pip \tok{12}, doubled by his city:
+            2/9 of a card per round.
+      \item<2-> With nobody trading with him, he needs two or three rounds of 4:1 bank
+            trades for the 2 \wheat\ and 2 \ore.
+      \item<3-> But if he holds a VP card and somebody gives him \wheat, he could win
+            \alert{next turn}.
+    \end{itemize}
+    \uncover<4->{\textbf{You cannot let the game go round again.}}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{uncoverenv}<5->\begin{workedexample}[You]
+    \begin{itemize}
+      \item 3 \ore, 2 \wheat, 1 \wood, 1 \sheep: 7 cards, safe against a 7.
+      \item A Year of Plenty bought last turn.
+      \item At 7 visible for two rounds; nobody targets you -- they all watch his 8.
+    \end{itemize}
+  \end{workedexample}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The winning turn (Week 10)}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.56]
+    \lectureboard
+    \roadat{1}{0}{5}{catanred}\roadat{0}{-1}{1}{catanred}\roadat{0}{-1}{0}{catanred}\roadat{1}{0}{0}{catanred}
+    \roadat{-1}{0}{2}{catanorange}\roadat{2}{0}{1}{catanorange}
+    \roadat{1}{1}{3}{catanwhite}\roadat{1}{-2}{0}{catanwhite}
+    \roadat{-1}{1}{3}{catanblue}\roadat{-1}{2}{1}{catanblue}\roadat{-1}{2}{2}{catanblue}
+    \roadat{-1}{0}{4}{catanblue}\roadat{-2}{1}{5}{catanblue}\roadat{-1}{2}{3}{catanblue}\roadat{-1}{2}{4}{catanblue}
+    \cityat{1}{0}{5}{catanred}\cityat{0}{-1}{2}{catanred}
+    \settlementat{0}{-1}{0}{catanred}\settlementat{1}{0}{1}{catanred}
+    \cityat{-1}{0}{3}{catanorange}\settlementat{2}{0}{1}{catanorange}
+    \settlementat{1}{1}{3}{catanwhite}\settlementat{1}{-2}{0}{catanwhite}
+    \cityat{-2}{1}{5}{catanblue}
+    \settlementat{-1}{2}{3}{catanblue}\settlementat{-1}{1}{1}{catanblue}
+    \only<-2| handout:0>{\settlementat{-1}{1}{5}{catanblue}}
+    \only<3->{\cityat{-1}{1}{5}{catanblue}}
+    \only<-3| handout:0>{\spotat{-1}{2}{5}{E}}
+    \only<4->{\settlementat{-1}{2}{5}{catanblue}}
+    \robberat{2}{0}
+    \only<2| handout:0>{\highlighthex{-2}{2}{catanaccent}}
+    \node[callout,visible on=<2| handout:0>] (r) at (-4.3,-2.4) {roll: 5};
+    \draw[catanarrowthin,visible on=<2| handout:0>] (r) -- (\hexcenter{-2}{2});
+    \node[callout,draw=catanblue,font=\small\bfseries,visible on=<5->] at (2.6,-3.6) {10\VP: you win!};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \footnotesize
+  \begin{enumerate}
+    \item<1-> \textbf{Before rolling:} nothing to play; Year of Plenty is better after the roll.
+    \item<2-> \textbf{Roll a 5:} city on brick \tok{5} gives 2 \brick, settlement there 1 more.
+    \item<3-> \textbf{City} on ore \tok{3} / wheat \tok{4} / wheat \tok{6}: 8 visible, 9 true.
+    \item<4-> \textbf{Year of Plenty:} \wheat\ (+ a spare \wood). \textbf{Settlement at E}:
+          wheat \tok{6}, sheep \tok{11} -- finally \sheep.
+    \item<5-> \textbf{Reveal the VP card:} 2 cities (4) + 3 settlements (3) + Longest Road (2)
+          + VP card (1) = \textbf{10}.
+  \end{enumerate}
+  \vspace{1mm}
+  \begin{tikzpicture}
+    \node[font=\scriptsize\bfseries,anchor=east] at (-0.3,0) {hand:};
+    \only<1| handout:0>{\handrow{0}{0}{ore/O,ore/O,ore/O,wheat/Wh,wheat/Wh,wood/W,sheep/S}\devcard{3.7,0}{YoP}}
+    \only<2| handout:0>{\handrow{0}{0}{ore/O,ore/O,ore/O,wheat/Wh,wheat/Wh,wood/W,brick/B,brick/B,brick/B,sheep/S}\devcard{5.2,0}{YoP}}
+    \only<3| handout:0>{\handrow{0}{0}{wood/W,brick/B,brick/B,brick/B,sheep/S}\devcard{2.7,0}{YoP}}
+    \only<4| handout:0>{\handrow{0}{0}{wood/W,brick/B,brick/B}\node[font=\scriptsize,anchor=west] at (1.3,0) {(spare cards)};}
+    \only<5>{\devcard{0.1,0}{VP}\node[font=\scriptsize,anchor=west] at (0.5,0) {revealed};}
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Why this worked}
+  \begin{workedexample}[Safe regardless of the roll]
+    Without the 5, Year of Plenty would simply have been \brick\ and \wheat.
+    The win did not depend on the dice at all.
+  \end{workedexample}
+  \begin{itemize}
+    \item<2-> You stored two resources in a development card a turn earlier.
+    \item<3-> You kept your hand at exactly 7 cards and hid a VP card.
+    \item<4-> You stayed at 7 visible while the table watched your rival.
+    \item<5-> You cut his wheat with the robber and the embargo.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Ten weeks, one win}{Each week contributed one piece}
+  \centering
+  \begin{tikzpicture}
+    \foreach \w/\t [count=\i] in {
+        1/{counted pips: 11-pip start},
+        2/{scarce \brick\ on a good number},
+        3/{second pick: roads meet, 2 wheat},
+        4/{early settlement at the harbour},
+        5/{refused his wheat trades},
+        6/{6 cards on his 7; robber on ore 8},
+        7/{hidden VP; Year of Plenty stored},
+        8/{Longest Road with 6 segments},
+        9/{read his hand; stayed at 7 visible},
+        10/{one jump from 8 to 10}} {
+      \pgfmathtruncatemacro{\col}{mod(\i-1,5)}
+      \pgfmathtruncatemacro{\row}{(\i-1)/5}
+      \node[flowbox,text width=2.3cm,minimum height=1.45cm,visible on=<\i->] at (\col*2.75,-\row*1.8)
+        {\textbf{Week \w}\\[1pt]\scriptsize \t};
+    }
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+\section{The per-turn checklist and how to keep improving}
+\partslide{Part 7}{The per-turn checklist and how to keep improving}
+
+\begin{frame}{The per-turn checklist}{Strong players are not smarter on every turn; they forget fewer things}
+  \centering
+  \begin{tikzpicture}
+    \foreach \l/\k/\c [count=\i] in {Before rolling/robber? win now?/catansea,
+                                After rolling/7: rob the leader; track/catanwheat,
+                                Trading/not with the leader/catansheep,
+                                Building/finish or keep 2 paths/catanbrick,
+                                End of turn/7 cards? diverse? visible?/catanore} {
+      \node[phase,fill=\c!35,minimum width=2.5cm,visible on=<\i->] (p\i) at (2.8*\i,0) {\l};
+      \node[font=\scriptsize,text width=2.5cm,align=center,visible on=<\i->] at (2.8*\i,-0.95) {\k};
+    }
+    \foreach \i in {1,...,4} {\pgfmathtruncatemacro{\j}{\i+1}\draw[catanarrowthin,visible on=<\j->] (p\i) -- (p\j);}
+    \draw[catanarrowthin,dashed,visible on=<6->] (p5.north) to[bend right=15] node[above,font=\scriptsize] {next turn} (p1.north);
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \uncover<6->{Run this list until it becomes automatic. Details on the next two slides.}
+\end{frame}
+
+\begin{frame}{Every turn (1/2)}
+  \begin{keyidea}[Before rolling]
+    \begin{itemize}
+      \item Is the robber on my hex? Play a knight now if so (or if it takes Largest Army and wins).
+      \item Can I win this turn with what I hold? Count true points.
+    \end{itemize}
+  \end{keyidea}
+  \begin{keyidea}[After rolling, and trading]
+    \begin{itemize}
+      \item On a 7: robber on the leader's bottleneck hex; steal from the leader (usually
+            your rival), not from the weakest player. Update the hand tracking.
+      \item Never trade with the leader. With the others: fair or slightly generous.
+            Harbour before bank; does a trade open two paths?
+    \end{itemize}
+  \end{keyidea}
+\end{frame}
+
+\begin{frame}{Every turn (2/2)}
+  \begin{keyidea}[Building]
+    \begin{itemize}
+      \item Before 7\VP: production first (settlement, city, then dev cards).
+      \item From 7\VP: run the paths-to-ten routine; build what finishes or keeps two paths open.
+      \item Check the special cards: how far am I from taking or losing them?
+    \end{itemize}
+  \end{keyidea}
+  \begin{keyidea}[End of turn]
+    \begin{itemize}
+      \item 7 cards or fewer? If not, is the risk deliberate?
+      \item Is my hand diverse enough to survive a Monopoly or a steal?
+      \item What does the table see? Do I look like the leader?
+    \end{itemize}
+  \end{keyidea}
+\end{frame}
+
+\begin{frame}{How to keep improving}{He is still learning too}
+  \begin{itemize}
+    \item<1-> \textbf{Two-minute review after every game:} starting spots and pip totals,
+          the turn you reached 7\VP, who won and on which turn, and the one decision you
+          would change. Reread the notes monthly.
+    \item<2-> \textbf{Deliberate practice, one theme per game:} ``tonight I track every dev card'',
+          ``tonight I count paths to ten from 6\VP''.
+    \item<3-> \textbf{Play different seats.} Seat 1 and seat 4 set up very differently (Week 3):
+          rotate the start player.
+    \item<4-> \textbf{Play different strategies:} ore--wheat--sheep, wood--brick, harbour.
+          A predictable player is easy to beat.
+    \item<5-> \textbf{Ask your rival} why he made his key moves. Strong players love explaining.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{He adapts too}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=catanblue,fill=catanblue!20,circle,minimum size=1.1cm,font=\footnotesize\bfseries] (y) at (0,0) {you};
+    \node[draw=catanred,fill=catanred!20,circle,minimum size=1.1cm,font=\footnotesize\bfseries] (s) at (0,2.4) {rival};
+    \draw[catanarrow,catanred,visible on=<2->] (s) -- node[right,font=\scriptsize] {robs you first} (y);
+    \node[font=\scriptsize,visible on=<2->] at (0,-0.9) {fewer trades with you};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+  \begin{versusrival}[He adapts too]
+    \begin{itemize}
+      \item<1-> After you beat him two or three times, he will treat you as the main threat.
+      \item<2-> He trades less with you and robs you first. That is a compliment.
+      \item<3-> It is also your signal to lean harder on Week 9: look weaker than you are,
+            and let the other players worry about him.
+    \end{itemize}
+  \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{The whole course on one page}
+\partslide{Cheat sheet}{The whole course on two slides}
+
+\begin{frame}{Cheat sheet (1/2): Weeks 1--5}
+  \footnotesize
+  \setlength{\leftmargini}{1.1em}
+  \begin{columns}[T]
+  \begin{column}{0.32\textwidth}
+    \textbf{\color{catanaccent}Week 1: Dice and probability}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item P(roll) = pips/36; 7 comes $\frac{1}{6}$ of the time.
+      \item $p$ pips $\approx p/9$ cards per round (4 players); city doubles.
+      \item \tok{6}, \tok{8}: 5 pips; 58 pips on the board.
+    \end{itemize}
+    \vspace{1mm}
+    \textbf{\color{catanaccent}Week 2: Starting spots}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item Score spots by pips; 11--13 is excellent.
+      \item Diversity beats a single big number.
+      \item Value scarce resources (usually \brick, \ore) more.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \textbf{\color{catanaccent}Week 3: Second settlement}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item Snake draft: plan both picks together.
+      \item One plan: ore--wheat--sheep, wood--brick, or harbour.
+      \item Second settlement's starting cards matter for turn 1.
+    \end{itemize}
+    \vspace{1mm}
+    \textbf{\color{catanaccent}Week 4: Early game and tempo}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item Production compounds: build it early.
+      \item Land race: claim your next spot before it is gone.
+      \item Plan the first two builds before your first roll.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \textbf{\color{catanaccent}Week 5: Trading}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item Bank 4:1, generic harbour 3:1, specific 2:1.
+      \item Never trade with the leader.
+      \item Trade to open a build now, not ``for later''.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Cheat sheet (2/2): Weeks 6--10}
+  \footnotesize
+  \setlength{\leftmargini}{1.1em}
+  \begin{columns}[T]
+  \begin{column}{0.32\textwidth}
+    \textbf{\color{catanaccent}Week 6: Robber and 7}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item End turns with 7 cards or fewer.
+      \item Robber on the leader's best or bottleneck hex.
+      \item Steal from the leader and from fat hands.
+    \end{itemize}
+    \vspace{1mm}
+    \textbf{\color{catanaccent}Week 7: Development cards}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item 25: 14 knights, 5 VP, 2 road building, 2 year of plenty, 2 monopoly.
+      \item One per turn; not the turn bought (except a winning VP).
+      \item Hidden VP cards are stealth points.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \textbf{\color{catanaccent}Week 8: Longest Road, Largest Army}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item 2\VP\ each; taking one is a 4-point swing.
+      \item Road: 5+ segments, ties keep holder; can be cut.
+      \item Army: 3+ knights, must exceed the holder.
+    \end{itemize}
+    \vspace{1mm}
+    \textbf{\color{catanaccent}Week 9: Reading the table}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item Track his hand and dev card purchases.
+      \item Don't look like the leader; make sure he does.
+      \item Point out his score at the right moment.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \textbf{\color{catanaccent}Week 10: The endgame}
+    \begin{itemize}\setlength{\itemsep}{0pt}
+      \item At 7\VP\ count paths to 10.
+      \item Jump from 8 to 10; avoid 9 visible.
+      \item Store resources in dev cards; stay at 7 cards.
+      \item Race: missing cards $\div$ production.
+      \item Stop him: robber on bottleneck, embargo, block, contest specials.
+      \item One dev card per turn: two-card plans need two turns.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The five commandments}
+  \centering
+  \begin{tikzpicture}
+    \foreach \t [count=\i] in {Count pips before you place.,Never feed the leader.,
+        {Hold 7, not 8.},Count your paths to ten every turn from 7\VP.,{Win in one jump, quietly.}} {
+      \begin{scope}[shift={(0,-1.0*\i)},visible on=<\i->]
+        \draw[fill=catanaccent,draw=black!70] (30:0.38) -- (90:0.38) -- (150:0.38) -- (210:0.38) -- (270:0.38) -- (330:0.38) -- cycle;
+        \node[text=white,font=\small\bfseries] at (0,0) {\i};
+        \node[anchor=west,font=\large] at (0.6,0) {\t};
+      \end{scope}
+    }
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+\section{Homework and summary}
+
+\begin{frame}{Homework}
+  \begin{practice}
+  \begin{itemize}
+    \item \textbf{Paths to ten.} From the moment anyone reaches 7\VP, list your paths to 10 on
+          your turn: cost, missing cards, rounds. Do the same for your rival once per round.
+    \item \textbf{One-jump win.} Try to win with a single turn of 2+ points from 8 true (or 7
+          visible). If you failed, note the turn you spent at 9 visible.
+    \item \textbf{Hand discipline.} Count the turns you end with 8+ cards. Target: zero, unless deliberate.
+    \item \textbf{One race calculation} when your rival reaches 8: his rounds and yours. Check it afterwards.
+    \item \textbf{Checklist} next to you for the first two games.
+    \item \textbf{After each game:} the two-minute review.
+  \end{itemize}
+  \end{practice}
+\end{frame}
+
+\begin{frame}{Summary (1/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item The endgame starts around 7\VP: switch from growing to counting.
+    \item True versus visible points: the gap is your stealth budget; 9 visible is
+          the most dangerous score.
+    \item List every path to 10 with cost, missing cards and rounds; collect for two
+          paths that share resources.
+    \item Special cards are often the cheapest 2\VP; never forget them.
+    \item Assemble the winning turn in advance and jump from 8 to 10 at once.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+\begin{frame}{Summary (2/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Manage the 7-risk: a round brings at least one 7 about 52\% of the time; hold
+          7 cards and store resources in development cards.
+    \item One development card per turn; a card bought this turn cannot be played,
+          except a winning VP card.
+    \item Stop your rival: robber on his bottleneck, embargo, block his spot, contest his specials.
+    \item Race calculation: missing cards $\div$ production, adjusted for trading; compare
+          in turns and remember who moves first.
+    \item Keep improving: review every game, one theme at a time, rotate seats and strategies.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+
+\begin{frame}{Quiz (1/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{1}
+    \item Roughly when does the endgame begin, in the sense of this lecture?
+    \begin{choices}
+      \item When the first city is built.
+      \item When any player reaches about 7\VP.
+      \item Only when someone shows 9 visible points.
+      \item When the development card deck is empty.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{2}
+    \item From scratch, which gives $+2$\VP\ for the fewest resource cards, assuming all are possible?
+    \begin{choices}
+      \item Two city upgrades.
+      \item A city and a settlement (no roads needed).
+      \item Two roads that take Longest Road from your rival.
+      \item Two settlements (no roads needed).
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (2/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{3}
+    \item You end your turn with exactly 7 cards and the next player rolls a 7.
+          What happens to your hand?
+    \begin{choices}
+      \item You discard 3 cards.
+      \item You discard 4 cards.
+      \item Nothing, unless the robber's mover steals one card from you.
+      \item You discard 1 card.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{4}
+    \item In a 4-player game, what is the probability that at least one 7 is rolled
+          during one round (four rolls)? Show the calculation.
+    \item Which development card bought this turn may you use this same turn?
+    \begin{choices}
+      \item A knight, if it takes Largest Army.
+      \item Road Building, if it takes Longest Road.
+      \item A victory point card, if it brings you to 10\VP.
+      \item None of them, ever.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (3/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{6}
+    \item You want to play a knight to take Largest Army and Road Building to take
+          Longest Road. What is true?
+    \begin{choices}
+      \item You can play both in the same turn if you have not rolled yet.
+      \item You can play both in the same turn after rolling.
+      \item Only one development card per turn, so this takes two turns.
+      \item You can play both if together they win the game.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{7}
+    \item Your rival holds Largest Army with 3 played knights; you have played 3.
+          You play a fourth knight. What happens?
+    \begin{choices}
+      \item Nothing: you need 5 knights to take it.
+      \item You take Largest Army: $+2$\VP\ for you, $-2$\VP\ for him.
+      \item You share Largest Army and each have 1\VP.
+      \item He keeps it: ties and near-ties stay with the holder.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (4/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{8}
+    \item Your rival holds Longest Road with 6 segments. You build your road from 5 to 6
+          segments. Who holds Longest Road now, and how long must your road be to take it?
+    \item Your rival needs 3 more \wheat. Under an embargo he gets about $\frac{1}{3}$ \wheat\
+          per round from production and bank trades. Roughly how many rounds does he need for
+          the wheat? And if the table trades him about 2 \wheat\ per round?
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{10}
+    \item Your rival is at 9 visible and needs \wheat\ for his final city. His best hex is an
+          ore \tok{8} city; his only wheat is a settlement on a wheat \tok{9}. Where should
+          your robber go?
+    \begin{choices}
+      \item On the ore \tok{8}: it has the most pips.
+      \item On the wheat \tok{9}: it is his bottleneck.
+      \item On the desert, to avoid making enemies.
+      \item On the weakest player's hex: easiest to steal from.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (5/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{11}
+    \item Why should you keep your winning resources diverse at 8\VP?
+    \begin{choices}
+      \item The bank runs out of a single resource quickly.
+      \item A Monopoly or a steal then costs you less, and several winning paths stay open.
+      \item The rules forbid holding more than 3 of one resource.
+      \item Diverse hands are discarded at a lower rate on a 7.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{12}
+    \item You have 2 cities, 2 settlements and a hidden VP card (7 true points). Your rival
+          holds Longest Road with 5 segments; your longest road is 4. You hold 3 \ore,
+          1 \wheat, 1 \wood, 1 \brick. Which combination of builds reaches 10\VP\ with the
+          fewest additional cards, and which cards are missing?
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (6/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{13}
+    \item You are at 8 true points, 7 visible. Your rival asks how close you are. Best response?
+    \begin{choices}
+      \item ``I'm at 8, one good turn away.''
+      \item Tell him your visible 7 and nothing more.
+      \item Reveal your VP card to show you are honest.
+      \item Refuse to say how many visible points you have.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{14}
+    \item You and your rival each need exactly one more turn of resources. He moves
+          immediately before you. What should you do?
+    \begin{choices}
+      \item Nothing special: the race is equal.
+      \item Defend now: he moves first and wins ties.
+      \item Build towards 9 visible to scare him.
+      \item Hold more cards so you can win faster.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (7/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{15}
+    \item You have just rolled. You hold 3 \ore, 1 \wheat, 1 \wood, 1 \brick, 1 \sheep\
+          and a Year of Plenty bought last turn. You want a city and a settlement. Which two
+          resources do you take, and how many cards do you hold after both builds?
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{16}
+    \item According to the per-turn checklist, which belongs \emph{before} you roll?
+    \begin{choices}
+      \item Checking whether the robber is on your hex and playing a knight.
+      \item Updating the tracking of who received which resources.
+      \item Asking for trades.
+      \item Deciding whether you end the turn with 7 cards or fewer.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (8/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{17}
+    \item Explain why ``never trade with the leader'' matters even more in the endgame
+          than in the early game.
+    \item You need 2 \wheat\ to complete your winning city, and your rival has been
+          hoarding \wheat. Which card is ideal?
+    \begin{choices}
+      \item A knight, to steal one random card.
+      \item Road Building.
+      \item Monopoly on \wheat.
+      \item A victory point card.
+    \end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{19}
+    \item Name three components of the post-game review routine from this lecture.
+    \item In the annotated example game, why was your winning turn safe regardless of
+          what you rolled, and why did you not do it one turn earlier?
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+
+\begin{frame}{Solutions (1/6)}
+  \begin{solutions}{1}
+    \item \answer{(b)} Around 7\VP\ the question becomes ``what gets me to ten?''. Waiting for
+          9 visible is far too late: a strong player jumps from 8 to 10 without ever showing 9.
+    \item \answer{(c)} Two roads cost 4 cards (2 \wood, 2 \brick) and give 2\VP\ at once. Two
+          cities cost 10, a city plus a settlement 9, two settlements 8.
+    \item \answer{(c)} Only players with more than 7 cards (8 or more) discard. With exactly 7
+          you are safe; at most one card can be stolen.
+    \item \answer{About 52\%.} No 7 in one roll: $\frac{5}{6}$; in four rolls
+          $\left(\frac{5}{6}\right)^4 \approx 0.48$; so at least one 7: $1 - 0.48 = 0.52$.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/6)}
+  \begin{solutions}{5}
+    \item \answer{(c)} A VP card bought this turn may be revealed if it gives you 10\VP. Every
+          other card, knights and Road Building included, must wait for a later turn.
+    \item \answer{(c)} At most one development card per turn, at any point in the turn. Rolling
+          or not, winning or not, changes nothing.
+    \item \answer{(b)} You must exceed the holder's count: 4 $>$ 3, so the 2\VP\ move from him to
+          you (a 4-point swing). There is no sharing.
+    \item \answer{He keeps it; you need 7 segments.} Ties keep the current holder, so at 6
+          against 6 nothing changes. You must exceed his 6.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/6)}
+  \begin{solutions}{9}
+    \item \answer{About 9 rounds under embargo; about 1.5 with trades.} $3 \div \frac{1}{3} = 9$
+          and $3 \div 2 = 1.5$: the embargo multiplies his time by about six.
+    \item \answer{(b)} The wheat \tok{9} is what stands between him and his last city. Blocking
+          the ore costs him cards he does not need now; (c) and (d) help the leader.
+    \item \answer{(b)} A Monopoly takes every card of one type, and a random steal most likely
+          takes what you have most of. The other options are not rules.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/6)}
+  \begin{solutions}{12}
+    \item \answer{City + two roads for Longest Road; missing 1 \wheat, 1 \wood, 1 \brick.}
+          City $+1$, Longest Road (6 $>$ 5) $+2$. Cost 3 \ore, 2 \wheat, 2 \wood, 2 \brick:
+          you lack only 3 cards. Settlement + Longest Road misses 5 cards (2 \wood, 2 \brick, 1 \sheep).
+    \item \answer{(b)} The visible score is public anyway. Announcing or revealing invites the
+          whole table to attack; refusing looks suspicious.
+    \item \answer{(b)} In a tied race the player who moves first wins. Slow him down (robber,
+          embargo, block, contest) while pursuing your own path; more cards only add 7-risk.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/6)}
+  \begin{solutions}{15}
+    \item \answer{2 \wheat; 0 cards left.} City + settlement = 3 \ore, 3 \wheat, 1 \wood,
+          1 \brick, 1 \sheep. You lack exactly 2 \wheat; then all 9 cards are spent.
+    \item \answer{(a)} Before rolling: robber check, knight, can I win now? Tracking is after
+          the roll, trading in the trade phase, the 7-card check at the end.
+    \item \answer{The leader is closest to 10 and usually misses only one or two specific cards.}
+          Early, a trade is a small edge; in the endgame one trade can complete his winning build.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (6/6)}
+  \begin{solutions}{18}
+    \item \answer{(c)} Monopoly on \wheat\ completes your city and strips his hoard. A knight
+          steals one random card; Road Building and a VP card build nothing.
+    \item \answer{Any three of:} starting spots and their pip totals; the turn you reached
+          7\VP; who won and on which turn; the one decision you would change.
+    \item \answer{Year of Plenty covered the two missing cards; it was bought the turn before.}
+          With 3 \ore, 2 \wheat, 1 \wood, 1 \sheep\ it could always supply \brick\ and \wheat,
+          whatever the roll (even a 7: 7 cards are safe). It could not be played the turn it was bought.
+  \end{solutions}
+\end{frame}
+
+\end{document}

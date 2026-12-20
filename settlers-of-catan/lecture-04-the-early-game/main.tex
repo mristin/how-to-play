@@ -1,0 +1,1572 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{4}{The Early Game}{Build order, tempo and the race for land}
+
+% Small helpers local to this deck
+% \cardrow{x}{y}{list of colours}: a row of small resource cards in TikZ
+\newcommand{\cardrow}[3]{%
+  \edef\cardlist{#3}%
+  \foreach \cc [count=\ci] in \cardlist {
+    \fill[\cc,draw=black!60,rounded corners=0.8pt]
+      ({#1+(\ci-1)*0.34},{#2}) rectangle ++(0.27,0.38);
+  }%
+}
+% a red cross at a coordinate
+\newcommand{\redcross}[1]{%
+  \draw[catanred,line width=2pt] ($(#1)+(-0.16,-0.16)$) -- ($(#1)+(0.16,0.16)$);
+  \draw[catanred,line width=2pt] ($(#1)+(-0.16,0.16)$) -- ($(#1)+(0.16,-0.16)$);%
+}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Last week, this week}{The clock starts}
+  \begin{center}
+  \begin{tikzpicture}
+    \foreach \w in {1,...,10} {
+      \ifnum\w<4
+        \node[circle,draw=catanaccent,fill=catanaccent!25,minimum size=8mm,
+          font=\small\bfseries] (w\w) at (\w*1.3,0) {\w};
+      \else\ifnum\w=4
+        \node[circle,draw=catanaccent,fill=catanaccent,text=white,minimum size=10mm,
+          font=\bfseries] (w\w) at (\w*1.3,0) {\w};
+      \else
+        \node[circle,draw=gray,fill=white,text=gray,minimum size=8mm,
+          font=\small] (w\w) at (\w*1.3,0) {\w};
+      \fi\fi
+    }
+    \foreach \a/\b in {1/2,2/3,3/4,4/5,5/6,6/7,7/8,8/9,9/10} \draw[gray] (w\a) -- (w\b);
+    \node[font=\scriptsize,align=center,below=2mm of w1] {dice};
+    \node[font=\scriptsize,align=center,below=2mm of w2] {first\\spot};
+    \node[font=\scriptsize,align=center,below=2mm of w3] {second\\spot};
+    \node[font=\scriptsize\bfseries,align=center,text=catanaccent,below=2mm of w4] {early\\game};
+    \draw[thick,catanaccent] (0.9,0.5) -- (0.9,0.65) -- (4.3,0.65)
+      node[midway,above,font=\footnotesize] {nobody holds a card yet} -- (4.3,0.5);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  \begin{itemize}
+    \item Weeks 1--3: reading the dice, the first and the second settlement.
+    \item This week the clock starts: the first \alert{10--15 turns} decide who races for 10\VP{}
+          and who collects \sheep{} in the corner.
+    \item Your rival builds his third settlement while you still wonder about that second road.
+          Today: numbers behind his instinct.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Objectives}
+  \begin{objectives}
+  \begin{itemize}
+    \item Why production \emph{compounds}: what an early settlement is worth versus a late one.
+    \item Settlement, city, road or dev card: cards spent per production gained.
+    \item Count road distances in the race for land; when a road is worth it, and when it is waste.
+    \item Estimate how many rounds a build takes from your expected income.
+    \item Plan around piece limits, a hand under 8 cards, and bad luck.
+    \item Recognise a good and a bad opening sequence, turn by turn.
+  \end{itemize}
+  \end{objectives}
+\end{frame}
+
+% =====================================================================
+\section{Production compounds}
+\partslide{Production compounds}{Early buildings pay longer}
+
+\begin{frame}{Every card comes from a building already on the board}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{brick}{9}
+    \catanhex{1}{0}{wheat}{4}
+    \catanhex{0}{1}{sheep}{10}
+    \settlementat{0}{0}{5}{catanblue}
+    \node[callout] (c) at (3.6,-2.6) {$4+3+3 = 10$ pips};
+    \draw[catanarrowthin] (c) -- (\cornerpt{0}{0}{5});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \begin{itemize}
+    \item<1-> A building pays out \alert{every round} for the rest of the game.
+    \item<2-> So a building is worth \alert{more the earlier} you build it.
+    \item<3-> 4 players = 4 rolls per round: a settlement on $p$ pips yields
+              $4p/36 = p/9$ cards per round.
+    \item<4-> This 10-pip spot: $10/9 \approx 1.1$ cards per round. A city doubles it.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Round 3 versus round 8}{The same 10-pip settlement, built at two different times}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> Game ends around round 18 (typical: 15--20 rounds).
+    \item<1-> Pays from the round after it is built.
+    \item<2-> Built in round 3: rounds 4--18 $=$ 15 rounds,
+              $15 \times 1.1 \approx \mathbf{16.7}$ cards.
+    \item<3-> Built in round 8: rounds 9--18 $=$ 10 rounds,
+              $10 \times 1.1 \approx \mathbf{11.1}$ cards.
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{tikzpicture}
+    \draw[->] (0,0) -- (0,2.9);
+    \draw (-0.1,0) -- (5,0);
+    \foreach \y in {0,5,10,15} \node[left,font=\scriptsize] at (0,\y*0.15) {\y};
+    \fill[catanblue,visible on=<2->] (0.6,0) rectangle (1.8,16.7*0.15);
+    \node[visible on=<2->,above,font=\small\bfseries,catanblue] at (1.2,16.7*0.15) {16.7};
+    \node[visible on=<2->,below,font=\scriptsize] at (1.2,0) {round 3};
+    \fill[catanred,visible on=<3->] (2.6,0) rectangle (3.8,11.1*0.15);
+    \node[visible on=<3->,above,font=\small\bfseries,catanred] at (3.2,11.1*0.15) {11.1};
+    \node[visible on=<3->,below,font=\scriptsize] at (3.2,0) {round 8};
+    \draw[visible on=<4->,dashed,catanaccent] (1.8,16.7*0.15) -- (4.4,16.7*0.15);
+    \draw[visible on=<4->,<->,thick,catanaccent] (4.2,11.1*0.15) -- (4.2,16.7*0.15)
+      node[midway,right,font=\small\bfseries] {5.6};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[More than a free settlement]
+    \textbf{5.6 cards} difference: more than the 4 cards the settlement cost.
+    Building early pays for a whole extra settlement.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The price of five rounds of hesitation}{Cumulative cards from a 10-pip settlement}
+  \begin{center}
+  \begin{tikzpicture}[xscale=0.6,yscale=0.24]
+    \draw[->] (0,0) -- (19.5,0) node[right] {\small round};
+    \draw[->] (0,0) -- (0,19) node[above] {\small cumulative cards};
+    \foreach \x in {0,3,6,9,12,15,18} \draw (\x,0) -- (\x,-0.4) node[below] {\scriptsize \x};
+    \foreach \y in {5,10,15} {
+      \draw (0,\y) -- (-0.2,\y) node[left] {\scriptsize \y};
+      \draw[gray!30] (0,\y) -- (18,\y);
+    }
+    \draw[visible on=<1->,line width=1.6pt,catanblue] (3,0) -- (18,16.67);
+    \fill[visible on=<1->,catanblue] (18,16.67) circle (0.2 and 0.5);
+    \node[visible on=<1->,catanblue,right] at (18.2,16.67) {\small 16.7};
+    \node[visible on=<1->,catanblue,above left] at (9,6.7) {\small built in round 3};
+    \draw[visible on=<2->,line width=1.6pt,catanred] (8,0) -- (18,11.11);
+    \fill[visible on=<2->,catanred] (18,11.11) circle (0.2 and 0.5);
+    \node[visible on=<2->,catanred,right] at (18.2,11.11) {\small 11.1};
+    \node[visible on=<2->,catanred,below right] at (12.5,5) {\small built in round 8};
+    \fill[visible on=<3->,catanaccent!15] (3,0) -- (8,0) -- (18,11.11) -- (18,16.67) -- cycle;
+    \draw[visible on=<3->,line width=1.6pt,catanblue] (3,0) -- (18,16.67);
+    \draw[visible on=<3->,line width=1.6pt,catanred] (8,0) -- (18,11.11);
+    \node[visible on=<3->,callout] at (5,14) {the gap keeps growing:\\ $+1.1$ cards every round};
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Compounding: cards build buildings that make cards}
+  \begin{center}
+  \begin{tikzpicture}[box/.style={draw=catanblue,fill=catanblue!8,rounded corners,
+      minimum width=2.3cm,minimum height=1cm,align=center,font=\small}]
+    \node[box,visible on=<1->] (a) at (0,0) {early\\settlement};
+    \node[box,visible on=<2->] (b) at (3.2,0) {extra cards};
+    \node[box,visible on=<3->] (c) at (6.4,0) {next road};
+    \node[box,visible on=<4->] (d) at (9.6,0) {next\\settlement};
+    \node[box,visible on=<5->,draw=catanaccent,fill=catanaccent!10] (e) at (9.6,-2.1) {first city\\1--2 rounds earlier};
+    \draw[catanarrow,visible on=<2->] (a) -- (b);
+    \draw[catanarrow,visible on=<3->] (b) -- (c);
+    \draw[catanarrow,visible on=<4->] (c) -- (d);
+    \draw[catanarrow,visible on=<5->] (d) -- (e);
+    \draw[catanarrow,visible on=<6->,dashed] (e.west) -- ++(-3,0) -| (b.south);
+    \node[visible on=<6->,font=\footnotesize\itshape,above] at (5.3,-2.1) {more cards again};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  \begin{uncoverenv}<6->
+  \begin{keyidea}[Interest on a savings account]
+    The player who is \textbf{one building ahead after round 5} is often
+    \textbf{two buildings ahead after round 10}.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The first law of the early game}
+  \vspace{4mm}
+  \begin{keyidea}[The first law of the early game]
+    In the first 10--15 turns, \textbf{production is worth more than points}.
+  \end{keyidea}
+  \vspace{2mm}
+  Every build should answer one question:
+  \begin{center}
+    \large\itshape ``How much does this increase my income, and how soon?''
+  \end{center}
+  \begin{itemize}
+    \item A victory point that produces nothing can wait.
+    \item A settlement or city that produces cannot.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Hoarding for the perfect build}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=1.5]
+    \node[font=\small\bfseries] at (0.8,2.3) {5 cards in hand};
+    \cardrow{0}{1.5}{catanwood,catanbrick,catanwheat,catansheep,catanore}
+    \node[font=\small,catanred] at (0.8,1.15) {produces: 0};
+    \node[font=\small\bfseries] at (0.8,0.3) {5 cards spent};
+    \cardrow{0}{-0.5}{catanwood,catanbrick}
+    \node[font=\scriptsize] at (0.25,-0.75) {road};
+    \cardrow{0.9}{-0.5}{catanwheat,catansheep,catanore}
+    \node[font=\scriptsize,align=center] at (1.4,-0.9) {half a\\settlement};
+    \node[font=\small,catanwood] at (0.8,-1.5) {moves you toward production};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{pitfall}[Waiting until I can do something big]
+    Holding cards wastes rounds. Only two good reasons to hold:
+    \begin{itemize}
+      \item you are one card away from a better build next turn, or
+      \item you save for a city and are still \textbf{under 8 cards}
+            (see the 7-card rule later).
+    \end{itemize}
+  \end{pitfall}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{What to build next}
+\partslide{What to build next}{Four options, not equally good}
+
+\begin{frame}{Four ways to spend your cards}
+  \begin{tikzpicture}
+    \foreach \y/\n/\cs/\k/\v/\note [count=\i] in {
+      0/Road/{catanwood,catanbrick}/2/0/{nothing directly; only access to a spot (or Longest Road)},
+      -1.15/Settlement/{catanwood,catanbrick,catanwheat,catansheep}/4/1/{new hexes, new resources, maybe a port},
+      -2.3/City/{catanore,catanore,catanore,catanwheat,catanwheat}/5/+1/{doubles a settlement; nobody can take it},
+      -3.45/Dev card/{catanore,catanwheat,catansheep}/3/?/{no production; 14 of 25 knights, 5 of 25 hidden \VP}} {
+      \begin{scope}[visible on=<\i->]
+        \node[anchor=west,font=\bfseries] at (0,\y+0.2) {\n};
+        \cardrow{2.3}{\y}{\cs}
+        \node[font=\small] at (4.5,\y+0.2) {\k\ cards};
+        \node[font=\small] at (5.7,\y+0.2) {\v\VP};
+        \node[anchor=west,font=\small,text width=6.7cm] at (6.5,\y+0.2) {\note};
+      \end{scope}
+    }
+    \node[font=\scriptsize\bfseries,gray] at (4.5,0.85) {cost};
+    \node[font=\scriptsize\bfseries,gray] at (5.7,0.85) {points};
+    \node[font=\scriptsize\bfseries,gray,anchor=west] at (6.5,0.85) {production gained};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{The honest accounting}{Early game, per build}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    Build & Production gained and notes \\
+    \midrule
+    Road & Nothing. Valuable only as access to a settlement spot, or for Longest Road (Lecture~8). \\
+    Settlement & A new set of hexes: a second-wave spot has typically 7--11 pips
+      ($\approx 0.8$--$1.2$ cards per round), new resource types, maybe a port.
+      Usually needs 1--2 roads first (2--4 extra cards). Uses up land others could take. \\
+    City & Doubles an existing settlement: on a 12-pip spot $+1.33$ cards per round.
+      No roads, no land needed, nobody can take it from you. \\
+    Dev card & No production. 14 of 25 are knights (robber, steal a card, Largest Army),
+      5 of 25 (20\%) are hidden \VP. Details in Lecture~7. \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Payback time}{Rounds until the extra production has returned the cards spent}
+  \begin{tikzpicture}[xscale=0.62,yscale=0.78]
+    \draw (0,0.2) -- (0,-4.8);
+    \draw (0,-4.8) -- (9.5,-4.8);
+    \foreach \x in {0,2,4,6,8} {
+      \draw (\x,-4.8) -- (\x,-4.9) node[below,font=\scriptsize] {\x};
+      \draw[gray!25] (\x,0.2) -- (\x,-4.8);
+    }
+    \node[font=\scriptsize,anchor=west] at (9.6,-4.8) {rounds};
+    \foreach \y/\lab/\v/\col/\detail [count=\i] in {
+      -0.4/{City on a 12-pip settlement}/3.75/catanwheat!80!black/{5 cards, $+1.33$ per round},
+      -1.35/{Settlement, spot reached, 9 pips}/4/catanblue/{4 cards, $+1.00$ per round},
+      -2.3/{City on a 9-pip settlement}/5/catanwheat!60!black/{5 cards, $+1.00$ per round},
+      -3.25/{Settlement plus 2 roads, 9 pips}/8/catanred/{8 cards, $+1.00$ per round}} {
+      \node[visible on=<\i->,anchor=east,font=\small] at (-0.1,\y) {\lab};
+      \fill[visible on=<\i->,\col] (0,\y-0.32) rectangle (\v,\y+0.32);
+      \node[visible on=<\i->,anchor=west,font=\small\bfseries] at (\v+0.05,\y) {\v};
+      \node[visible on=<\i->,anchor=west,font=\scriptsize,gray] at (\v+0.9,\y) {\detail};
+    }
+    \node[visible on=<5->,anchor=east,font=\small] at (-0.1,-4.0) {Development card};
+    \node[visible on=<5->,anchor=west,font=\small\itshape] at (0.1,-4.0) {never: produces nothing (indirect value only)};
+  \end{tikzpicture}
+
+  \uncover<6->{\small A city on a good settlement is the most efficient build.
+  A settlement two roads away costs twice as much.}
+\end{frame}
+
+\begin{frame}{So why do strong players build settlements first?}{You can afford a city now, or the road plus settlement towards S}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.72]
+    \catanhex{0}{0}{wheat}{9}
+    \catanhex{1}{-1}{ore}{5}
+    \catanhex{0}{-1}{sheep}{4}
+    \catanhex{-1}{0}{wood}{11}
+    \catanhex{-1}{1}{ore}{8}
+    \catanhex{0}{1}{wood}{10}
+    \catanhex{1}{0}{brick}{6}
+    \roadat{0}{0}{3}{catanblue}
+    \roadat{1}{0}{1}{catanred}
+    \only<3->{\roadat{1}{0}{2}{catanred}}
+    \only<1|handout:0>{\settlementat{0}{0}{3}{catanblue}}
+    \only<2->{\cityat{0}{0}{3}{catanblue}}
+    \settlementat{1}{0}{1}{catanred}
+    \only<-2|handout:0>{\spotat{0}{0}{5}{S}}
+    \only<3->{\settlementat{0}{0}{5}{catanred}}
+    \coordinate (mid) at ($(\cornerpt{0}{0}{3})!0.5!(\cornerpt{0}{0}{4})$);
+    \only<4->{\redcross{mid}}
+    \node[callout,visible on=<4->] (w) at (-2.6,-3.2) {road wasted};
+    \draw[catanarrowthin,visible on=<4->] (w) -- (mid);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{itemize}
+    \item<1-> S: \tok{9} \tok{6} \tok{10}, 12 pips. You and Red are both 1 road away.
+    \item<2-> You build the city: $+11$ pips. Nice\ldots
+    \item<3-> \ldots but Red takes S.
+    \item<4-> Your road is now worthless. The city would have waited.
+  \end{itemize}
+  \begin{uncoverenv}<5->
+  \begin{keyidea}[Build what can be taken from you first]
+    Land is \textbf{contested}; cities are not. Claim land first,
+    upgrade when the land race is settled.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The second reason: settlements fix holes}{A city only gives you more of what you already have}
+  \begin{center}
+  \begin{tikzpicture}[yscale=0.2]
+    \foreach \px/\title/\vals [count=\g] in {
+      0/Now/{5,0,7,5,4},
+      4.6/{+ city on the wheat--ore settlement}/{5,0,11,5,8},
+      9.2/{+ settlement on a brick hex}/{5,5,7,5,4}} {
+      \begin{scope}[shift={(\px,0)},visible on=<\g->]
+        \node[font=\small\bfseries,align=center,text width=4.2cm] at (1.5,13.5) {\title};
+        \draw (-0.2,0) -- (3.3,0);
+        \foreach \c/\l [count=\i] in {catanwood/W,catanbrick/B,catanwheat/G,catansheep/S,catanore/O} {
+          \pgfmathtruncatemacro{\hv}{{\vals}[\i-1]}
+          \fill[\c,draw=black!50] ({(\i-1)*0.65},0) rectangle ++(0.5,\hv);
+          \node[font=\scriptsize] at ({(\i-1)*0.65+0.25},-1.2) {\l};
+          \node[font=\scriptsize] at ({(\i-1)*0.65+0.25},\hv+1) {\hv};
+        }
+      \end{scope}
+    }
+    \node[visible on=<3->,callout] at (10.7,-4.6) {brick: 0 $\to$ 5 pips};
+    \node[visible on=<2->,callout] at (6.1,-4.6) {still 0 brick};
+  \end{tikzpicture}
+  \end{center}
+  {\footnotesize Pips per resource (W wood, B brick, G grain/wheat, S sheep, O ore).
+  No \brick{}? A city will not fix that; a settlement on a \brick{} hex will (maybe with a port).}
+\end{frame}
+
+\begin{frame}{Buying development cards with your first ore}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=1.4]
+    \cardrow{0}{1.2}{catanore,catanwheat,catansheep}
+    \node[anchor=west,font=\small] at (1.1,1.4) {= dev card};
+    \node[font=\small,catanred,anchor=west] at (1.1,0.95) {0 production};
+    \cardrow{0}{0}{catanwheat,catansheep}
+    \node[anchor=west,font=\small] at (0.75,0.2) {= half a settlement};
+    \draw[catanarrowthin] (0.3,1.1) -- (0.3,0.5);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+  \begin{pitfall}[Cheap is not the same as good]
+    In rounds 1--6 a dev card produces nothing, while the same \wheat{} and \sheep{}
+    are half a settlement. Buy dev cards early only when
+    \begin{itemize}
+      \item you are blocked from land,
+      \item no city is realistic soon, or
+      \item you deliberately go for Largest Army (Lectures 3, 8).
+    \end{itemize}
+  \end{pitfall}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Read your rival's first three turns}
+  \begin{center}
+  \begin{tikzpicture}[box/.style={draw,rounded corners,align=center,font=\small,
+      minimum height=1cm,text width=3.6cm}]
+    \node[box,fill=catanred!10,draw=catanred] (s) at (0,0) {What does he build\\in turns 1--3?};
+    \node[box,visible on=<2->] (r) at (5,1.2) {road, road, settlement};
+    \node[box,visible on=<3->] (c) at (5,-1.2) {sits on cards, city in round 3--4};
+    \node[box,visible on=<2->,fill=catanblue!8,draw=catanblue] (r2) at (10,1.2)
+      {racing for land:\\\textbf{count his target spots}};
+    \node[box,visible on=<3->,fill=catanblue!8,draw=catanblue] (c2) at (10,-1.2)
+      {\ore--\wheat{} start, short on land later: \textbf{take the open spots near him}};
+    \draw[catanarrow,visible on=<2->] (s.east) -- (r.west);
+    \draw[catanarrow,visible on=<3->] (s.east) -- (c.west);
+    \draw[catanarrow,visible on=<2->] (r) -- (r2);
+    \draw[catanarrow,visible on=<3->] (c) -- (c2);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  \begin{uncoverenv}<4->
+  \begin{versusrival}
+    While he is busy upgrading, he is not expanding. That is your window to grab land.
+  \end{versusrival}
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{The race for land}
+\partslide{The race for land}{Count for everybody, not just for yourself}
+
+\begin{frame}{The distance rule shapes every race}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=1.0]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{-1}{0}{wood}{3}
+    \catanhex{-1}{1}{brick}{5}
+    \catanhex{0}{1}{sheep}{10}
+    \catanhex{1}{0}{wood}{9}
+    \catanhex{0}{-1}{ore}{10}
+    \only<3->{\roadat{0}{0}{3}{catanblue}}
+    \only<4->{\roadat{0}{0}{4}{catanblue}}
+    \settlementat{0}{0}{3}{catanblue}
+    \only<2->{\redcross{\cornerpt{0}{0}{2}}\redcross{\cornerpt{0}{0}{4}}\redcross{\cornerpt{-1}{0}{4}}}
+    \only<4->{\node[circle,draw=catanwood,line width=1.5pt,fill=white,minimum size=11pt,
+      inner sep=0pt,font=\scriptsize\bfseries] at (\cornerpt{0}{0}{5}) {ok};}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+  \begin{rulebox}[Distance rule and roads]
+    \begin{itemize}
+      \item<1-> No settlement next to any settlement or city.
+      \item<2-> The three neighbouring corners are dead.
+      \item<3-> So a new spot is at least \textbf{2 road segments} from your nearest building.
+      \item<4-> One road per edge; extend only from your own road or building.
+      \item<5-> Only the \emph{settlement} claims a spot. A road pointing at it claims nothing.
+    \end{itemize}
+  \end{rulebox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Counting the race}
+  \begin{center}
+  \large cost to claim $=$ (roads still needed) $\times$ 2 cards $+$ 4 cards
+  \end{center}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[xscale=0.45]
+    \foreach \r [count=\i] in {0,1,2,3} {
+      \pgfmathtruncatemacro{\cst}{2*\r+4}
+      \begin{scope}[visible on=<\i->]
+        \node[anchor=east,font=\small] at (-0.2,-\r*0.6) {\r\ roads};
+        \fill[catanblue] (0,-\r*0.6-0.2) rectangle (4,-\r*0.6+0.2);
+        \ifnum\r>0 \fill[catanwood] (4,-\r*0.6-0.2) rectangle (\cst,-\r*0.6+0.2);\fi
+        \node[anchor=west,font=\small\bfseries] at (\cst+0.1,-\r*0.6) {\cst};
+      \end{scope}
+    }
+    \node[font=\scriptsize,catanblue] at (2,0.45) {settlement};
+    \node[font=\scriptsize,catanwood,visible on=<2->] at (7,0.45) {roads};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<5-> Compare with what each player holds and will collect before their turn.
+    \item<5-> Check the turn order.
+    \item<6-> Watch the distance rule: a rival settlement \emph{next to} your target kills it.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The land race}{You are blue, your rival is red; X, Y and Z are open spots}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.88]
+    \catanhex{0}{-1}{ore}{10}
+    \catanhex{1}{-1}{sheep}{4}
+    \catanhex{2}{-1}{wheat}{11}
+    \catanhex{-1}{0}{wood}{3}
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{wood}{9}
+    \catanhex{2}{0}{brick}{4}
+    \catanhex{-1}{1}{brick}{5}
+    \catanhex{0}{1}{sheep}{10}
+    \catanhex{1}{1}{wheat}{8}
+    \roadat{1}{0}{5}{catanred}
+    \settlementat{0}{0}{3}{catanblue}
+    \settlementat{1}{0}{0}{catanred}
+    \spotat{0}{0}{5}{X}
+    \spotat{1}{0}{4}{Y}
+    \spotat{0}{0}{1}{Z}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item \textbf{X}: \tok{6} \tok{9} \tok{10} $= 12$ pips, the prize.
+    \item \textbf{Y}: \tok{8} \tok{9} \tok{10} $= 12$ pips, right next to X.
+    \item \textbf{Z}: \tok{6} \tok{10} \tok{4} $= 11$ pips.
+    \item Red already has one road out.
+  \end{itemize}
+  \vspace{2mm}
+  \alert{Who gets where first?} Count it, step by step.
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step by step: who reaches which spot?}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.88]
+    \catanhex{0}{-1}{ore}{10}
+    \catanhex{1}{-1}{sheep}{4}
+    \catanhex{2}{-1}{wheat}{11}
+    \catanhex{-1}{0}{wood}{3}
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{wood}{9}
+    \catanhex{2}{0}{brick}{4}
+    \catanhex{-1}{1}{brick}{5}
+    \catanhex{0}{1}{sheep}{10}
+    \catanhex{1}{1}{wheat}{8}
+    \roadat{1}{0}{5}{catanred}
+    \only<1-2|handout:0>{\roadat{0}{0}{3}{catanblue!45}\roadat{0}{0}{4}{catanblue!45}
+      \roadnum{0}{0}{3}{1}\roadnum{0}{0}{4}{2}}
+    \only<2-3|handout:0>{\roadat{1}{0}{4}{catanred!45}\roadnum{1}{0}{4}{1}}
+    \only<4>{\roadat{0}{0}{2}{catanblue!45}\roadat{0}{0}{1}{catanblue!45}
+      \roadnum{0}{0}{2}{1}\roadnum{0}{0}{1}{2}
+      \roadat{1}{0}{0}{catanred!45}\roadat{1}{0}{1}{catanred!45}\roadat{0}{0}{0}{catanred!45}}
+    \settlementat{0}{0}{3}{catanblue}
+    \settlementat{1}{0}{0}{catanred}
+    \only<-2|handout:0>{\spotat{0}{0}{5}{X}}
+    \only<-2|handout:0>{\spotat{1}{0}{4}{Y}}
+    \only<3|handout:0>{\settlementat{1}{0}{4}{catanred!60}\redcross{\cornerpt{0}{0}{5}}}
+    \spotat{0}{0}{1}{Z}
+    \only<4>{\highlighthex{0}{0}{catanaccent}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \only<1|handout:0>{\begin{workedexample}[You to X]
+    2 roads (lower-left and lower-right edges of the \tok{6}) $+$ settlement
+    $= 2\times2+4 = \mathbf{8}$ cards.
+  \end{workedexample}}
+  \only<2|handout:0>{\begin{workedexample}[Your rival to Y]
+    Red needs 2 more roads to X too. But Y is only \textbf{1 road} away:
+    $1\times2+4 = \mathbf{6}$ cards.
+  \end{workedexample}}
+  \only<3|handout:0>{\begin{workedexample}[Y kills X]
+    Y is adjacent to X. If Red settles Y, X becomes \textbf{illegal for everyone},
+    and both your roads towards X are wasted.
+  \end{workedexample}}
+  \only<4>{\begin{workedexample}[Z: the race you win]
+    Z is 2 roads from you (8 cards) and 3 roads from Red (10 cards),
+    and it still sits on the \tok{6}. Go for Z; the X/Y pair is his.
+  \end{workedexample}}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The race in one picture}{Cards needed to claim, from an empty hand}
+  \begin{center}
+  \begin{tikzpicture}[xscale=0.7]
+    \foreach \y/\lab/\v/\col [count=\i] in {
+      0/{You $\to$ X}/8/catanblue,
+      -0.8/{Rival $\to$ Y (kills X)}/6/catanred,
+      -1.6/{You $\to$ Z}/8/catanblue,
+      -2.4/{Rival $\to$ Z}/10/catanred} {
+      \node[visible on=<\i->,anchor=east,font=\small] at (-0.2,\y) {\lab};
+      \fill[visible on=<\i->,\col] (0,\y-0.25) rectangle (\v,\y+0.25);
+      \node[visible on=<\i->,anchor=west,font=\small\bfseries] at (\v+0.1,\y) {\v};
+    }
+    \draw[visible on=<2->,catanaccent,thick] (11,-1.0) -- (11.3,-1.0) -- (11.3,0.2)
+      node[midway,right=3pt,font=\small] {you lose this race} -- (11,0.2);
+    \draw[visible on=<4->,catanaccent,thick] (11,-2.6) -- (11.3,-2.6) -- (11.3,-1.4)
+      node[midway,right=3pt,font=\small] {you win this one} -- (11,-1.4);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  \uncover<5->{Unless you can build both roads and the settlement this turn, or he is clearly
+  short of \brick{}, X is lost. Redirect to Z.}
+\end{frame}
+
+\begin{frame}{Race only the races you can win}
+  \vspace{4mm}
+  \begin{keyidea}[Before every road, ask]
+    ``If I build this, will I get the settlement at the end, even if my opponent plays well?''
+  \end{keyidea}
+  \begin{itemize}
+    \item A road towards a spot you lose: \textbf{2 cards thrown away}, plus the turn you spent.
+    \item If the answer is ``only if he is unlucky'': redirect to a spot nobody else can reach first.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{When one road is worth it, just to claim a spot}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x in {0,1,2} {
+      \node[circle,draw,fill=white,minimum size=6pt,inner sep=0pt] (b\x) at (\x*1.3,0.9) {};
+      \node[circle,draw,fill=white,minimum size=6pt,inner sep=0pt] (r\x) at (\x*1.3,-0.9) {};
+    }
+    \node[circle,draw,fill=white,minimum size=6pt,inner sep=0pt] (r3) at (3.9,-0.9) {};
+    \node[draw=black,fill=catanblue,minimum size=8pt,inner sep=0pt] at (b0) {};
+    \node[draw=black,fill=catanred,minimum size=8pt,inner sep=0pt] at (r0) {};
+    \node[circle,draw=catanaccent,fill=catanwheat,line width=1pt,minimum size=14pt,
+      inner sep=0pt,font=\scriptsize\bfseries] (s) at (3.9,0) {S};
+    \draw[line width=3pt,catanblue] (b0) -- (b1);
+    \draw[gray,dashed] (b1) -- (b2) -- (s);
+    \draw[gray,dashed] (r0) -- (r1) -- (r2) -- (r3) -- (s);
+    \node[visible on=<2->,callout] at (1.3,1.6) {you: 1 more road, 6 cards};
+    \node[visible on=<2->,callout] at (1.9,-1.6) {him: 8 cards or more};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{itemize}
+    \item<1-> \textbf{1 road away, rival 2+ away.} Next turn you need 6 cards, he needs 8.
+              You lead the race.
+    \item<3-> \textbf{It blocks his only path.} One road per edge: your road is access and a wall.
+              (Usually there are other paths: check first.)
+    \item<4-> \textbf{It signals ownership.} At family tables a road pointing at a spot
+              discourages others. Psychology, not a rule (Lecture~9). Your rival may ignore it.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The road to nowhere}{Roads are the most seductive waste in Catan}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{-1}{0}{wood}{3}
+    \catanhex{-1}{1}{ore}{9}
+    \catanhex{0}{1}{sheep}{10}
+    \catanhex{-2}{1}{brick}{4}
+    \catanhex{-1}{2}{wheat}{11}
+    \catanhex{-2}{2}{wood}{5}
+    \only<1->{\roadat{-1}{1}{0}{catanblue}\roadnum{-1}{1}{0}{1}}
+    \only<2->{\roadat{-1}{1}{5}{catanblue}\roadnum{-1}{1}{5}{2}}
+    \only<3->{\roadat{-1}{1}{4}{catanblue}\roadnum{-1}{1}{4}{3}}
+    \only<4->{\roadat{-1}{1}{3}{catanblue}\roadnum{-1}{1}{3}{4}}
+    \only<5->{\roadat{-1}{1}{2}{catanblue}\roadnum{-1}{1}{2}{5}}
+    \settlementat{0}{0}{3}{catanblue}
+    \only<6->{\redcross{\cornerpt{-1}{1}{2}}}
+    \node[visible on=<6->,callout] (c) at (1.9,-3.6) {ends next to\\your own house};
+    \draw[visible on=<6->,catanarrowthin] (c) -- (\cornerpt{-1}{1}{2});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.53\textwidth}
+  \begin{itemize}
+    \item<1-> Cheap, feels like progress, looks impressive.
+    \item<3-> But a road \alert{produces nothing}.
+    \item<5-> 5 roads $=$ 5 \wood{} $+$ 5 \brick{}: what the settlement needed.
+  \end{itemize}
+  \begin{uncoverenv}<6->
+  \begin{pitfall}[Rule of thumb]
+    Early on, never more than \textbf{two roads in a row} without a settlement at the end,
+    and never a road that does not lead to a specific, counted spot.
+  \end{pitfall}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Against a road builder}
+  \vspace{3mm}
+  \begin{versusrival}[Against a strong opponent]
+    Strong players love a settlement exactly where it cuts your road or blocks your next spot.
+  \end{versusrival}
+  \begin{itemize}
+    \item<2-> Count his distances \textbf{every turn}: which spots can he reach with 1 road?
+    \item<3-> Those are the spots you lose unless you get there \emph{this} turn.
+    \item<4-> Look where his roads \emph{could} cut yours: an opponent settlement on your road
+              breaks it (matters later for Longest Road).
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{Tempo}
+\partslide{Tempo}{How long will this take?}
+
+\begin{frame}{Your income per round}{A back-of-the-envelope estimate is enough}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item For each resource add the pips of every hex of that type touching one of
+          your settlements (cities count twice).
+    \item Multiply by $4/36 = 1/9$.
+    \item Example start:
+  \end{itemize}
+  \vspace{1mm}
+  \footnotesize
+  \begin{tabular}{@{}l l r@{}}
+    First & \tok{8} \wood{} \tok{5} \brick{} \tok{10} \wheat{} & 12 pips \\[1mm]
+    Second & \tok{6} \sheep{} \tok{9} \wheat{} \tok{3} \ore{} & 11 pips \\
+  \end{tabular}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[yscale=0.42,xscale=0.95]
+    \draw (-0.2,0) -- (5,0);
+    \foreach \lab/\p/\cpr/\c [count=\i] in {wood/5/0.56/catanwood,brick/4/0.44/catanbrick,
+        wheat/7/0.78/catanwheat,sheep/5/0.56/catansheep,ore/2/0.22/catanore} {
+      \begin{scope}[visible on=<\i->]
+        \fill[\c,draw=black!50] ({(\i-1)*1-0.35},0) rectangle ++(0.7,\p);
+        \node[font=\scriptsize] at ({(\i-1)*1},-0.6) {\lab};
+        \node[font=\scriptsize\bfseries] at ({(\i-1)*1},\p+0.5) {\p};
+        \node[font=\scriptsize,gray] at ({(\i-1)*1},\p+1.4) {\cpr};
+      \end{scope}
+    }
+    \node[font=\scriptsize,gray,anchor=west] at (-0.5,9.6) {pips (bold), cards per round (grey)};
+    \node[visible on=<6->,callout] at (2,-3.0) {total 23 pips\\ $23/9 \approx 2.56$ cards per round};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Two estimates: take the larger}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{enumerate}
+    \item<1-> \textbf{Total cards:} cards missing $\div$ total income.
+              Optimistic: as if every card traded one for one.
+    \item<2-> \textbf{Bottleneck:} for each resource, cards missing $\div$ its income.
+              The largest is your slowest resource. Without trades it sets your tempo.
+  \end{enumerate}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \draw[thick,fill=catansea!20] (0,2) -- (3,2) -- (2,0.8) -- (1.8,0.8) -- (1.8,0) -- (1.2,0) -- (1.2,0.8) -- (1,0.8) -- cycle;
+    \foreach \c/\x in {catanwood/0.35,catanbrick/0.85,catanwheat/1.35,catansheep/1.85,catanore/2.35}
+      \fill[\c,draw=black!50] (\x,2.15) rectangle ++(0.3,0.42);
+    \node[font=\small,anchor=west] at (3.1,2.3) {cards in};
+    \node[visible on=<2->,callout] (n) at (3.6,0.4) {the narrowest pipe\\decides the flow};
+    \draw[visible on=<2->,catanarrowthin] (n) -- (1.85,0.4);
+    \fill[catanbrick,draw=black!50] (1.35,-0.6) rectangle ++(0.3,0.42);
+    \draw[->,thick] (1.5,-0.05) -- (1.5,-0.15);
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Warm-up: a spot already reached by roads}{After setup you hold \sheep, \wheat, \ore{} from the second settlement}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<1-> Missing: 1 \wood{} and 1 \brick{}.
+    \item<2-> Total cards: $2 \div 2.56 \approx 0.8$ rounds.
+    \item<3-> \wood{}: $1 \div 0.56 \approx 1.8$ rounds.
+    \item<3-> \brick{}: $1 \div 0.44 \approx 2.3$ rounds.
+    \item<4-> Expect it in about \alert{2--3 rounds}; \brick{} is the bottleneck.
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[xscale=1.6]
+    \draw (0,0.4) -- (0,-2.3);
+    \foreach \x in {0,1,2,3} \draw (\x,-2.3) -- (\x,-2.4) node[below,font=\scriptsize] {\x};
+    \node[font=\scriptsize] at (3.3,-2.6) {rounds};
+    \foreach \y/\lab/\v/\col [count=\i] in {0/total/0.8/gray,-0.9/wood/1.8/catanwood,-1.8/brick/2.3/catanbrick} {
+      \pgfmathtruncatemacro{\st}{\i==1 ? 2 : 3}
+      \node[visible on=<\st->,anchor=east,font=\small] at (-0.05,\y) {\lab};
+      \fill[visible on=<\st->,\col] (0,\y-0.25) rectangle (\v,\y+0.25);
+      \node[visible on=<\st->,anchor=west,font=\small\bfseries] at (\v,\y) {\v};
+    }
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The realistic case: the spot is 2 roads away}{You need 3 \wood, 3 \brick, 1 \wheat, 1 \sheep{} and already hold the \wheat{} and \sheep}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[xscale=0.6]
+    \fill[visible on=<4->,catanwood!15] (2,0.5) rectangle (3,-2.3);
+    \node[visible on=<4->,font=\scriptsize,catanwood!70!black,align=center] at (2.5,1.0) {land race\\window};
+    \draw (0,0.4) -- (0,-2.3);
+    \foreach \x in {0,2,4,6,8} \draw (\x,-2.3) -- (\x,-2.4) node[below,font=\scriptsize] {\x};
+    \node[font=\scriptsize,anchor=west] at (8.3,-2.3) {rounds};
+    \foreach \y/\lab/\v/\col [count=\i] in {0/total/2.3/gray,-0.9/wood/5.4/catanwood,-1.8/brick/6.8/catanbrick} {
+      \node[visible on=<\i->,anchor=east,font=\small] at (-0.1,\y) {\lab};
+      \fill[visible on=<\i->,\col] (0,\y-0.25) rectangle (\v,\y+0.25);
+      \node[visible on=<\i->,anchor=west,font=\small\bfseries] at (\v,\y) {\v};
+    }
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+  \begin{itemize}
+    \item<1-> Total: $6 \div 2.56 \approx 2.3$ rounds.
+    \item<2-> \wood{}: $3 \div 0.56 \approx 5.4$.
+    \item<3-> \brick{}: $3 \div 0.44 \approx 6.8$.
+    \item<4-> Almost 7 rounds: far too slow for a land race.
+    \item<5-> \alert{You must trade} for \brick{} (and \wood{}) with spare \wheat{}, \sheep{}, \ore{}.
+              Good trades move you towards 2--3 rounds (next week).
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A city with this start?}{3 \ore{} $+$ 2 \wheat{}, with only 2 pips of \ore}
+  \begin{center}
+  \begin{tikzpicture}[xscale=0.6]
+    \draw[->] (0,0) -- (19.5,0) node[right,font=\small] {round};
+    \foreach \x in {0,3,6,9,12,15,18} \draw (\x,0) -- (\x,-0.12) node[below,font=\scriptsize] {\x};
+    \fill[visible on=<1->,catanore] (0,0.4) rectangle (13.5,0.9);
+    \node[visible on=<1->,anchor=west,font=\small] at (0.1,1.2) {3 \ore{} at 0.22 per round: $3 \div 0.22 \approx$ \textbf{13.5 rounds}};
+    \fill[visible on=<2->,catanwheat] (0,-1.2) rectangle (2.6,-0.7);
+    \node[visible on=<2->,anchor=west,font=\small] at (2.7,-0.95) {2 \wheat{} at 0.78: $\approx 2.6$ rounds};
+    \draw[visible on=<3->,catanred,thick,dashed] (18,-1.4) -- (18,1.6) node[above,font=\scriptsize] {game over (round 18)};
+  \end{tikzpicture}
+  \end{center}
+  \begin{uncoverenv}<3->
+  \begin{workedexample}[This is simply not a city start]
+    For cities you need an \ore{} settlement, a 2:1 \ore{} port, or lots of trades.
+    Knowing this in round 1 saves you from hoarding \ore{} for ten rounds.
+  \end{workedexample}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Know your bottleneck}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \begin{keyidea}[Know your bottleneck]
+    After setup, compute your income per resource once and \textbf{write it down}
+    (yes, really, for the next few games).
+    \begin{itemize}
+      \item Your next settlement aims at the bottleneck resource.
+      \item Your trades target it.
+    \end{itemize}
+    Most early games are won by whoever fixes their bottleneck first.
+  \end{keyidea}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{pitfall}[Treating the estimate as a promise]
+    These are averages. Over a few rounds the dice can be wildly off.
+    The estimate tells you what to \emph{plan} for, not what will happen.
+    Later: how to tell bad luck from a bad plan.
+  \end{pitfall}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Limits, hand size and ports}
+\partslide{Limits, hand size and ports}{Five settlements, seven cards, one harbour}
+
+\begin{frame}{Five settlements, four cities, fifteen roads}
+  \begin{center}
+  \begin{tikzpicture}
+    \node[anchor=east,font=\small\bfseries] at (-0.3,0) {settlements};
+    \foreach \i in {1,...,5} {
+      \ifnum\i<3
+        \node[draw=black,fill=catanblue,minimum size=10pt,inner sep=0pt] at (\i*0.6,0) {};
+      \else
+        \node[draw=catanblue,dashed,fill=white,minimum size=10pt,inner sep=0pt] at (\i*0.6,0) {};
+      \fi
+    }
+    \node[anchor=west,font=\small] at (3.8,0) {2 placed in setup, \alert{only 3 left to build}};
+    \node[anchor=east,font=\small\bfseries] at (-0.3,-0.8) {cities};
+    \foreach \i in {1,...,4}
+      \node[draw=catanblue,dashed,fill=white,minimum width=14pt,minimum height=10pt,inner sep=0pt] at (\i*0.6,-0.8) {};
+    \node[anchor=west,font=\small] at (3.8,-0.8) {each city returns a settlement piece};
+    \node[anchor=east,font=\small\bfseries] at (-0.3,-1.6) {roads};
+    \foreach \i in {1,...,15} {
+      \ifnum\i<3 \fill[catanblue] (\i*0.2+0.3,-1.65) rectangle ++(0.14,0.25);
+      \else \draw[catanblue] (\i*0.2+0.3,-1.65) rectangle ++(0.14,0.25);\fi
+    }
+    \node[anchor=west,font=\small] at (3.8,-1.6) {plenty, unless you go all in on Longest Road};
+  \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item<2-> In a good game you place all 3 remaining settlements.
+    \item<3-> All 5 on the board? No new settlement until you upgrade one.
+              A land strategy \alert{must} switch to cities: plan \ore{} income early.
+    \item<4-> Maximum: $4\times2 + 5 = 13$\VP. The limit bites in the middle game:
+              5 settlements and no \ore{}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Running out of settlements}{5 settlements, 2 roads to a lovely spot, and \wood{} \brick{} \wheat{} \sheep{} in hand}
+  \begin{center}
+  \begin{tikzpicture}[box/.style={draw,rounded corners,align=center,font=\small,
+      minimum height=1.1cm,text width=2.7cm}]
+    \node[box,fill=catanred!8,draw=catanred] (a) at (0,0) {settlement?\\\textbf{no piece left}};
+    \node[box,visible on=<2->] (b) at (3.6,0) {build a city first:\\3 \ore{} $+$ 2 \wheat};
+    \node[box,visible on=<3->] (c) at (7.2,0) {settlement piece goes back to supply};
+    \node[box,visible on=<4->,fill=catanblue!8,draw=catanblue] (d) at (10.8,0) {now settle the spot};
+    \draw[catanarrow,visible on=<2->] (a) -- (b);
+    \draw[catanarrow,visible on=<3->] (b) -- (c);
+    \draw[catanarrow,visible on=<4->] (c) -- (d);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  \begin{uncoverenv}<5->
+  \begin{workedexample}[Who wins this spot?]
+    Players who noticed this three rounds earlier saved \ore{}. Players who did not
+    sit and wait while someone else takes the spot.
+  \end{workedexample}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Saving without feeding the robber}{A 7 makes everyone with 8 or more cards discard half}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> Saving for a city (5 cards) or road $+$ settlement (6 cards) puts you close to 8.
+    \item<2-> Between your turns, your opponents roll \textbf{3 times}.
+    \item<4-> $P(\mbox{at least one 7}) = 1-(5/6)^3 \approx \mathbf{42\%}$.
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[yscale=0.06]
+    \draw (-0.3,0) -- (4.2,0);
+    \foreach \n/\v [count=\i] in {1/16.7,2/30.6,3/42.1} {
+      \pgfmathtruncatemacro{\st}{\i+1}
+      \fill[visible on=<\st->,catanaccent!\the\numexpr 30+\i*20\relax] ({(\i-1)*1.4},0) rectangle ++(1,\v);
+      \node[visible on=<\st->,font=\small\bfseries] at ({(\i-1)*1.4+0.5},\v+4) {\v\%};
+      \node[visible on=<\st->,font=\scriptsize,align=center] at ({(\i-1)*1.4+0.5},-8) {\n\ roll\ifnum\n>1 s\fi};
+    }
+    \node[font=\scriptsize,gray] at (2,58) {chance of at least one 7};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The 7-card rule in the early game}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=1.3]
+    \cardrow{0}{1}{catanwood,catanbrick,catanwheat,catansheep}
+    \cardrow{1.36}{1}{catanore,catanwheat,catanwood,catanbrick}
+    \node[font=\small] at (1.4,1.7) {8 cards, then a 7 \ldots};
+    \cardrow{0}{0}{catanwood,catanbrick,catanwheat,catansheep}
+    \foreach \i in {0,...,3} {
+      \draw[gray,dashed,rounded corners=0.8pt] ({1.36+\i*0.34},0) rectangle ++(0.27,0.38);
+    }
+    \draw[catanred,line width=1.5pt] (1.3,-0.05) -- (2.7,0.45);
+    \node[font=\small,catanred] at (1.4,-0.4) {discard 4};
+    \node[font=\scriptsize,align=center] at (1.4,-1.1) {4 cards $\approx$ 1.5 rounds\\of income (2.56 per round)};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+  \begin{keyidea}[End your turn with 7 cards or fewer]
+    Unless you have a very good reason. With 8 or more, build \emph{something} useful
+    (a road towards a counted spot, a dev card) or trade down.
+  \end{keyidea}
+  {\small Losing 4 of 8 cards costs more than one and a half rounds of income.
+  The full story of the robber: Lecture~6.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The port as a second-wave settlement}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.85]
+    \catanhexplain{0}{-1}{sea}
+    \catanhexplain{1}{-1}{sea}
+    \catanhexplain{2}{-1}{sea}
+    \catanhexplain{-1}{0}{sea}
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{wheat}{9}
+    \catanhex{2}{0}{sheep}{8}
+    \catanhex{-1}{1}{wood}{4}
+    \catanhex{0}{1}{ore}{5}
+    \catanhex{1}{1}{brick}{10}
+    \catanlabel{1}{-1}{2:1 wheat}
+    \only<4->{\highlighthex{0}{0}{catanwheat!60!black}\highlighthex{1}{0}{catanwheat!60!black}}
+    \draw[line width=3pt,catanaccent] (\cornerpt{1}{0}{1}) -- (\cornerpt{1}{0}{2});
+    \only<2->{\roadat{0}{0}{4}{catanblue}}
+    \only<3->{\roadat{0}{0}{5}{catanblue}}
+    \settlementat{0}{0}{4}{catanblue}
+    \only<-3|handout:0>{\spotat{0}{0}{0}{P}}
+    \spotat{1}{0}{1}{P}
+    \only<4->{\settlementat{0}{0}{0}{catanblue}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<1-> A port produces nothing, but turns surplus into exactly what you lack,
+              every turn, and the robber cannot block it.
+    \item<2-> Blue: \tok{6} \wheat{} \tok{4} \wood{} \tok{5} \ore{}.
+    \item<3-> Two roads reach the left P: \tok{6} \wheat{}, \tok{9} \wheat{}, 2:1 \wheat{} harbour.
+    \item<4-> Only 9 pips of its own, yet a fantastic spot. Why? Next slide.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A wheat port next to wheat}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[yscale=0.35]
+    \fill[catanwheat] (0,0) rectangle (0.8,5);
+    \node[font=\scriptsize] at (0.4,2.5) {\tok{6}};
+    \node[font=\scriptsize,align=center] at (0.4,-1) {old\\settlement};
+    \fill[visible on=<2->,catanwheat] (1.4,0) rectangle (2.2,5);
+    \fill[visible on=<2->,catanwheat!70!black] (1.4,5) rectangle (2.2,9);
+    \node[visible on=<2->,font=\scriptsize] at (1.8,2.5) {\tok{6}};
+    \node[visible on=<2->,font=\scriptsize] at (1.8,7) {\tok{9}};
+    \node[visible on=<2->,font=\scriptsize,align=center] at (1.8,-1) {new\\settlement};
+    \draw[visible on=<3->,thick] (2.3,14) -- (2.5,14) -- (2.5,0)
+      node[midway,right=3pt,font=\small,align=left]
+      {$5+5+4 = 14$ pips\\ $\approx 1.56$ \wheat{}\\per round} -- (2.3,0);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<1-> Before: only the \tok{6}, 5 pips of \wheat{}.
+    \item<2-> The \tok{6} now counts \textbf{twice}, plus the \tok{9}.
+    \item<3-> $14/9 \approx 1.56$ \wheat{} per round.
+    \item<4-> At 2:1: $\approx$ \textbf{0.8 cards of any resource} per round.
+  \end{itemize}
+  \begin{uncoverenv}<5->
+  \begin{keyidea}[When is a port strong?]
+    When you produce a lot of its resource (2:1: about 7--8 pips or more).
+    A 2:1 \ore{} port with no \ore{} is 4 pips and a dream.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{When things go wrong}
+\partslide{When things go wrong}{Adapt, do not execute a plan that no longer exists}
+
+\begin{frame}{Variance or bad planning?}{Chance that a number stays silent: $(1-p/36)^n$}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[yscale=0.06]
+    \draw (-0.3,0) -- (6.6,0);
+    \foreach \y in {0,20,40} {
+      \node[left,font=\scriptsize] at (-0.3,\y) {\y\%};
+      \draw[gray!25] (-0.3,\y) -- (6.6,\y);
+    }
+    \foreach \lab/\a/\b [count=\i] in {{6 or 8}/30/17,{5 or 9}/39/24,{4 or 10}/50/35} {
+      \begin{scope}[visible on=<\i->]
+        \fill[catanblue!60] ({(\i-1)*2.2},0) rectangle ++(0.8,\a);
+        \fill[catanaccent] ({(\i-1)*2.2+0.85},0) rectangle ++(0.8,\b);
+        \node[font=\scriptsize\bfseries] at ({(\i-1)*2.2+0.4},\a+4) {\a\%};
+        \node[font=\scriptsize\bfseries] at ({(\i-1)*2.2+1.25},\b+4) {\b\%};
+        \node[font=\scriptsize] at ({(\i-1)*2.2+0.82},-6) {\lab};
+      \end{scope}
+    }
+    \fill[catanblue!60] (0,-15) rectangle ++(0.3,4);
+    \node[anchor=west,font=\scriptsize] at (0.35,-13) {silent for 8 rolls (2 rounds)};
+    \fill[catanaccent] (0,-22) rectangle ++(0.3,4);
+    \node[anchor=west,font=\scriptsize] at (0.35,-20) {silent for 12 rolls (3 rounds)};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+  \begin{itemize}
+    \item<1-> The dice have no memory; short streaks are normal.
+    \item<4-> Your beloved \tok{6} silent for three whole rounds: about \alert{one game in six}.
+    \item<4-> That is variance, not a wrong plan.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Judge the decision, not the dice}
+  \begin{columns}[c]
+  \begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}[cell/.style={draw,minimum width=2.6cm,minimum height=1.3cm,
+      align=center,font=\footnotesize}]
+    \node[cell,fill=catanwood!15] at (0,0) {deserved};
+    \node[cell,fill=catanwheat!25] at (2.6,0) {variance:\\keep the plan};
+    \node[cell,fill=catanwheat!25] at (0,-1.3) {lucky:\\still fix it};
+    \node[cell,fill=catanred!15] at (2.6,-1.3) {bad plan:\\fix it now};
+    \node[font=\scriptsize\bfseries] at (0,0.95) {good dice};
+    \node[font=\scriptsize\bfseries] at (2.6,0.95) {bad dice};
+    \node[font=\scriptsize\bfseries,anchor=east,align=right] at (-1.35,0) {good\\decision};
+    \node[font=\scriptsize\bfseries,anchor=east,align=right] at (-1.35,-1.3) {bad\\decision};
+    \draw[visible on=<2->,catanaccent,line width=2pt,rounded corners] (1.3,0.65) rectangle (3.9,-0.65);
+    \draw[visible on=<3->,catanaccent,line width=2pt,rounded corners] (1.3,-0.65) rectangle (3.9,-1.95);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> Ask: ``With the information I had, was this the best build?''
+    \item<2-> Yes: keep the plan and wait. The averages come back.
+    \item<3-> Chosen without counting (a road to a spot your rival was closer to,
+              a city start with 2 pips of \ore{})? Bad planning: fix it now,
+              do not hope.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{When you get blocked}{Your rival just took the spot you were racing for}
+  \begin{center}
+  \begin{tikzpicture}[box/.style={draw=catanblue,fill=catanblue!8,rounded corners,
+      align=center,font=\small,minimum height=1.5cm,text width=2.75cm}]
+    \node[box,visible on=<1->] (a) at (0,0) {\textbf{1. Stop}\\no building towards it out of spite (sunk cost)};
+    \node[box,visible on=<2->] (b) at (3.4,0) {\textbf{2. Recount}\\open spots, your and everyone's distance};
+    \node[box,visible on=<3->] (c) at (6.8,0) {\textbf{3. Switch?}\\land gone: trade \wood, \brick{} for \ore, \wheat};
+    \node[box,visible on=<4->] (d) at (10.2,0) {\textbf{4. Make him pay}\\robber target, worse trade partner};
+    \draw[catanarrow,visible on=<2->] (a) -- (b);
+    \draw[catanarrow,visible on=<3->] (b) -- (c);
+    \draw[catanarrow,visible on=<4->] (c) -- (d);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  \begin{itemize}
+    \item<2-> Pick the best spot you can actually \emph{win}.
+    \item<3-> No land left? Shift towards cities and dev cards.
+    \item<4-> A player who just expanded aggressively is a natural robber target (Lecture~6).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Do not announce your target}
+  \vspace{3mm}
+  \begin{versusrival}
+    A strong opponent will often build exactly the road or settlement that blocks you,
+    especially if a road of yours points at your target.
+  \end{versusrival}
+  \vspace{2mm}
+  Two countermeasures:
+  \begin{enumerate}
+    \item<2-> \textbf{Build roads late}: only when the settlement can follow within a turn or two.
+    \item<3-> \textbf{Keep two candidate spots} in mind at all times, so a block costs you
+              one option, not your whole plan.
+  \end{enumerate}
+\end{frame}
+
+% =====================================================================
+\section{A good and a bad opening}
+\partslide{A good and a bad opening}{The same start, played twice}
+
+\begin{frame}{The setup}{Same start as in the tempo section}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item First settlement: \tok{8} \wood{} \tok{5} \brick{} \tok{10} \wheat{} (12 pips).
+    \item Second: \tok{6} \sheep{} \tok{9} \wheat{} \tok{3} \ore{} (11 pips).
+    \item Starting hand: \sheep{}, \wheat{}, \ore{}.
+    \item Open spot \textbf{S} two roads away: \tok{4} \brick{}, \tok{11} \ore{}.
+    \item A 3:1 harbour three roads away.
+    \item Average dice.
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=1.15]
+    \node[draw=black,fill=catanblue,minimum size=10pt,inner sep=0pt] (h) at (0,0) {};
+    \node[font=\scriptsize,below=1mm of h] {first settlement};
+    \foreach \i in {1} \node[circle,draw,fill=white,minimum size=5pt,inner sep=0pt] (s\i) at (\i*1.3,0.9) {};
+    \node[circle,draw=catanaccent,fill=catanbrick!40,line width=1pt,minimum size=14pt,inner sep=0pt,
+      font=\scriptsize\bfseries] (S) at (2.6,0.9) {S};
+    \foreach \i in {1,2} \node[circle,draw,fill=white,minimum size=5pt,inner sep=0pt] (p\i) at (\i*1.3,-0.9) {};
+    \node[draw=catansea!80!black,fill=catansea!30,rounded corners,font=\scriptsize\bfseries,
+      inner sep=2pt] (P) at (3.9,-0.9) {3:1};
+    \draw[gray,dashed] (h) -- (s1) -- (S);
+    \draw[gray,dashed] (h) -- (p1) -- (p2) -- (P);
+    \node[font=\scriptsize,above=1mm of S] {2 roads};
+    \node[font=\scriptsize,below=1.5mm of P] {3 roads};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Rounds 1--3}{Good sequence versus bad sequence}
+  \small
+  \begin{tabularx}{\textwidth}{@{}c >{\columncolor{catanblue!6}}X >{\columncolor{catanred!6}}X@{}}
+    \toprule
+    Round & Good & Bad \\
+    \midrule
+    1 & Collect. Trade the \ore{} (useless for now) to an opponent for \brick{}.
+        Build road 1 towards S. &
+        \uncover<2->{Build a road in a random direction ``to keep options open''.} \\[1mm]
+    2 & \uncover<3->{Hold \sheep{}, \wheat{}; collect \wood{}, \wheat{}. Trade the spare \wheat{}
+        for \brick{}. Build road 2 towards S. Hand: 2 cards.} &
+        \uncover<4->{Buy a dev card with the starting \ore{}, \wheat{}, \sheep{}.} \\[1mm]
+    3 & \uncover<5->{Collect \wood{}, \brick{}. \textbf{Settlement on S.} Income now includes
+        \brick{} and \ore{}.} &
+        \uncover<6->{Another road, towards Longest Road.} \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Rounds 4--10}{Good sequence versus bad sequence}
+  \small
+  \begin{tabularx}{\textwidth}{@{}c >{\columncolor{catanblue!6}}X >{\columncolor{catanred!6}}X@{}}
+    \toprule
+    Round & Good & Bad \\
+    \midrule
+    4--5 & Count spots again. Road towards the 3:1 harbour, but only after checking
+        that nobody can reach it first. &
+        \uncover<2->{Hand grows to 8 while ``saving for a city'' with 2 pips of \ore{}.
+        A 7: discard 4.} \\[1mm]
+    6--7 & \uncover<3->{\textbf{Settlement on the harbour.} 4 settlements, 4\VP, trading 3:1.} &
+        \uncover<4->{First new settlement, on the third-choice spot (the first two were taken).} \\[1mm]
+    8--10 & \uncover<5->{Switch to cities on the best settlements; dev cards with spare
+        \ore--\wheat--\sheep.} &
+        \uncover<6->{Still 3 settlements; out-produced by everyone; trading 4:1 with the bank.} \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Two settlements of production apart}{Production capacity, counted in settlement equivalents (a city counts 2)}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[xscale=0.6,yscale=0.65]
+    \draw[->] (0,0) -- (11,0) node[right,font=\scriptsize] {round};
+    \draw[->] (0,0) -- (0,5.8);
+    \foreach \x in {0,2,4,6,8,10} \draw (\x,0) -- (\x,-0.1) node[below,font=\scriptsize] {\x};
+    \foreach \y in {1,...,5} {
+      \node[left,font=\scriptsize] at (0,\y) {\y};
+      \draw[gray!25] (0,\y) -- (10.5,\y);
+    }
+    \draw[visible on=<1->,catanblue,line width=1.6pt]
+      (0,2) -- (3,2) -- (3,3) -- (6,3) -- (6,4) -- (9,4) -- (9,5) -- (10.5,5);
+    \node[visible on=<1->,catanblue,font=\small\bfseries,anchor=west] at (10.6,5) {good};
+    \draw[visible on=<2->,catanred,line width=1.6pt]
+      (0,2.04) -- (7,2.04) -- (7,3) -- (10.5,3);
+    \node[visible on=<2->,catanred,font=\small\bfseries,anchor=west] at (10.6,3) {bad};
+    \draw[visible on=<3->,<->,thick,catanaccent] (10.2,3.05) -- (10.2,4.95)
+      node[midway,left,font=\small\bfseries] {2};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.43\textwidth}
+  \begin{itemize}
+    \item<3-> After ten rounds: two settlements of production, roughly
+              \alert{20--30 cards} by round 18.
+    \item<4-> No clever endgame recovers that.
+    \item<4-> Every bad move ``looked reasonable''. It just never asked:
+              \emph{what increases my income soonest?} and \emph{can I win this race?}
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The first-turn decision tree}
+  \begin{center}
+  \begin{tikzpicture}[q/.style={draw=catanaccent,fill=catanaccent!8,rounded corners,
+      align=center,font=\small,text width=5.4cm,minimum height=0.85cm},
+      a/.style={draw=catanblue,fill=catanblue!8,rounded corners,align=center,font=\small,
+      text width=4.3cm,minimum height=0.85cm}]
+    \node[q,visible on=<1->] (q1) at (0,0) {1. Can I build a settlement? (rare)};
+    \node[q,visible on=<2->] (q2) at (0,-1.2) {2. A spot I can win the race for?};
+    \node[q,visible on=<3->] (q3) at (0,-2.4) {3. Is my hand going to 8+ cards?};
+    \node[a,visible on=<4->] (q4) at (0,-3.6) {4. Otherwise: trade towards my bottleneck and pass};
+    \node[a,visible on=<1->] (a1) at (6.6,0) {do it};
+    \node[a,visible on=<2->] (a2) at (6.6,-1.2) {road towards it (have or trade for \wood{} $+$ \brick)};
+    \node[a,visible on=<3->] (a3) at (6.6,-2.4) {build or trade down};
+    \draw[catanarrowthin,visible on=<1->] (q1) -- node[above,font=\scriptsize] {yes} (a1);
+    \draw[catanarrowthin,visible on=<2->] (q2) -- node[above,font=\scriptsize] {yes} (a2);
+    \draw[catanarrowthin,visible on=<3->] (q3) -- node[above,font=\scriptsize] {yes} (a3);
+    \draw[catanarrowthin,visible on=<2->] (q1) -- node[right,font=\scriptsize] {no} (q2);
+    \draw[catanarrowthin,visible on=<3->] (q2) -- node[right,font=\scriptsize] {no} (q3);
+    \draw[catanarrowthin,visible on=<4->] (q3) -- node[right,font=\scriptsize] {no} (q4);
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+% =====================================================================
+\section{Wrap-up}
+
+\begin{frame}{Homework}{Play at least two games this week}
+  \begin{practice}
+  \small
+  \begin{itemize}
+    \item \textbf{Before your first turn}: write down pips and cards per round for each
+          resource; name your bottleneck.
+    \item \textbf{Write down the open spots} you reach with 1--2 roads, and your rival's distance.
+    \item \textbf{Every road}: which spot does it lead to? Can I win that race?
+    \item \textbf{Record the round} of your 3rd and 4th settlement. Target: 3rd by round 4,
+          4th by round 7.
+    \item \textbf{Count the 7s} that cost you cards because you ended your turn with 8 or more.
+    \item Afterwards: when did your rival build his 3rd and 4th settlement? How many
+          roads did each of you build that led to no settlement?
+  \end{itemize}
+  \end{practice}
+\end{frame}
+
+\begin{frame}{Summary (1/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Production compounds: a 10-pip settlement built in round 3 instead of round 8
+          yields about 5.6 extra cards, more than its own cost.
+    \item In the early game, production beats points.
+    \item A city on a good settlement has the best payback, but land is contested:
+          claim land first, upgrade when the land race is settled.
+    \item Dev cards and roads produce nothing directly: buy them with a purpose.
+    \item Count every race: roads $\times$ 2 $+$ 4 cards, for you and your rivals;
+          the distance rule can kill your target.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+\begin{frame}{Summary (2/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Never more than two roads without a settlement at the end, and never a road
+          towards a race you will lose.
+    \item Tempo: income per resource $=$ pips$/9$ per round; the bottleneck decides how long
+          a build takes; trade for it.
+    \item Only 5 settlements: a land strategy must eventually switch to cities.
+    \item End your turn with 7 cards or fewer.
+    \item A port is a great second-wave settlement when you produce plenty of its resource.
+    \item Judge decisions, not dice; when blocked, recount and redirect.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+
+\begin{frame}{Quiz (1/7)}
+  \small
+  \begin{quiz}{1}
+    \item In a 4-player game, about how many cards per round does a settlement touching
+      12 pips in total produce?
+      \begin{choices}
+        \item 0.33 \quad (b) 1.33 \quad (c) 3 \quad (d) 12
+      \end{choices}
+    \item A 10-pip settlement is built in round 3 instead of round 8. The game ends in round 18
+      and a settlement pays from the round after it is built. Roughly how many extra cards
+      does the earlier build yield?
+      \begin{choices}
+        \item About 1 \quad (b) About 3 \quad (c) About 5.6 \quad (d) About 11
+      \end{choices}
+    \item Which statement best describes the ``first law of the early game''?
+      \begin{choices}
+        \item Victory points first, production later.
+        \item Production is worth more than points in the first 10--15 turns.
+        \item Always build Longest Road early.
+        \item Save cards until you can build a city.
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (2/7)}
+  \small
+  \begin{quiz}{4}
+    \item What does a city cost and how much does it add to a settlement's production?
+      \begin{choices}
+        \item 2 \ore{} $+$ 3 \wheat{}; adds 50\%
+        \item 3 \ore{} $+$ 2 \wheat{}; doubles it
+        \item 3 \ore{} $+$ 2 \wheat{}; adds 50\%
+        \item \ore{} $+$ \wheat{} $+$ \sheep{}; doubles it
+      \end{choices}
+    \item Why do strong players usually build settlements before cities in the early game,
+      even though a city on a good spot has a shorter payback time?
+      \begin{choices}
+        \item Settlements give more victory points.
+        \item Cities cannot be built before round 5.
+        \item Land is contested and can disappear; your own settlement's upgrade cannot be taken.
+        \item Cities make you a robber target.
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (3/7)}
+  \small
+  \begin{quiz}{6}
+    \item What is the payback time (in rounds) of a city built on a settlement that
+      touches 9 pips?
+    \item What is the probability that a development card drawn from a full deck is a
+      victory point card?
+      \begin{choices}
+        \item 5\% \quad (b) 14\% \quad (c) 20\% \quad (d) 56\%
+      \end{choices}
+    \item What is the minimum number of road segments between your nearest building and a
+      new settlement spot, and why?
+      \begin{choices}
+        \item 1, because roads connect corners
+        \item 2, because of the distance rule
+        \item 3, because of the distance rule
+        \item 0, if the spot touches the same hex
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (4/7)}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.55]
+    \catanhex{0}{-1}{ore}{10}
+    \catanhex{1}{-1}{sheep}{4}
+    \catanhex{2}{-1}{wheat}{11}
+    \catanhex{-1}{0}{wood}{3}
+    \catanhex{0}{0}{wheat}{6}
+    \catanhex{1}{0}{wood}{9}
+    \catanhex{2}{0}{brick}{4}
+    \catanhex{-1}{1}{brick}{5}
+    \catanhex{0}{1}{sheep}{10}
+    \catanhex{1}{1}{wheat}{8}
+    \roadat{1}{0}{5}{catanred}
+    \settlementat{0}{0}{3}{catanblue}
+    \settlementat{1}{0}{0}{catanred}
+    \spotat{0}{0}{5}{X}
+    \spotat{1}{0}{4}{Y}
+    \spotat{0}{0}{1}{Z}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.62\textwidth}
+  \small
+  \begin{quiz}{9}
+    \item In this land race (you blue, rival red), why is racing for spot X a bad idea for Blue?
+    \item You need 1 road and a settlement to claim a spot; your rival needs 2 roads and a
+      settlement for the same spot. How many cards does each of you need (empty hand)?
+    \item The best reason to build a single road towards a spot you cannot yet settle?
+      \begin{choices}
+        \item It looks impressive on the board.
+        \item It brings you to 1 road away while your rival is 2 or more away.
+        \item It starts your Longest Road.
+        \item It uses up cards so you do not feel the robber.
+      \end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (5/7)}
+  \small
+  \begin{quiz}{12}
+    \item What does the lecture suggest as the maximum number of roads in a row in the early
+      game without a settlement at the end?
+      \begin{choices}
+        \item 1 \quad (b) 2 \quad (c) 4 \quad (d) No limit, roads are cheap
+      \end{choices}
+    \item Your settlements give \wood{} 5 pips, \brick{} 4, \wheat{} 7, \sheep{} 5, \ore{} 2.
+      What is your expected total income per round in a 4-player game?
+    \item With the income from Q13, you are missing 3 \brick{} for two roads and a settlement.
+      Without trading, roughly how many rounds will collecting them take?
+    \item With the same income, about how long do 3 \ore{} for a city take without trading,
+      and what should you conclude?
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (6/7)}
+  \small
+  \begin{quiz}{16}
+    \item You have all 5 settlements on the board, roads to an open spot and the cards for a
+      settlement. What must you do before you can build there?
+      \begin{choices}
+        \item Nothing, just build it.
+        \item Upgrade one settlement to a city to get a settlement piece back.
+        \item Remove a road.
+        \item Buy a development card.
+      \end{choices}
+    \item Between your turns, the three other players roll once each. What is the probability
+      that at least one of them rolls a 7?
+      \begin{choices}
+        \item About 17\% \quad (b) About 33\% \quad (c) About 42\% \quad (d) About 50\%
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (7/7)}
+  \small
+  \begin{quiz}{18}
+    \item When is a 2:1 harbour a strong second-wave settlement?
+      \begin{choices}
+        \item Always, because ports are rare.
+        \item When you already produce a lot of its resource.
+        \item Only when it also touches a 6 or 8.
+        \item Never in the early game.
+      \end{choices}
+    \item Your \tok{6} has not been rolled in three rounds (12 rolls). About how likely was
+      that, and what should you do?
+    \item Your rival just settled the spot you were building towards; you already have one road
+      pointing there. Name two things the lecture says you should do.
+  \end{quiz}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+
+\begin{frame}{Solutions (1/5)}
+  \begin{solutions}{1}
+    \item \answer{(b) 1.33.} A settlement on $p$ pips yields $4p/36 = p/9$ cards per round:
+      $12/9 \approx 1.33$. (a) is the per-roll value; (d) confuses pips with cards.
+    \item \answer{(c) About 5.6.} Round 3: 15 paying rounds, $15 \times 10/9 \approx 16.7$.
+      Round 8: 10 rounds, $\approx 11.1$. The difference is more than the settlement's cost.
+    \item \answer{(b).} Early builds should raise income as soon as possible, because production
+      compounds. Points that do not produce can wait; hoarding (d) wastes rounds.
+    \item \answer{(b) 3 \ore{} $+$ 2 \wheat{}; doubles it.} A city gets 2 cards instead of 1 for
+      every roll of an adjacent hex. (d) is the dev card cost.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/5)}
+  \begin{solutions}{5}
+    \item \answer{(c).} Open spots can be taken (or killed by the distance rule) at any time;
+      nobody can upgrade your settlement, so the city waits for you. Both add 1\VP, so (a) is wrong.
+    \item \answer{5 rounds.} A city on 9 pips adds $9/9 = 1$ card per round and costs 5 cards.
+      On a 12-pip settlement: $5 \div 1.33 \approx 3.75$ rounds.
+    \item \answer{(c) 20\%.} 5 of the 25 development cards are victory points.
+      56\% (14 of 25) is the share of knights.
+    \item \answer{(b) 2, because of the distance rule.} The corners next to your building are
+      illegal, so the nearest legal corner is two edges away.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/5)}
+  \begin{solutions}{9}
+    \item \answer{Red is only 1 road from Y, which is adjacent to X.} Blue needs 8 cards for X,
+      Red 6 cards for Y, and a settlement on Y makes X illegal. Blue should go for Z,
+      which Red cannot reach quickly.
+    \item \answer{You: 6 cards; your rival: 8 cards.} $1 \times 2 + 4 = 6$ and $2 \times 2 + 4 = 8$.
+      You lead, but check what each of you holds and the turn order.
+    \item \answer{(b).} 1 road away versus 2+ puts you ahead in the race. Looks produce nothing,
+      Longest Road is not an early priority, and the robber is better handled by useful builds.
+    \item \answer{(b) 2.} Two roads reach any new spot; more roads without a settlement waste
+      \wood{} and \brick{}, the very resources the settlement needs.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/5)}
+  \begin{solutions}{13}
+    \item \answer{About 2.56 cards per round.} Total pips $5+4+7+5+2 = 23$, and
+      $23 \times 4/36 = 23/9 \approx 2.56$.
+    \item \answer{About 6.8 rounds.} \brick{} income is $4/9 \approx 0.44$ per round, so
+      $3 \div 0.44 \approx 6.8$. Far too slow for a land race: trade for \brick{}.
+    \item \answer{About 13.5 rounds: not a city start.} \ore{} income is $2/9 \approx 0.22$, and
+      $3 \div 0.22 \approx 13.5$. You need an \ore{} settlement, an \ore{} port or many trades.
+    \item \answer{(b).} You only have 5 settlement pieces; a city returns one to your supply.
+      Plan \ore{} income before you run out.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/5)}
+  \begin{solutions}{17}
+    \item \answer{(c) About 42\%.} $1 - (5/6)^3 \approx 0.42$: end your turn with 7 cards or
+      fewer. 17\% is the chance of a 7 on a single roll.
+    \item \answer{(b).} A 2:1 port converts your surplus every turn, but only if you have one:
+      roughly 7--8 pips or more of its resource.
+    \item \answer{About 17\%, $(31/36)^{12}$; keep the plan if it was sound.} About one game in
+      six. If the decision was good with the information you had, it is variance.
+    \item \answer{Stop building towards the lost spot, and recount the open spots.} The road is a
+      sunk cost; pick a spot you can win. If land is gone, switch towards cities and dev cards,
+      and remember he is now a natural robber target.
+  \end{solutions}
+\end{frame}
+
+\end{document}

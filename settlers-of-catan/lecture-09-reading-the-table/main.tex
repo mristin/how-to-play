@@ -1,0 +1,1912 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{9}{Reading the Table}{Tracking, diplomacy and the psychology of a strong opponent}
+
+% ---------------------------------------------------------------------
+%  Local helpers for this deck
+% ---------------------------------------------------------------------
+\tikzset{
+  card/.style={draw=black!70,rounded corners=1pt,minimum width=4.6mm,
+    minimum height=6.4mm,inner sep=0pt,font=\tiny\bfseries,line width=0.4pt},
+  cwood/.style={card,fill=catanwood,text=white},
+  cbrick/.style={card,fill=catanbrick,text=white},
+  csheep/.style={card,fill=catansheep,text=black},
+  cwheat/.style={card,fill=catanwheat,text=black},
+  core/.style={card,fill=catanore,text=white},
+  cunk/.style={card,fill=gray!20,text=black,dashed},
+  cgone/.style={card,fill=white,draw=gray!50,text=gray!50,dashed},
+  cknight/.style={card,fill=gray!55,text=white},
+  cvp/.style={card,fill=catanwheat!80!orange,text=black},
+  cprog/.style={card,fill=catansea,text=black},
+  bubble/.style={draw=#1!80!black,fill=#1!8,rounded corners=4pt,line width=0.8pt,
+    align=left,font=\small,inner sep=4pt},
+  box/.style={draw=#1!80!black,fill=#1!8,rounded corners=2pt,align=center,
+    font=\footnotesize,inner sep=3pt,line width=0.6pt},
+  flow/.style={-{Stealth[length=2.3mm]},thick,gray!70!black},
+  ndbox/.style={box=#1,text width=3.4cm,minimum height=0.9cm},
+  wbox/.style={box=#1,text width=5.9cm,minimum height=1.7cm,align=left,font=\small},
+  patbox/.style={box=#1,text width=3.4cm,minimum height=2.6cm,align=left,font=\footnotesize},
+  gridbox/.style={box=#1,text width=3.5cm,minimum height=1.25cm,font=\small},
+  ritbox/.style={box=#1,text width=2.5cm,minimum height=0.8cm},
+}
+\newcommand{\lblwood}{Wd}
+\newcommand{\lblbrick}{Br}
+\newcommand{\lblsheep}{Sh}
+\newcommand{\lblwheat}{Wh}
+\newcommand{\lblore}{Or}
+\newcommand{\lblunk}{?}
+\newcommand{\lblgone}{}
+% \hand{x}{y}{ore,ore,wheat,...}: a row of small resource cards
+\newcommand{\hand}[3]{%
+  \foreach \cc [count=\ii from 0] in {#3} {%
+    \edef\catantmp{\noexpand\node[c\cc] at ({#1+0.52*\ii},#2) {\csname lbl\cc\endcsname};}%
+    \catantmp}}
+% \pawn{x}{y}{colour}{label}
+\newcommand{\pawn}[4]{%
+  \fill[#3,draw=black!70] ({#1-0.3},{#2-0.35}) -- ({#1+0.3},{#2-0.35}) --
+    ({#1+0.12},{#2+0.1}) -- ({#1-0.12},{#2+0.1}) -- cycle;
+  \fill[#3,draw=black!70] (#1,{#2+0.25}) circle (0.17);
+  \node[font=\scriptsize\bfseries,below] at (#1,{#2-0.35}) {#4};}
+% \saybubble{overlay}{name}{position}{colour}{width}{text}: tail lower left
+\newcommand{\saybubble}[6]{%
+  \node[bubble=#4,text width=#5,visible on=<#1>] (#2) at (#3) {#6};
+  \fill[#4!80!black,visible on=<#1>] ($(#2.south west)+(0.35,0.02)$) --
+    ($(#2.south west)+(0.7,0.02)$) -- ($(#2.south west)+(0.2,-0.3)$) -- cycle;}
+% same, tail lower right
+\newcommand{\saybubbleR}[6]{%
+  \node[bubble=#4,text width=#5,visible on=<#1>] (#2) at (#3) {#6};
+  \fill[#4!80!black,visible on=<#1>] ($(#2.south east)+(-0.35,0.02)$) --
+    ($(#2.south east)+(-0.7,0.02)$) -- ($(#2.south east)+(-0.2,-0.3)$) -- cycle;}
+% table cell revealed (and highlighted) from slide #1 on
+\newcommand{\Rv}[2]{\leavevmode\uncover<#1->{\alert<#1>{#2}}}
+% The rival's income position (hexes, roads, blue settlements; his buildings separately)
+\newcommand{\incomeboard}{%
+  \catanhex{0}{0}{ore}{8}
+  \catanhex{1}{0}{wheat}{5}
+  \catanhex{-1}{0}{wood}{11}
+  \catanhex{0}{1}{wheat}{9}
+  \catanhex{-1}{1}{brick}{5}
+  \catanhex{1}{-1}{sheep}{10}
+  \catanhex{0}{-1}{wood}{4}
+  \roadat{0}{0}{1}{catanred}
+  \roadat{0}{0}{5}{catanred}
+  \settlementat{-1}{1}{4}{catanblue}
+  \settlementat{1}{-1}{1}{catanblue}}
+% The race for spot A
+\newcommand{\raceboard}{%
+  \catanhex{0}{0}{brick}{6}
+  \catanhex{1}{0}{wheat}{9}
+  \catanhex{0}{1}{sheep}{4}
+  \catanhex{-1}{1}{wood}{10}
+  \catanhex{-1}{0}{ore}{3}
+  \catanhex{0}{-1}{wheat}{11}
+  \catanhex{1}{-1}{wood}{5}
+  \catanhex{1}{1}{sheep}{3}
+  \roadat{0}{0}{3}{catanred}
+  \roadat{1}{0}{4}{catanblue}
+  \settlementat{0}{0}{3}{catanred}
+  \settlementat{1}{0}{5}{catanblue}}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Last week, this week}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+    \small
+    \textbf{Last week:} Longest Road and Largest Army. You now have the full
+    technical toolkit: spots, build orders, trading, the robber,
+    development cards and the bonuses.
+
+    \textbf{This week:} your rival still has one edge. \alert{He watches.}
+    \begin{itemize}
+      \item<2-> You ask the table for \wheat\ with three \ore\ in front of you.
+      \item<3-> He knows you are one \wheat\ short of a city
+        before you have sorted your hand.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{tikzpicture}
+      \pawn{0}{0}{catanblue}{You}
+      \hand{-0.5}{-1.2}{ore,ore,ore}
+      \saybubble{2-}{ask}{1.6,1.1}{catanblue}{2.8cm}{``Anyone got a \wheat?''}
+      \pawn{4.6}{-1.0}{catanred}{Rival}
+      \node[bubble=catanred,text width=2.5cm,visible on=<3->] (th) at (4.3,0.7)
+        {\footnotesize 3 \ore\ + 1 \wheat\ asked\ldots\ city next turn!};
+      \foreach \p in {(4.55,-0.45),(4.45,-0.25)}
+        \fill[catanred!80!black,visible on=<3->] \p circle (0.06);
+      \draw[catanarrowthin,visible on=<3->] (3.9,-0.9) to[bend left=10] (0.9,-1.2);
+    \end{tikzpicture}
+  \end{column}
+  \end{columns}
+  \begin{uncoverenv}<4->\begin{keyidea}
+    \small You do not need to become a card-counting machine. You need a simple
+    routine, and the discipline to use it every turn.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Objectives}
+  \begin{objectives}
+  \small
+  \begin{itemize}
+    \item Know what is public and what is hidden, and collect the public part cheaply.
+    \item Track your rival's hand with a simple ledger; spot when he is one card away.
+    \item Estimate everyone's \emph{real} victory points, including hidden VP cards.
+    \item Predict his next build and deny it: robber, trade refusal, taking the spot first.
+    \item Use table talk honestly: name the leader with facts, look average, keep promises.
+    \item Read his habits and his tilt, manage your own, review each game with a log.
+  \end{itemize}
+  \end{objectives}
+\end{frame}
+
+% =====================================================================
+\section{Open information}
+\partslide{Part 1}{Catan is a game of (almost) open information}
+
+\begin{frame}{Poker versus Catan}{How much of the game can you see?}
+  \centering
+  \begin{tikzpicture}
+    \node[anchor=east,font=\bfseries] at (-0.2,1.2) {Poker};
+    \fill[gray!60] (0,0.8) rectangle (10.2,1.6);
+    \fill[catanwood!60] (10.2,0.8) rectangle (12,1.6);
+    \node[white,font=\small\bfseries] at (5.1,1.2) {hidden: every hand};
+    \node[font=\scriptsize] at (11.1,1.2) {bets, board};
+    \begin{scope}[visible on=<2->]
+      \node[anchor=east,font=\bfseries] at (-0.2,-0.4) {Catan};
+      \fill[catanwood!60] (0,-0.8) rectangle (10.8,0);
+      \fill[gray!60] (10.8,-0.8) rectangle (12,0);
+      \node[font=\small\bfseries] at (5.4,-0.4)
+        {public: production, trades, builds, discards, played cards};
+      \node[white,font=\scriptsize\bfseries,align=center] at (11.4,-0.4) {2 hidden\\things};
+    \end{scope}
+    \draw[catanarrow,visible on=<3->] (11.4,-1.9) -- (11.4,-0.9);
+    \node[callout,anchor=east,visible on=<3->] at (11.0,-1.9)
+      {only the robber steal and unplayed development cards};
+  \end{tikzpicture}
+
+  \vspace{4mm}
+  \begin{uncoverenv}<4->\begin{keyidea}
+    In Catan, almost every card that enters or leaves a hand does so in full
+    view of the table. A patient player can know roughly what everybody holds.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Six public streams of information}
+  \begin{itemize}[<+->]
+    \item \textbf{Production.} A number is rolled: everyone sees who is on that hex.
+      His city on the \ore\ \tok{8} and an 8 rolled means 2 \ore\ for him.
+    \item \textbf{Player trades.} Announced and exchanged openly:
+      ``One \sheep\ for your \brick.''
+    \item \textbf{Bank and harbour trades.} 4 (or 3, or 2) identical cards go in, one comes back.
+    \item \textbf{Building.} Prices are fixed, so every build tells you which cards left his hand.
+    \item \textbf{Discards on a 7.} Face up. What he \emph{keeps} often says more than what he throws.
+    \item \textbf{Played development cards.} All revealed; Monopoly, Year of Plenty and
+      Road Building also move cards visibly.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Only two things are genuinely hidden}{And even those leak}
+  \centering
+  \begin{tikzpicture}
+    \node[draw=black!70,fill=gray!30,rounded corners=3pt,minimum width=1.6cm,
+      minimum height=2.2cm,font=\Huge\bfseries] (st) at (0,0) {?};
+    \node[font=\small\bfseries,align=center] at (0,-1.6) {The card taken\\in a robber steal};
+    \node[draw=black!70,fill=catanaccent!60,rounded corners=3pt,minimum width=1.6cm,
+      minimum height=2.2cm,font=\Huge\bfseries,text=white] (dv) at (9,0) {?};
+    \node[font=\small\bfseries,align=center] at (9,-1.6) {Unplayed\\development cards};
+    \node[font=\scriptsize,align=center] at (0,1.45) {only thief and victim know it};
+    \node[font=\scriptsize,align=center] at (9,1.45) {only the owner knows: Knight or VP?};
+    \node[callout,visible on=<2->,text width=3.6cm] (l1) at (4.5,0.7)
+      {Leak: one card leaves a hand you already partly know};
+    \draw[catanarrowthin,visible on=<2->] (l1) -- (st);
+    \node[callout,visible on=<3->,text width=3.6cm] (l2) at (4.5,-0.8)
+      {Leak: a card that stays unplayed for many turns tells its own story};
+    \draw[catanarrowthin,visible on=<3->] (l2) -- (dv);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{The information flow}{Built up stream by stream}
+  \centering
+  \begin{tikzpicture}[
+    src/.style={draw=catanwood!80!black,fill=catanwood!8,rounded corners=2pt,
+      text width=3.5cm,minimum height=0.78cm,font=\small,align=center,inner sep=2pt},
+    hid/.style={src,dashed,fill=gray!8},
+    hub/.style={draw=catanred!80!black,fill=catanred!8,rounded corners=3pt,
+      text width=2.5cm,minimum height=2.1cm,font=\small,align=center},
+    iout/.style={draw=catanblue!80!black,fill=catanblue!8,rounded corners=2pt,
+      text width=3.3cm,minimum height=1.2cm,font=\small,align=center},
+    arr/.style={-{Stealth[length=2.3mm]},thick,gray!70!black}]
+    \node[hub] (hand) at (5.2,0) {\textbf{His hand}\\card count\\+ known cards\\+ unknowns};
+    \node[src,visible on=<1->] (s1) at (0,2.45) {Dice rolls (which hexes he is on)};
+    \node[src,visible on=<2->] (s2) at (0,1.47) {Player trades};
+    \node[src,visible on=<3->] (s3) at (0,0.49) {Bank and harbour trades};
+    \node[src,visible on=<4->] (s4) at (0,-0.49) {Builds and dev-card buys};
+    \node[src,visible on=<5->] (s5) at (0,-1.47) {Discards on a 7 (and what he keeps)};
+    \node[hid,visible on=<6->] (s6) at (0,-2.45) {Robber steals (one card hidden)};
+    \draw[arr,visible on=<1->] (s1.east) -- (hand);
+    \draw[arr,visible on=<2->] (s2.east) -- (hand);
+    \draw[arr,visible on=<3->] (s3.east) -- (hand);
+    \draw[arr,visible on=<4->] (s4.east) -- (hand);
+    \draw[arr,visible on=<5->] (s5.east) -- (hand);
+    \draw[arr,dashed,visible on=<6->] (s6.east) -- (hand);
+    \node[iout,visible on=<7->] (pred) at (9.9, 1.3) {\textbf{Prediction}\\next build, real VP};
+    \node[iout,visible on=<8->] (act) at (9.9,-1.3) {\textbf{Your action}\\robber, refuse trade,\\take the spot, talk};
+    \draw[arr,visible on=<7->] (hand) -- (pred);
+    \draw[arr,visible on=<8->] (pred) -- (act);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Is the card count public?}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \foreach \a [count=\i] in {-30,-20,-10,0,10,20,30} {
+        \node[card,fill=gray!25,minimum width=8mm,minimum height=11mm,
+          rotate=-\a,font=\small\bfseries] at ({\a/25},{-abs(\a)/120}) {?};
+      }
+      \node[callout] at (0,1.3) {7 cards: visible to all};
+      \node[callout,visible on=<2->] at (0,-1.4) {contents: private};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.6\textwidth}
+    \begin{rulebox}[Card counts versus contents]
+      \begin{itemize}\small
+        \item The rules do not force anyone to show their hand.
+        \item But the \emph{number} of cards is on the table, and it matters for the 7 rule.
+        \item Most groups treat counts as public and answer ``how many cards?'' honestly.
+        \item<2-> \textbf{Agree on this before the game}, so nobody feels spied on.
+        \item<2-> The contents stay private: you only reconstruct them from public events.
+      \end{itemize}
+    \end{rulebox}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The information edge}
+  \centering
+  \begin{tikzpicture}
+    \pawn{0}{0}{catanblue}{You}
+    \pawn{11}{0}{catanred}{Rival}
+    \draw[-{Stealth[length=3.5mm]},line width=3pt,catanred] (10.4,0.4) -- (0.6,0.4);
+    \node[font=\small,above] at (5.5,0.5) {he knows: ``one \wheat\ short of a city''};
+    \draw[-{Stealth[length=2mm]},line width=0.6pt,catanblue,dashed,visible on=<1>]
+      (0.6,-0.3) -- (10.4,-0.3);
+    \node[font=\small,below,visible on=<1>] at (5.5,-0.35) {you know: ``he has some cards''};
+    \draw[-{Stealth[length=3.5mm]},line width=3pt,catanblue,visible on=<2->]
+      (0.6,-0.3) -- (10.4,-0.3);
+    \node[font=\small,below,visible on=<2->] at (5.5,-0.35)
+      {after tracking: ``5 cards, mostly \ore\ and \wheat, no \brick''};
+  \end{tikzpicture}
+
+  \vspace{2mm}
+  \begin{uncoverenv}<3->\begin{keyidea}[The information edge]
+    If you track nothing, he knows more about your hand than you know about
+    his. That costs you trades, robber placements and at least one surprise
+    win per evening. You only need \emph{better} tracking than now: card count,
+    what he is short of, and how close he is to his next big build.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Tracking his hand}
+\partslide{Part 2}{Tracking your rival's hand}
+
+\begin{frame}{Step one: know his income before the dice roll}{Start with the board, not with the cards}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.78]
+      \incomeboard
+      \cityat{0}{0}{5}{catanred}
+      \settlementat{0}{0}{2}{catanred}
+      \only<2->{\highlighthex{0}{0}{catanred}}
+      \only<3->{\highlighthex{1}{0}{catanred}\highlighthex{0}{1}{catanred}}
+      \only<4->{\highlighthex{-1}{0}{catanred}\highlighthex{0}{-1}{catanred}}
+      \node[callout,visible on=<2->] (c8) at (2.6,2.3) {\ore\ 8: 3 cards};
+      \draw[catanarrowthin,visible on=<2->] (c8) -- (0.3,0.4);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+    \small
+    \begin{itemize}
+      \item<1-> Rival (red): a \textbf{city} on \ore\ \tok{8}, \wheat\ \tok{5}, \wheat\ \tok{9}
+        and a \textbf{settlement} on \ore\ \tok{8}, \wood\ \tok{11}, \wood\ \tok{4}.
+      \item<2-> The \ore\ 8 feeds both buildings: 2 + 1 = 3 \ore.
+      \item<3-> The city doubles both \wheat\ hexes.
+      \item<4-> The settlement adds a little \wood.
+      \item<5-> Write it down once; redo it only when he builds. Thirty seconds.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{His income table}
+  \centering
+  \begin{tabular}{@{}cccl@{}}
+    \toprule
+    Number rolled & Pips & Chance per roll & He receives \\
+    \midrule
+    \Rv{1}{\tok{8}}  & \Rv{1}{5} & \Rv{1}{$5/36$} & \Rv{1}{3 \ore\ (city 2 + settlement 1)} \\
+    \Rv{2}{\tok{5}}  & \Rv{2}{4} & \Rv{2}{$4/36$} & \Rv{2}{2 \wheat} \\
+    \Rv{2}{\tok{9}}  & \Rv{2}{4} & \Rv{2}{$4/36$} & \Rv{2}{2 \wheat} \\
+    \Rv{3}{\tok{4}}  & \Rv{3}{3} & \Rv{3}{$3/36$} & \Rv{3}{1 \wood} \\
+    \Rv{3}{\tok{11}} & \Rv{3}{2} & \Rv{3}{$2/36$} & \Rv{3}{1 \wood} \\
+    \midrule
+    \Rv{4}{all others (not 7)} & & \Rv{4}{$12/36$} & \Rv{4}{nothing} \\
+    \Rv{4}{7} & \Rv{4}{6} & \Rv{4}{$6/36$} & \Rv{4}{robber} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{4mm}
+  \uncover<5->{He gets something on $18/36 = 50\%$ of rolls.\\
+  \alert{Not one number gives him \brick\ or \sheep.}}
+\end{frame}
+
+\begin{frame}{What he earns per round}{Lecture 1 arithmetic: per roll, then times 4 rolls per round}
+  \begin{columns}[c]
+  \begin{column}{0.52\textwidth}
+    \centering
+    \begin{tikzpicture}[yscale=1.7]
+      \draw[gray] (0,0) -- (5.6,0);
+      \foreach \y in {0.5,1,1.5,2} {
+        \draw[gray!30] (0,\y) -- (5.6,\y);
+        \node[font=\tiny,left] at (0,\y) {\y};
+      }
+      \foreach \x/\v/\c/\n/\s in {0.6/1.67/catanore/ore/1,1.7/1.78/catanwheat/wheat/2,
+          2.8/0.56/catanwood/wood/3,3.9/0/catanbrick/brick/4,5.0/0/catansheep/sheep/4} {
+        \fill[\c,visible on=<\s->] (\x-0.4,0) rectangle (\x+0.4,\v);
+        \node[font=\scriptsize\bfseries,above,visible on=<\s->] at (\x,\v) {\v};
+        \node[font=\scriptsize,below] at (\x,0) {\n};
+      }
+      \node[callout,visible on=<4->] at (4.45,1.25) {zero!\\must trade};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \small
+    Expected cards per roll:
+    \begin{itemize}
+      \item<1-> \ore: $3\cdot\frac{5}{36} = \frac{15}{36}$
+      \item<2-> \wheat: $2\cdot\frac{4}{36}+2\cdot\frac{4}{36} = \frac{16}{36}$
+      \item<3-> \wood: $\frac{3}{36}+\frac{2}{36} = \frac{5}{36}$
+    \end{itemize}
+    \uncover<4->{Per 4-roll round: about \textbf{1.7 \ore, 1.8 \wheat,
+    0.6 \wood} and \textbf{zero} \brick\ and \sheep.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Conclusion 1: he is a city machine}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.78]
+      \incomeboard
+      \cityat{0}{0}{5}{catanred}
+      \settlementat{0}{0}{2}{catanred}
+      \only<2->{\robberat{0}{0}}
+      \only<2->{\highlighthex{0}{0}{catanaccent}}
+      \node[callout,visible on=<2->] (r) at (2.9,1.9) {robber here:\\ $-3$ \ore\ per 8};
+      \draw[catanarrow,visible on=<2->] (r) -- (0.45,-0.2);
+      \node[callout,visible on=<3->] (nb) at (-2.4,2.3) {no blue building\\on this hex};
+      \draw[catanarrowthin,visible on=<3->] (nb) -- (-0.4,0.5);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+    \begin{itemize}
+      \item<1-> Every round he collects most of a city (3 \ore\ + 2 \wheat).
+      \item<2-> Your \textbf{default robber target} is the \ore\ \tok{8}:
+        it hurts him three cards at a time\ldots
+      \item<3-> \ldots and touches none of your buildings.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Conclusions 2 and 3: his shortages and his hand}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[font=\small\bfseries,anchor=west] at (-0.4,2.2) {Builds that need what he lacks};
+      \node[font=\small,anchor=east] at (-0.5,1.4) {Road};
+      \hand{0}{1.4}{wood,brick}
+      \node[font=\small,anchor=east] at (-0.5,0.5) {Settlement};
+      \hand{0}{0.5}{wood,brick,wheat,sheep}
+      \node[font=\small,anchor=east] at (-0.5,-0.4) {Dev card};
+      \hand{0}{-0.4}{ore,wheat,sheep}
+      \begin{scope}[visible on=<2->]
+        \draw[catanred,line width=1.2pt] (0.52,1.4) circle (0.32);
+        \draw[catanred,line width=1.2pt] (0.52,0.5) circle (0.32);
+        \draw[catanred,line width=1.2pt] (1.56,0.5) circle (0.32);
+        \draw[catanred,line width=1.2pt] (1.04,-0.4) circle (0.32);
+        \node[callout,anchor=north] at (1.0,-0.95) {he produces none of the circled cards};
+      \end{scope}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \small
+    \begin{itemize}
+      \item<2-> Every road, settlement and dev card needs \brick\ or \sheep.
+        He \emph{must} trade for them.
+      \item<3-> So those are the cards you are most careful about giving him (Lecture 5).
+      \item<4-> He produces on half the rolls, almost all \ore\ and \wheat.
+        A big unknown hand is very likely \ore\ and \wheat.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step two: a ledger, not a memory test}{Every round, for your rival only (add the second-strongest player later)}
+  \begin{columns}[c]
+  \begin{column}{0.52\textwidth}
+    \centering
+    \begin{tikzpicture}[st/.style={box=catanwood,text width=2.2cm,minimum height=0.8cm}]
+      \node[font=\footnotesize\itshape,gray] at (0,0) {every round};
+      \node[st,visible on=<1->] (a) at (90:2.0) {\textbf{1 Count}};
+      \node[st,visible on=<2->] (b) at (18:2.3) {\textbf{2 Inflow}};
+      \node[st,visible on=<3->] (c) at (-54:2.0) {\textbf{3 Outflow}};
+      \node[st,visible on=<4->] (d) at (-126:2.0) {\textbf{4 Mark unknowns}};
+      \node[st,visible on=<5->,box=catanred] (e) at (162:2.3) {\textbf{5 One card from?}};
+      \draw[flow,visible on=<2->] (a) to[bend left=20] (b);
+      \draw[flow,visible on=<3->] (b) to[bend left=20] (c);
+      \draw[flow,visible on=<4->] (c) to[bend left=20] (d);
+      \draw[flow,visible on=<5->] (d) to[bend left=20] (e);
+      \draw[flow,visible on=<6->] (e) to[bend left=20] (a);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \small
+    \begin{enumerate}
+      \item<1-> \textbf{Count} his cards at the start of his turn. This anchor fixes every mistake.
+      \item<2-> \textbf{Inflow:} on each roll, did that number pay him? Add.
+      \item<3-> \textbf{Outflow:} build, trade, discard, steal: subtract. Builds have fixed prices.
+      \item<4-> \textbf{Unknowns:} robbed from him: one card ``?''. He steals: add a ``?''.
+      \item<5-> \textbf{Ask:} which of the four price lists is he one card away from?
+    \end{enumerate}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{When precision matters}
+  \centering
+  \begin{tikzpicture}
+    \node[bubble=gray,text width=9cm,align=center] at (5,2.4)
+      {Most of the time this is enough: ``about five cards, mostly \ore\ and \wheat, no \brick''.};
+    \node[box=catanblue,text width=3.3cm,minimum height=1.6cm,visible on=<2->,font=\small] (t) at (0.8,0)
+      {\textbf{1. Just before you trade with him}};
+    \node[box=catanblue,text width=3.3cm,minimum height=1.6cm,visible on=<3->,font=\small] (r) at (5,0)
+      {\textbf{2. Just before you place the robber}};
+    \node[box=catanred,text width=3.3cm,minimum height=1.6cm,visible on=<4->,font=\small] (w) at (9.2,0)
+      {\textbf{3. When he might be about to win}};
+    \draw[catanarrow,visible on=<2->] (5,1.9) -- (t.north);
+    \draw[catanarrow,visible on=<3->] (5,1.9) -- (r.north);
+    \draw[catanarrow,visible on=<4->] (5,1.9) -- (w.north);
+    \node[font=\small\itshape,visible on=<4->] at (5,-1.4) {At these three moments: count exactly and run the ledger.};
+  \end{tikzpicture}
+\end{frame}
+
+% --- worked example: tracking roll by roll --------------------------
+\begin{frame}{Tracking roll by roll (1/3)}{Same position; at the start of your turn you counted: 2 \ore, 1 \wheat, 1 \sheep}
+  \begin{columns}[T]
+  \begin{column}{0.4\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.6,transform shape]
+      \incomeboard
+      \cityat{0}{0}{5}{catanred}
+      \settlementat{0}{0}{2}{catanred}
+      \only<2>{\highlighthex{0}{0}{catanaccent}}
+      \only<3>{\highlighthex{1}{0}{catanaccent}}
+    \end{tikzpicture}\\[1mm]
+    \begin{tikzpicture}
+      \draw[rounded corners,gray!50,fill=gray!5] (-0.35,-0.45) rectangle (4.55,0.45);
+      \node[anchor=south west,font=\scriptsize\bfseries] at (-0.35,0.45) {His hand};
+      \only<1>{\hand{0}{0}{ore,ore,wheat,sheep}}
+      \only<2>{\hand{0}{0}{ore,ore,ore,ore,ore,wheat,sheep}}
+      \only<3>{\hand{0}{0}{ore,ore,ore,ore,ore,wheat,wheat,wheat,sheep}}
+      \only<4>{\hand{0}{0}{ore,ore,ore,wheat,wheat,gone,gone,gone,gone}}
+      \node[font=\small\bfseries] at (2.1,-0.8)
+        {\only<1>{4}\only<2>{7}\only<3>{9}\only<4>{5} cards};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+    \footnotesize
+    \begin{tabular}{@{}c>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.9cm}c@{}}
+      \toprule
+      Step & Event & Change & Count \\
+      \midrule
+      \Rv{1}{0} & \Rv{1}{Start of your turn (counted)} & \Rv{1}{---} & \Rv{1}{4} \\
+      \Rv{2}{1} & \Rv{2}{You roll 8} & \Rv{2}{$+3$ \ore} & \Rv{2}{7} \\
+      \Rv{3}{2} & \Rv{3}{Orange rolls 5} & \Rv{3}{$+2$ \wheat} & \Rv{3}{9} \\
+      \Rv{4}{3} & \Rv{4}{White rolls 7; he must discard 4} & \Rv{4}{$-2$ \ore, $-1$ \wheat, $-1$ \sheep} & \Rv{4}{5} \\
+      \bottomrule
+    \end{tabular}
+
+    \vspace{3mm}
+    \uncover<4->{\textbf{Known hand:} 3 \ore, 2 \wheat: exactly a city.\\
+      He discarded so that he could keep it.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tracking roll by roll (2/3)}{A steal creates an unknown, a trade request resolves it}
+  \begin{columns}[T]
+  \begin{column}{0.4\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.6,transform shape]
+      \incomeboard
+      \cityat{0}{0}{5}{catanred}
+      \only<-3>{\settlementat{0}{0}{2}{catanred}}
+      \only<4->{\cityat{0}{0}{2}{catanred}}
+      \robberat{0}{0}
+      \only<2>{\highlighthex{0}{-1}{catanaccent}}
+    \end{tikzpicture}\\[1mm]
+    \begin{tikzpicture}
+      \draw[rounded corners,gray!50,fill=gray!5] (-0.35,-0.45) rectangle (4.55,0.45);
+      \node[anchor=south west,font=\scriptsize\bfseries] at (-0.35,0.45) {His hand};
+      \only<1>{\hand{0}{0}{ore,ore,wheat,unk}}
+      \only<2>{\hand{0}{0}{ore,ore,wheat,unk,wood}}
+      \only<3>{\hand{0}{0}{ore,ore,ore,wheat,wheat}}
+      \only<4>{\node[font=\small\itshape,gray] at (2.1,0) {empty};}
+      \node[font=\small\bfseries] at (2.1,-0.8)
+        {\only<1>{4}\only<2>{5}\only<3>{5}\only<4>{0} cards};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+    \footnotesize
+    \begin{tabular}{@{}c>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.9cm}c@{}}
+      \toprule
+      Step & Event & Change & Count \\
+      \midrule
+      \Rv{1}{4} & \Rv{1}{White robs the \ore\ 8 and steals from him} & \Rv{1}{$-1$ ?} & \Rv{1}{4} \\
+      \Rv{2}{5} & \Rv{2}{He rolls 4} & \Rv{2}{$+1$ \wood} & \Rv{2}{5} \\
+      \Rv{3}{6} & \Rv{3}{He offers \wood\ for \ore; Orange accepts} & \Rv{3}{$-1$ \wood, $+1$ \ore} & \Rv{3}{5} \\
+      \Rv{4}{7} & \Rv{4}{He builds a city on the \ore\ 8 settlement} & \Rv{4}{$-3$ \ore, $-2$ \wheat} & \Rv{4}{0} \\
+      \bottomrule
+    \end{tabular}
+
+    \vspace{3mm}
+    \begin{tikzpicture}
+      \node[callout,visible on=<1-2>,text width=7cm,font=\small] at (0,0)
+        {? = \wheat\ (chance $3/5$: the steal took an \ore) or \ore\ ($2/5$)};
+      \node[callout,visible on=<3->,text width=7cm,font=\small] at (0,0)
+        {He asked for \ore, so he had only 2 \ore: the ? was \wheat};
+    \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tracking roll by roll (3/3)}{The new city starts paying at once}
+  \begin{columns}[T]
+  \begin{column}{0.4\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.6,transform shape]
+      \incomeboard
+      \cityat{0}{0}{5}{catanred}
+      \cityat{0}{0}{2}{catanred}
+      \robberat{0}{0}
+      \only<1>{\highlighthex{0}{1}{catanaccent}}
+      \only<2>{\highlighthex{-1}{0}{catanaccent}}
+      \only<3>{\highlighthex{0}{-1}{catanaccent}}
+    \end{tikzpicture}\\[1mm]
+    \begin{tikzpicture}
+      \draw[rounded corners,gray!50,fill=gray!5] (-0.35,-0.45) rectangle (4.55,0.45);
+      \node[anchor=south west,font=\scriptsize\bfseries] at (-0.35,0.45) {His hand};
+      \only<1>{\hand{0}{0}{wheat,wheat}}
+      \only<2>{\hand{0}{0}{wheat,wheat,wood,wood}}
+      \only<3->{\hand{0}{0}{wheat,wheat,wood,wood,wood,wood}}
+      \node[font=\small\bfseries] at (2.1,-0.8)
+        {\only<1>{2}\only<2>{4}\only<3->{6} cards};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.58\textwidth}
+    \footnotesize
+    \begin{tabular}{@{}c>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.9cm}c@{}}
+      \toprule
+      Step & Event & Change & Count \\
+      \midrule
+      \Rv{1}{8} & \Rv{1}{You roll 9} & \Rv{1}{$+2$ \wheat} & \Rv{1}{2} \\
+      \Rv{2}{9} & \Rv{2}{Orange rolls 11} & \Rv{2}{$+2$ \wood\ (new city)} & \Rv{2}{4} \\
+      \Rv{3}{10} & \Rv{3}{White rolls 4} & \Rv{3}{$+2$ \wood} & \Rv{3}{6} \\
+      \bottomrule
+    \end{tabular}
+
+    \vspace{3mm}
+    \uncover<4->{\small You know his hand exactly: 2 \wheat, 4 \wood.\\
+    Ten events, and you never had to see a single card.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lesson from step 3: discards reveal his plan}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\small\bfseries,anchor=east] at (-0.5,1.5) {Before the 7 (9 cards)};
+    \hand{0}{1.5}{ore,ore,ore,ore,ore,wheat,wheat,wheat,sheep}
+    \node[font=\small\bfseries,anchor=east,visible on=<2->] at (-0.5,0) {He keeps};
+    \only<2->{\hand{0}{0}{ore,ore,ore,wheat,wheat}}
+    \node[font=\small\bfseries,anchor=east,visible on=<3->] at (-0.5,-1.5) {He throws away};
+    \only<3->{\hand{0}{-1.5}{ore,ore,wheat,sheep}}
+    \node[callout,visible on=<2->,anchor=west] (city) at (3.2,0) {= exactly a city (3 \ore\ + 2 \wheat)};
+    \node[callout,visible on=<3->,anchor=west] at (2.4,-1.5) {even his only \sheep};
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \begin{uncoverenv}<4->\begin{keyidea}
+    What he chose to keep tells you his plan, and how much he values it.
+    He sacrificed an extra \ore, a \wheat\ and his only \sheep\ to keep the city intact.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Lesson from step 6: requests are information}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \pawn{0}{0}{catanred}{Rival}
+      \saybubble{1-}{q}{2.4,1.3}{catanred}{3.2cm}{``Anyone give me an \ore\ for a \wood?''}
+      \node[font=\scriptsize\bfseries,anchor=west] at (-0.4,-1.3) {Before:};
+      \hand{0.9}{-1.3}{ore,ore,wheat,unk,wood}
+      \node[font=\scriptsize\bfseries,anchor=west,visible on=<2->] at (-0.4,-2.3) {After:};
+      \only<2->{\hand{0.9}{-2.3}{ore,ore,ore,wheat,wheat}}
+      \draw[catanarrow,visible on=<2->] (2.46,-1.7) -- (2.46,-2.0);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+    \begin{itemize}
+      \item<1-> The ``?'' was either \ore\ or \wheat.
+      \item<2-> A player with 3 \ore\ would have asked for \wheat.
+        He asked for \ore, so he had 2 \ore\ and 2 \wheat.
+      \item<3-> One request resolved the unknown for free.
+        \alert{What a player asks for tells you what he lacks.}
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lesson from step 10: predict his next turn}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\scriptsize\bfseries] at (-2.1,2.4) {His hand:};
+    \hand{-1.0}{2.4}{wheat,wheat,wood,wood,wood,wood}
+    \node[ndbox=gray] (need) at (0.3,1.1) {Settlement needs \brick\ + \sheep;\\a road needs \brick};
+    \node[ndbox=catanred,visible on=<2->] (yes) at (-2.9,-0.6)
+      {Others trade him \wood\ for \brick\ and \wood\ for \sheep};
+    \node[ndbox=catanred,visible on=<2->] (set) at (-2.9,-2.2) {\textbf{He builds a settlement}};
+    \node[ndbox=catanblue,visible on=<3->] (no) at (3.8,-0.6) {You and the others refuse};
+    \node[ndbox=catanblue,visible on=<3->] (bank) at (3.8,-2.2)
+      {Best he can do: bank 4 \wood\ for 1 \brick};
+    \node[ndbox=catanblue,visible on=<4->,text width=2.8cm] (end) at (7.6,-2.2)
+      {Left: 2 \wheat\ + 1 \brick. No settlement, not even a road};
+    \draw[flow,visible on=<2->] (need) -- (yes);
+    \draw[flow,visible on=<2->] (yes) -- (set);
+    \draw[flow,visible on=<3->] (need) -- (no);
+    \draw[flow,visible on=<3->] (no) -- (bank);
+    \draw[flow,visible on=<4->] (bank) -- (end);
+    \node[callout,visible on=<1->,anchor=west] at (2.4,2.4) {Expect offers: \wood\ for \brick, \wood\ for \sheep};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Being the one who finishes his build}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \pawn{0}{0.2}{catanred}{Rival}
+      \saybubble{1-}{q}{2.6,1.5}{catanred}{3.4cm}{``One \wood\ for one \brick, even trade!''}
+      \node[font=\scriptsize\bfseries,anchor=west] at (-0.5,-1.0) {His hand:};
+      \hand{1.1}{-1.0}{wood,wood,wheat,sheep}
+      \node[cgone,visible on=<1>] at (3.18,-1.0) {};
+      \node[cbrick,visible on=<2->] at (3.18,-1.0) {Br};
+      \node[cgone,visible on=<2->] at (1.62,-1.0) {};
+      \draw[catanarrow,visible on=<2->] (4.2,-2.2) node[below,font=\scriptsize\bfseries,text=black] {your \brick}
+        to[bend right=30] (3.3,-1.4);
+      \node[callout,visible on=<3->] at (1.6,-2.6) {= a settlement, this turn};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{uncoverenv}<3->\begin{pitfall}[The classic leak]
+      \small The trade looks fair and you need \wood, so you accept.
+      You just completed his settlement.
+
+      Before \emph{any} trade with him, run the ledger: what does this card
+      let him build \emph{this turn}? If the answer is ``a settlement on the spot
+      you wanted'', the price is not one \wood.
+    \end{pitfall}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Alarm bells: he is one card away (1/2)}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.2cm}@{}}
+    \toprule
+    What you see & What it probably means & Your response \\
+    \midrule
+    \Rv{1}{3 \ore\ known, asks for \wheat} & \Rv{1}{One card from a city} & \Rv{1}{Refuse; consider robbing his \wheat} \\[2mm]
+    \Rv{2}{Holds exactly 7 cards and does not build} & \Rv{2}{Saving for something big; disciplined about the 7} & \Rv{2}{Count again; track the composition} \\[2mm]
+    \Rv{3}{Road ends one edge from a good spot} & \Rv{3}{Settlement next turn if he has the cards} & \Rv{3}{Take the spot first or deny the card} \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Alarm bells: he is one card away (2/2)}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.2cm}@{}}
+    \toprule
+    What you see & What it probably means & Your response \\
+    \midrule
+    \Rv{1}{Discards to keep a full set} & \Rv{1}{That build is his top priority} & \Rv{1}{Rob that set's scarcest card} \\[2mm]
+    \Rv{2}{Buys a dev card and does not play it for several turns} & \Rv{2}{Possibly a VP card} & \Rv{2}{Add it to his real VP estimate} \\[2mm]
+    \Rv{3}{Suddenly offers generous trades} & \Rv{3}{He needs one specific card now} & \Rv{3}{Ask which build it completes} \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{He is tracking you too}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[font=\scriptsize\bfseries,catanred] at (0.8,2.4) {LEAKY};
+      \hand{0}{1.7}{ore,ore,ore}
+      \saybubble{1-}{b1}{3.3,1.9}{catanred}{2.5cm}{``Anyone got a \wheat?''}
+      \node[font=\scriptsize\bfseries,catanwood,visible on=<2->] at (0.8,0.2) {BETTER};
+      \only<2->{\hand{0}{-0.5}{ore,ore,ore}}
+      \saybubble{2-}{b2}{3.3,-0.3}{catanwood}{2.5cm}{``I'd take a \wheat, \brick\ or \sheep\ for \ore.''}
+      \node[callout,visible on=<3->] at (2.6,-1.9) {or trade 3:1 at your harbour};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{versusrival}[Reduce what he can learn]
+      \small
+      A strong, experienced player tracks hands intuitively, and very well.
+      \begin{itemize}
+        \item Do not ask for the exact card you miss if a 3:1 harbour can get it.
+        \item Do not sort your hand visibly into ``city'' and ``rest''.
+        \item Need one card? Ask for two or three different ones in one open offer.
+      \end{itemize}
+      Small leaks add up.
+    \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Real victory points}
+\partslide{Part 3}{Counting real victory points}
+
+\begin{frame}{Visible score versus real score}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\w/\c/\t in {0/1/catanred!60/S,1/1/catanred!60/S,2/2/catanred!85/City,
+        4/2/catanred!85/City,6/2/catanwood!70/LR} {
+      \draw[fill=\c,draw=white,line width=1pt] (\x,0) rectangle (\x+\w,0.8);
+      \node[white,font=\scriptsize\bfseries] at (\x+\w/2,0.4) {\t};
+    }
+    \node[font=\small,below] at (4,-0.05) {visible: 8\VP};
+    \begin{scope}[visible on=<2->]
+      \draw[fill=catanwheat!50,draw=black!60,dashed] (8,0) rectangle (9,0.8);
+      \draw[fill=catanwheat!50,draw=black!60,dashed] (9,0) rectangle (10,0.8);
+      \node[font=\scriptsize\bfseries] at (8.5,0.4) {VP?};
+      \node[font=\scriptsize\bfseries] at (9.5,0.4) {VP?};
+      \node[font=\small,below] at (9,-0.05) {hidden};
+    \end{scope}
+    \draw[catanaccent,line width=1.5pt,visible on=<3->] (10,-0.8) -- (10,1.4)
+      node[above,font=\small\bfseries] {10: he flips both and wins};
+    \foreach \x in {0,...,10} \node[font=\tiny,gray] at (\x,1.0) {\x};
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \small
+  \begin{itemize}
+    \item \textbf{Visible:} settlements 1\VP, cities 2\VP, Longest Road 2\VP, Largest Army 2\VP.
+    \item<2-> \textbf{Real:} visible + the VP cards hidden among his unplayed development cards.
+    \item<3-> Every season someone loses a ``safe'' game to a player at 8 who flips two VP cards.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{How likely is a face-down card a VP card?}
+  \begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \foreach \i in {0,...,6} \node[cknight] at (0.55*\i,1.5) {K};
+      \foreach \i in {0,...,6} \node[cknight] at (0.55*\i,0.7) {K};
+      \foreach \i in {0,...,4} \node[cvp] at (0.55*\i,-0.3) {VP};
+      \foreach \i/\l in {0/RB,1/RB,2/YP,3/YP,4/M,5/M} \node[cprog] at (0.55*\i,-1.1) {\l};
+      \node[font=\scriptsize,anchor=west] at (3.9,1.1) {14 Knights};
+      \node[font=\scriptsize,anchor=west] at (3.9,-0.3) {5 VP cards};
+      \node[font=\scriptsize,anchor=west,align=left] at (3.5,-1.1) {2 Road Building, 2 Year\\of Plenty, 2 Monopoly};
+      \begin{scope}[visible on=<2->]
+        \foreach \i in {0,...,3} {
+          \draw[catanred,line width=1.3pt] (0.55*\i-0.22,1.2) -- (0.55*\i+0.22,1.8);
+          \draw[catanred,line width=1.3pt] (0.55*\i-0.22,1.8) -- (0.55*\i+0.22,1.2);
+        }
+        \draw[catanred,line width=1.3pt] (2.2-0.22,-1.4) -- (2.2+0.22,-0.8);
+        \draw[catanred,line width=1.3pt] (2.2-0.22,-0.8) -- (2.2+0.22,-1.4);
+        \node[callout] at (1.8,-2.1) {played so far: 4 Knights + 1 Monopoly};
+      \end{scope}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+    \begin{itemize}
+      \item<1-> 25 cards, 5 VP: before anything is known,
+        $\frac{5}{25} = 20\%$.
+      \item<2-> Every played card was \emph{not} a VP card.
+      \item<3-> Unseen cards (deck + all unplayed cards you do not own):
+        $25-5 = 20$. All 5 VP cards are among them.
+      \item<4-> Now each of his cards is a VP card with probability
+        $\frac{5}{20} = \alert{25\%}$.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Example: two cards in his hand}{4 Knights and a Monopoly played; you hold no unplayed card}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+    \centering
+    \begin{tikzpicture}[lv/.style={font=\footnotesize,inner sep=2pt},
+        e/.style={thick,gray!70!black}]
+      \node[box=gray] (r) at (0,0) {his 2 cards};
+      \node[box=catanwheat,visible on=<1->] (v1) at (2.8,1.3) {1st: VP};
+      \node[box=gray,visible on=<1->] (n1) at (2.8,-0.6) {1st: not VP};
+      \draw[e,visible on=<1->] (r) -- node[lv,above,sloped] {$5/20$} (v1);
+      \draw[e,visible on=<1->] (r) -- node[lv,below,sloped] {$15/20$} (n1);
+      \node[box=catanwheat,visible on=<2->] (v2) at (5.8,0.4) {2nd: VP};
+      \node[box=catanred,visible on=<2->] (n2) at (5.8,-1.6) {2nd: not VP};
+      \draw[e,visible on=<2->] (n1) -- node[lv,above,sloped] {$5/19$} (v2);
+      \draw[e,visible on=<2->,catanred,line width=1.2pt] (n1) -- node[lv,below,sloped] {$14/19$} (n2);
+      \node[callout,visible on=<3->,text width=4.2cm] at (3.0,-2.8)
+        {no VP at all: $\frac{15}{20}\cdot\frac{14}{19} = \frac{210}{380}\approx 55\%$};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+    \begin{itemize}
+      \item<1-> First card: $\frac{5}{20} = 25\%$.
+      \item<2-> If not, the second comes from the 19 left: 5 VP, 14 others.
+      \item<3-> At least one VP card: $1 - \frac{210}{380} \approx \alert{45\%}$.
+      \item<4-> Expected hidden VP: $2\times 0.25 = 0.5$.
+      \item<4-> But the number to fear is the \textbf{maximum}: he could be 2 points ahead of what you see.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Behaviour updates the odds}{Probability is the starting point; his behaviour moves it}
+  \centering
+  \begin{tikzpicture}
+    \draw[line width=6pt,gray!25,line cap=round] (0,0) -- (12,0);
+    \foreach \p in {0,25,50,75,100} {
+      \draw[gray] (\p*0.12,-0.2) -- (\p*0.12,0.2);
+      \node[font=\scriptsize,gray,below] at (\p*0.12,-0.25) {\p\%};
+    }
+    \node[callout,anchor=south] (b) at (3,0.6) {starting value\\about 25\%};
+    \draw[catanarrowthin] (b) -- (3,0.1);
+    \node[callout,visible on=<2->,anchor=north,text width=2.6cm] (p) at (0.9,-1.0)
+      {bought, then played next turn: not VP};
+    \draw[catanarrowthin,visible on=<2->] (p) -- (0,-0.1);
+    \node[callout,visible on=<3->,anchor=south,text width=3.6cm] (u) at (9.5,0.6)
+      {unplayed for many turns, even when a Knight would free his best hex: \emph{likely} VP
+       (or a Monopoly he is saving)};
+    \draw[catanarrowthin,visible on=<3->] (u) -- (9,0.1);
+    \node[callout,visible on=<4->,anchor=north,text width=3.4cm] (g) at (6.6,-1.0)
+      {a grin, a quick ``hmm'', checks the card twice, counts everyone's points};
+    \draw[catanarrowthin,visible on=<4->] (g) -- (6.6,-0.1);
+    \node[callout,visible on=<5->,anchor=north,text width=3.1cm] (f) at (10.6,-1.0)
+      {buys many cards in a row at 7--8 visible: fishing for VP. Count them};
+    \draw[catanarrowthin,visible on=<5->] (f) -- (10.6,-0.1);
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  \uncover<4->{\small Many players are bad at hiding a VP card. Notice it,
+  do not comment on it, just add it to your estimate.}
+\end{frame}
+
+\begin{frame}{The estimate table}{Do this quick count whenever someone reaches 7 visible points}
+  \centering\small
+  \begin{tabular}{@{}lcccl@{}}
+    \toprule
+    Player & Visible VP & Unplayed dev cards & Expected real VP & Could be \\
+    \midrule
+    \Rv{1}{Rival (red)}  & \Rv{1}{6} & \Rv{1}{2} & \Rv{1}{6.5} & \Rv{1}{up to 8} \\
+    \Rv{2}{Orange}     & \Rv{2}{7 (with Largest Army)} & \Rv{2}{0} & \Rv{2}{7.0} & \Rv{2}{exactly 7} \\
+    \Rv{3}{White}      & \Rv{3}{4} & \Rv{3}{1} & \Rv{3}{4.25} & \Rv{3}{up to 5} \\
+    \Rv{4}{You (blue)} & \Rv{4}{6} & \Rv{4}{1 (a Knight)} & \Rv{4}{6} & \Rv{4}{exactly 6} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{4mm}
+  \uncover<5->{It decides whom you rob, whom you trade with, and whom you warn the table about.\\
+  Expected real VP = visible + $0.25$ per unplayed card.}
+\end{frame}
+
+\begin{frame}{Visible versus possible: who really leads?}
+  \centering
+  \begin{tikzpicture}[x=0.85cm]
+    \foreach \y/\n/\v/\h/\c in {2.4/Rival/6/2/catanred,1.6/Orange/7/0/catanorange,
+        0.8/White/4/1/gray!50,0/You/6/0/catanblue} {
+      \node[font=\small\bfseries,anchor=east] at (-0.2,\y) {\n};
+      \fill[\c] (0,\y-0.27) rectangle (\v,\y+0.27);
+      \node[font=\scriptsize\bfseries,white] at (\v-0.3,\y) {\v};
+    }
+    \begin{scope}[visible on=<2->]
+      \draw[catanred,dashed,fill=catanred!15] (6,2.13) rectangle (8,2.67);
+      \draw[gray,dashed,fill=gray!15] (4,0.53) rectangle (5,1.07);
+      \node[font=\scriptsize,catanred!80!black] at (7,2.4) {+2?};
+      \node[font=\scriptsize] at (4.5,0.8) {+1?};
+    \end{scope}
+    \draw[gray,dashed] (8,-0.5) -- (8,3.0) node[above,font=\scriptsize] {8};
+    \draw[catanaccent,line width=1.2pt] (10,-0.5) -- (10,3.0) node[above,font=\scriptsize\bfseries] {10 wins};
+    \foreach \x in {0,2,4,6,8,10} \node[font=\tiny,gray] at (\x,-0.7) {\x};
+    \node[callout,visible on=<3->,anchor=west] (o) at (10.6,1.6) {table robs Orange\ldots};
+    \node[callout,visible on=<4->,anchor=west] (s) at (10.6,2.6) {\ldots but he is\\the real leader};
+    \draw[catanarrowthin,visible on=<4->] (s.west) -- (8.1,2.4);
+  \end{tikzpicture}
+
+  \vspace{2mm}
+  \small
+  \begin{itemize}
+    \item<3-> Orange looks like the leader, but must still build 3 visible points in front of everyone.
+    \item<4-> Your rival may be 2 points closer than he looks, \emph{and} he has the city engine.
+      He is the leader that matters.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Two scores per player}
+  \centering
+  \begin{tikzpicture}[x=1.1cm]
+    \fill[catanwood!25] (0,0) rectangle (8,0.5);
+    \fill[catanwheat!60] (8,0) rectangle (9,0.5);
+    \fill[catanred!50] (9,0) rectangle (10,0.5);
+    \foreach \x in {0,...,10} {
+      \draw (\x,0) -- (\x,-0.1);
+      \node[font=\scriptsize,below] at (\x,-0.1) {\x};
+    }
+    \node[font=\small\bfseries,anchor=east] at (-0.2,0.25) {``could be''};
+    \node[callout,visible on=<2->,anchor=south] at (8.5,0.8) {decide against\\``could be'' from 8};
+    \node[callout,visible on=<3->,anchor=north] at (9.5,-0.6) {``could be 9'': no trades,\\default robber target};
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \begin{keyidea}[Two scores per player]
+    For every opponent keep two numbers: the visible score and the ``could be''
+    score (visible plus all unplayed development cards).
+    \uncover<2->{Once ``could be'' reaches 8, decide against it.}
+    \uncover<3->{A player at ``could be 9'' gets no trades from you and is the
+    default robber target, even if their visible score looks unremarkable.}
+  \end{keyidea}
+\end{frame}
+
+% =====================================================================
+\section{Predicting and denying}
+\partslide{Part 4}{Predicting and denying his next build}
+
+\begin{frame}{Four ways to stop his next build}{Tracking is only useful if it changes what you do}
+  \centering
+  \begin{tikzpicture}
+    \node[wbox=catanblue,visible on=<1->] at (0,1.1)
+      {\textbf{1. Refuse the missing card.} One \wheat\ short of a city? No \wheat\
+       leaves your hand short of a game-winning trade. Tell the table why.};
+    \node[wbox=catanblue,visible on=<2->] at (6.4,1.1)
+      {\textbf{2. Rob the missing card.} Block the hex of the card he lacks and steal:
+       a random card from a small known hand often hits the set.};
+    \node[wbox=catanblue,visible on=<3->] at (0,-0.9)
+      {\textbf{3. Take the spot first.} His road points at a spot you can reach?
+       Build there first: you score and his plan dies.};
+    \node[wbox=catanblue,visible on=<4->] at (6.4,-0.9)
+      {\textbf{4. Make the build pointless.} Block the hex his new city doubles,
+       or break the road his settlement would extend.};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{The race for spot A}
+  \begin{columns}[c]
+  \begin{column}{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.75]
+      \raceboard
+      \spotat{0}{0}{5}{A}
+      \only<2->{\draw[catanred,line width=2pt,dashed] (\cornerpt{0}{0}{4}) -- (\cornerpt{0}{0}{5});}
+      \only<2->{\draw[catanblue,line width=2pt,dashed] (\cornerpt{1}{0}{4}) -- (\cornerpt{1}{0}{3});}
+      \node[callout,visible on=<3->] (a) at (3.3,0.9) {12 pips};
+      \draw[catanarrow,visible on=<3->] (a) -- (\cornerpt{0}{0}{5});
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.49\textwidth}
+    \begin{itemize}
+      \item<1-> Spot A: \brick\ \tok{6} + \wheat\ \tok{9} + \sheep\ \tok{4} = 5 + 4 + 3 = 12 pips.
+      \item<2-> Your rival (red) and you (blue) are each \textbf{one road} away (dashed).
+      \item<3-> Each of you needs road + settlement:
+        \wood\ \brick\ + \wood\ \brick\ \wheat\ \sheep.
+      \item<4-> You sit directly before him: \textbf{your turn comes first}.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What your ledger says about his hand}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\small\bfseries,anchor=east] at (-0.5,1.4) {He needs};
+    \hand{0}{1.4}{wood,brick}
+    \node[font=\small] at (1.3,1.4) {+};
+    \hand{1.8}{1.4}{wood,brick,wheat,sheep}
+    \node[font=\scriptsize,gray] at (0.26,2.0) {road};
+    \node[font=\scriptsize,gray] at (2.58,2.0) {settlement};
+    \node[font=\small\bfseries,anchor=east,visible on=<2->] at (-0.5,0) {He has};
+    \only<2->{\hand{0}{0}{wood,brick}\hand{1.8}{0}{wood,brick}\node[csheep] at (3.36,0) {Sh};}
+    \node[cgone,visible on=<3->,draw=catanred,line width=1pt] at (2.84,0) {};
+    \node[callout,visible on=<3->] (m) at (2.84,-1.0) {no \wheat!};
+    \draw[catanarrow,visible on=<3->] (m) -- (2.84,-0.4);
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \begin{itemize}
+    \item<3-> He cannot build at A without a \wheat\ from a trade or a lucky roll.
+      You cannot control the roll, but you control the trades.
+    \item<4-> His 5 cards are \emph{all} part of the set. Steal \textbf{any} card and the set breaks.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The race: what you do}
+  \centering
+  \begin{tikzpicture}
+    \node[ndbox=gray] (q) at (0,1.9) {Can you build road \emph{and} settlement this turn?};
+    \node[ndbox=catanwood,visible on=<2->] (y) at (-4.4,0.2) {\textbf{Yes:} do it. You score; his road is useless};
+    \node[ndbox=catanred,visible on=<3->] (n) at (4.4,1.9) {\textbf{No:} do \emph{not} build only the road};
+    \node[ndbox=catanblue,visible on=<4->] (w) at (4.4,0.2)
+      {Keep every \wheat\ away from him; say: ``He needs one \wheat\ to take the 12-pip spot.''};
+    \node[ndbox=catanblue,visible on=<5->] (s) at (0,-1.5)
+      {Roll a 7? Robber on his best \wheat\ hex, or steal from him};
+    \node[ndbox=catanwood,visible on=<6->] (f) at (-4.4,-1.5) {Next turn: finish the job};
+    \draw[flow,visible on=<2->] (q) -| (y);
+    \draw[flow,visible on=<3->] (q) -- (n);
+    \draw[flow,visible on=<4->] (n) -- (w);
+    \draw[flow,visible on=<5->] (w) |- (s);
+    \draw[flow,visible on=<6->] (s) -- (f);
+  \end{tikzpicture}
+
+  \vspace{2mm}
+  \uncover<3->{\small A road at A does not block him. Only a settlement does.}
+\end{frame}
+
+\begin{frame}{Announcing your plan with a road}
+  \begin{columns}[c]
+  \begin{column}{0.47\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.75]
+      \raceboard
+      \only<2->{\roadat{1}{0}{3}{catanblue}}
+      \only<-2>{\spotat{0}{0}{5}{A}}
+      \only<3->{\roadat{0}{0}{4}{catanred}\settlementat{0}{0}{5}{catanred}}
+      \node[callout,visible on=<2>] (c1) at (3.3,-2.6) {``claimed''?};
+      \draw[catanarrowthin,visible on=<2>] (c1) -- (1.4,-0.8);
+      \node[callout,visible on=<3->] (c2) at (-0.4,-2.9) {he raced you};
+      \draw[catanarrowthin,visible on=<3->] (c2) -- (\cornerpt{0}{0}{5});
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.49\textwidth}
+    \begin{uncoverenv}<2->\begin{pitfall}[A road claims nothing]
+      \small Building the connecting road one turn early feels like ``claiming'' the spot.
+      It shows him the spot is contested and gives him a turn to race you,
+      with all his trade-hungry energy.
+    \end{pitfall}\end{uncoverenv}
+    \uncover<4->{\textbf{Build road and settlement in the same turn whenever you can.}}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Deny the builds that change the game}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[box=catanred,text width=2.6cm,align=left,minimum height=3.1cm] (d) at (0,0)
+        {\textbf{Deny}\\[1mm] his third city\\ his move to 8\VP\\ a settlement on a 6--8 spot\\
+         the road that grabs Longest Road};
+      \node[box=gray,text width=2.4cm,align=left,minimum height=3.1cm,visible on=<2->] (l) at (3.2,0)
+        {\textbf{Let go}\\[1mm] the smaller things: ordinary roads, ordinary trades};
+      \node[font=\scriptsize\itshape,visible on=<3->] at (1.6,-2.0) {if you deny everything, he robs only you};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{versusrival}[Deny without becoming his only target]
+      \small If you deny him every single turn, he will notice and rob you every time.
+      Spread the pain: refuse the decisive trades, take the decisive spots, and let smaller
+      things go. Lecture 6 covers robber mechanics; here the point is choosing
+      \emph{which} build to deny.
+    \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Diplomacy}
+\partslide{Part 5}{Diplomacy at the family table}
+
+\begin{frame}{You do not beat a strong player alone}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \draw[rounded corners=6pt,fill=catandesert!40,draw=catandesert!80!black] (-1.5,-1.1) rectangle (1.5,1.1);
+      \pawn{0}{1.7}{catanred}{}
+      \node[font=\scriptsize\bfseries] at (0,2.25) {Rival};
+      \pawn{-2.3}{0}{catanorange}{Orange}
+      \pawn{2.3}{0}{gray!40}{White}
+      \pawn{0}{-1.7}{catanblue}{You}
+      \draw[catanarrow,visible on=<2->] (-1.9,0.4) -- (-0.4,1.5);
+      \draw[catanarrow,visible on=<2->] (1.9,0.4) -- (0.4,1.5);
+      \draw[catanarrow,visible on=<2->] (0,-1.2) -- (0,1.2);
+      \node[callout,visible on=<2->] at (1.9,1.9) {at the right time};
+      \node[callout,visible on=<3->] at (-2.2,-1.6) {and not against you};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{itemize}
+      \item<1-> In a 3- or 4-player game you rarely beat a strong player on your own.
+      \item<2-> You beat him when the table plays against him at the right time\ldots
+      \item<3-> \ldots and not against you.
+      \item<4-> That is diplomacy. It is not about being sneaky:
+        \alert{the best family diplomats are the most honest ones.}
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Make the leader visible, with facts (1/2)}{Others misjudge: they count visible points and rob whoever robbed them last}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\bfseries,catanred] at (0,2.6) {Whiny (backfires)};
+    \node[font=\bfseries,catanwood] at (7.4,2.6) {Factual (works)};
+    \saybubble{1-}{a1}{0,1.5}{catanred}{5.6cm}{``He always wins, don't trade with him!''}
+    \saybubbleR{2-}{b1}{7.4,1.5}{catanwood}{5.6cm}{``He's at 7 with two dev cards he hasn't played.''}
+    \saybubble{3-}{a2}{0,-0.6}{catanred}{5.6cm}{``Why does everyone rob me? Rob him!''}
+    \saybubbleR{4-}{b2}{7.4,-0.6}{catanwood}{5.6cm}{``The 8 gives him three \ore\ a roll; I'm not on it.''}
+    \draw[catanarrow,visible on=<2->] (a1.east) -- (b1.west);
+    \draw[catanarrow,visible on=<4->] (a2.east) -- (b2.west);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Make the leader visible, with facts (2/2)}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\bfseries,catanred] at (0,2.6) {Whiny (backfires)};
+    \node[font=\bfseries,catanwood] at (7.4,2.6) {Factual (works)};
+    \saybubble{1-}{a1}{0,1.5}{catanred}{5.6cm}{``You're giving him the game.''}
+    \saybubbleR{2-}{b1}{7.4,1.5}{catanwood}{5.6cm}{``That \wheat\ finishes his city; he's then at 9.''}
+    \saybubble{3-}{a2}{0,-0.6}{catanred}{5.6cm}{``Gang up on him, please.''}
+    \saybubbleR{4-}{b2}{7.4,-0.6}{catanwood}{5.6cm}{``Whoever rolls a 7: he is the only one near 10.''}
+    \draw[catanarrow,visible on=<2->] (a1.east) -- (b1.west);
+    \draw[catanarrow,visible on=<4->] (a2.east) -- (b2.west);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Why facts work, and when to say them}
+  \centering
+  \begin{tikzpicture}
+    \draw[thick,gray,-{Stealth}] (0,0) -- (12.5,0);
+    \node[box=gray,visible on=<1->] (t1) at (1.5,0) {his trade offer\\or a 7 is rolled};
+    \node[box=catanwood,visible on=<2->] (t2) at (5.6,0) {\textbf{say it once,}\\clearly};
+    \node[box=catanblue,visible on=<3->] (t3) at (10,0) {then \textbf{stop}};
+    \node[font=\scriptsize\itshape,above=2mm of t2,visible on=<2->] {just before the trade or robber placement};
+  \end{tikzpicture}
+
+  \vspace{5mm}
+  \begin{itemize}
+    \item<4-> \textbf{Facts work} because everybody can verify them.
+    \item<5-> \textbf{Complaints backfire} because they sound like you are protecting your own position.
+    \item<5-> Repeating it every turn turns a fact into a complaint.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Do not look like the leader yourself}{The leader gets robbed and nobody trades with the leader}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[font=\scriptsize\bfseries,anchor=west] at (0,1.9) {your real strength};
+      \fill[catanblue] (0,1.2) rectangle (4.5,1.6);
+      \node[font=\scriptsize\bfseries,anchor=west] at (0,0.7) {what the table sees};
+      \fill[catanblue!35,visible on=<2->] (0,0) rectangle (2.6,0.4);
+      \node[callout,visible on=<2->,anchor=west] at (2.8,0.2) {average};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+    \small
+    Be strong and \emph{look} average:
+    \begin{itemize}
+      \item<2-> \textbf{Modest visible points until late:} hold the third Knight until
+        Largest Army helps you finish; dev-card VP stay hidden; prefer a quiet city
+        to a flashy road race.
+      \item<3-> \textbf{Small hand:} a big hand invites the robber and signals something is coming.
+      \item<4-> \textbf{Spread your builds:} many numbers look unremarkable and are hard to block.
+      \item<5-> \textbf{Talk about the board, not yourself.} Never say ``I'm close''.
+        Let them discover your 9 points on your winning turn.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Alliances of convenience}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \pawn{0}{0}{catanblue}{You}
+      \pawn{-2.4}{-2.0}{catanorange}{Orange}
+      \pawn{2.4}{-2.0}{gray!40}{White}
+      \pawn{0}{2.2}{catanred}{Rival (leader)}
+      \draw[catanarrow,visible on=<2->] (-0.4,-0.5) -- (-2.0,-1.6);
+      \draw[catanarrow,visible on=<2->] (0.4,-0.5) -- (2.0,-1.6);
+      \node[font=\scriptsize,visible on=<2->,align=center] at (-2.3,-0.6) {the card they\\need, fair price};
+      \node[font=\scriptsize,visible on=<2->,align=center] at (2.3,-0.6) {your\\surplus};
+      \draw[catanarrow,catanred,visible on=<3->] (0,0.55) -- (0,1.6);
+      \node[font=\Large\bfseries,catanred,visible on=<3->] at (0,1.1) {$\times$};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{itemize}
+      \item<1-> There is a natural coalition: everyone who is not winning.
+        No need to say ``let's team up''.
+      \item<2-> Trade to help the weaker players: route your surplus to them\ldots
+      \item<3-> \ldots rather than to him. Starve the leader.
+      \item<4-> When \emph{you} lead, the same logic runs against you:
+        be generous to the player in last place. They will remember.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Keep your promises}{Family games are a repeated game}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i/\l in {0/1,1.5/2,3/3,4.5/4,6/5} {
+      \node[circle,draw=catanaccent,fill=white,minimum size=7mm,font=\scriptsize\bfseries] (g\l) at (\i,0) {G\l};
+    }
+    \node at (7.3,0) {\ldots};
+    \node[circle,draw=catanaccent,fill=white,minimum size=7mm,font=\scriptsize\bfseries] (gn) at (8.6,0) {G50};
+    \node[callout,anchor=south] (k) at (0,0.7) {``I won't rob you\\for that \brick.''};
+    \node[callout,visible on=<2->,anchor=north,text width=3.6cm] at (1.2,-0.7)
+      {kept, even though breaking it was slightly better};
+    \draw[catanarrow,visible on=<3->] (1.2,0.75) to[bend left=12]
+      node[above,font=\scriptsize\itshape] {your offers get accepted quickly, every game} (8.6,0.75);
+  \end{tikzpicture}
+
+  \vspace{2mm}
+  \begin{uncoverenv}<4->\begin{keyidea}[Honesty is a strategy]
+    \small You cannot bluff your way to repeated family wins. Be the player whose facts are
+    always right and whose deals are always kept. Then ``he's at 8 and needs one \ore''
+    is believed and acted on. Also notice who keeps promises at your table, and price trades accordingly.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Kingmaking and fairness}{Sometimes you cannot win, and your choices decide who does}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+    \centering
+    \begin{tikzpicture}[x=0.42cm]
+      \foreach \y/\n/\v/\c in {1.6/Rival/9/catanred,0.8/Orange/9/catanorange,0/You/5/catanblue} {
+        \node[font=\small\bfseries,anchor=east] at (-0.2,\y) {\n};
+        \fill[\c] (0,\y-0.25) rectangle (\v,\y+0.25);
+        \node[font=\scriptsize\bfseries,white] at (\v-0.5,\y) {\v};
+      }
+      \draw[catanaccent,line width=1.2pt] (10,-0.4) -- (10,2.1) node[above,font=\scriptsize] {10};
+      \node[callout,visible on=<2->] at (5,-1.0) {rob the closest, by the score};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+    \small
+    \begin{itemize}
+      \item<1-> \textbf{Keep playing for your own best result}, as if you could still win.
+      \item<2-> Trade when it helps you; rob whoever is closest to winning.
+      \item<3-> Never throw the game to someone because of who they are,
+        or because it is late.
+      \item<4-> He wins because he played well against your best: a good game.
+        He wins because you handed it over, or loses because you ``punished'' him:
+        both of you learn the wrong thing.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The revenge robber}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \pawn{0}{0}{catanblue}{You}
+      \pawn{3.6}{1.3}{catanred}{Rival: 6\VP}
+      \pawn{3.6}{-1.3}{catanorange}{Orange: 9\VP}
+      \draw[catanarrow,catanred,visible on=<1->] (0.5,0.2) -- (3.1,1.2);
+      \node[font=\scriptsize,visible on=<1->,rotate=20] at (1.6,1.1) {``he robbed me twice''};
+      \node[callout,visible on=<2->] at (1.9,-2.6) {the real leader says thank you};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+    \begin{uncoverenv}<2->\begin{pitfall}[Revenge is not a strategy]
+      ``He robbed me twice, so I'm robbing him.'' If he is the leader, fine.
+      If not, you just helped the real leader.
+
+      Every robber placement and every trade refusal should be about the
+      score, never about the last insult.
+    \end{pitfall}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Psychology}
+\partslide{Part 6}{The psychology of a strong opponent}
+
+\begin{frame}{Good players have habits; habits are predictable (1/2)}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Habit & What it looks like & Your answer \\
+    \midrule
+    \Rv{1}{\textbf{Aggressive early expansion}} & \Rv{1}{Loves roads and settlements, grabs space fast; often short of \ore\ and cities later} & \Rv{1}{Contest his expansion spots early; he may run out of steam mid-game} \\[2mm]
+    \Rv{2}{\textbf{A favourite strategy}} & \Rv{2}{Always Longest Road, always the \ore--\wheat\ city plan, always a harbour} & \Rv{2}{Contest it or make it irrelevant from the first placement (Lecture 8)} \\[2mm]
+    \Rv{3}{\textbf{Trading enthusiasm}} & \Rv{3}{Many quick offers; many of them good for him} & \Rv{3}{Slow down, run the ledger, accept only if it does not complete his next build} \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Good players have habits; habits are predictable (2/2)}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[x=0.55cm,y=0.9cm]
+      \draw[-{Stealth},gray] (0,0) -- (8.5,0) node[below,font=\scriptsize] {rounds};
+      \draw[-{Stealth},gray] (0,0) -- (0,3) node[left,font=\scriptsize,align=right] {risky\\play};
+      \draw[catanred,line width=1.4pt] (0,0.5) -- (2,0.5) -- (3,0.6) -- (4,1.2) -- (5,2.2) -- (6,2.6) -- (8,2.7);
+      \node[font=\tiny] at (2.5,0.15) {robbed twice};
+      \node[font=\tiny] at (5.0,0.15) {no numbers};
+      \node[callout,visible on=<2->] at (5.2,3.4) {tilt: stay calm, do not poke};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.51\textwidth}
+    \small
+    \begin{itemize}
+      \item<1-> \textbf{Tilt after bad luck.} Robbed twice or missing his numbers for a few
+        rounds, even a strong player often speeds up, makes riskier trades, holds too many cards,
+        or moves the robber out of revenge.
+      \item<2-> That is a moment to stay calm and steady, not to poke.
+      \item<3-> \textbf{Overconfidence when ahead.} Winning, he may stop hiding his intentions,
+        talk about his plan or announce his score. \alert{Listen.}
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Patterns over many games}{The most valuable reading happens between games}
+  \centering
+  \begin{tikzpicture}
+    \node[patbox=catanwood,visible on=<1->] (a) at (0,0)
+      {\textbf{After each game}, write 3 things:\\ his opening (resources, numbers, harbour?)\\
+       his main plan (cities, roads, dev cards)\\ his reaction to the robber and bad luck};
+    \node[patbox=catanwheat,visible on=<2->] (b) at (4.6,0)
+      {\textbf{After 5 games}\\ you see his patterns better than he does};
+    \node[patbox=catanblue,visible on=<3->] (c) at (9.2,0)
+      {\textbf{Your answer}\\ take the \ore\ spot he always wants\\ block his favourite road corridor\\
+       build the army when he goes all in on roads};
+    \draw[catanarrow,visible on=<2->] (a) -- (b);
+    \draw[catanarrow,visible on=<3->] (b) -- (c);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Example: reading a pattern}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.66]
+      \foreach \q in {0,1,2,3} \catanhexplain{\q}{-1}{sea}
+      \catanhex{-1}{0}{brick}{10}
+      \catanhex{0}{0}{wood}{9}
+      \catanhex{1}{0}{wheat}{6}
+      \catanhex{2}{0}{ore}{5}
+      \catanhex{-1}{1}{sheep}{4}
+      \catanhex{0}{1}{wheat}{11}
+      \catanhex{1}{1}{wood}{3}
+      \node[circle,draw=black,fill=white,font=\scriptsize\bfseries,inner sep=1pt] (h) at (\hexcenter{2}{-1}) {3:1};
+      \draw[brown,line width=1.5pt] (h) -- (\cornerpt{1}{0}{1});
+      \draw[brown,line width=1.5pt] (h) -- (\cornerpt{1}{0}{0});
+      \only<2->{\settlementat{0}{0}{2}{catanred}}
+      \only<3->{\draw[catanred,line width=2pt,dashed,-{Stealth}]
+        (\cornerpt{0}{0}{2}) -- (\cornerpt{0}{0}{1}) -- (\cornerpt{0}{0}{0}) -- (\cornerpt{1}{0}{1});}
+      \only<4->{\settlementat{1}{0}{0}{catanblue}}
+      \node[callout,visible on=<4->] (c) at (4.6,-2.6) {harbour + blocks\\his corridor};
+      \draw[catanarrowthin,visible on=<4->] (c) -- (\cornerpt{1}{0}{0});
+    \end{tikzpicture}\\[1mm]
+    \uncover<4->{\small\alert{You did not outplay him; you out-prepared him.}}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \small
+    \begin{itemize}
+      \item<1-> Your log of 4 games: he always opened on a 3:1 harbour;
+        3 times he won Longest Road before turn 15.
+      \item<2-> Game 5, you pick second. His first settlement: a \wood--\brick\ spot on the coast.
+      \item<3-> You know what comes next: the road corridor to the harbour.
+      \item<4-> Your first settlement: the strong spot at the end of the corridor
+        (if good for you anyway). It blocks his road \emph{and} takes the harbour.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Respect, not manipulation}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[box=catanwood,text width=3.2cm,font=\small] at (0,1) {\textbf{Fair play}\\ reading his habits, his plan, his tilt};
+      \node[box=catanred,text width=3.2cm,font=\small,visible on=<2->] at (0,-0.8)
+        {\textbf{Not OK}\\ tilting him on purpose, mocking bad rolls, fake anger};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.6\textwidth}
+    \begin{uncoverenv}<3->\begin{versusrival}[Respect, not manipulation]
+      Reading your rival is fair play; manipulating him is not.
+      If he tilts on his own, simply keep playing well and kindly.
+
+      You want him to want to play with you again next week, and to learn
+      from losing as you have been learning.
+    \end{versusrival}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Your own head}
+\partslide{Part 7}{Your own head: variance, tilt and the post-game review}
+
+\begin{frame}{Judge decisions, not outcomes}{Catan has a lot of luck}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\small\bfseries] at (2.0,1.6) {You won};
+    \node[font=\small\bfseries] at (6.0,1.6) {You lost};
+    \node[font=\small\bfseries,anchor=east] at (-0.1,0.7) {Good decision};
+    \node[font=\small\bfseries,anchor=east] at (-0.1,-0.7) {Bad decision};
+    \node[gridbox=catanwood,visible on=<2->] at (2.0,0.7) {deserved};
+    \node[gridbox=catanwood,visible on=<3->] at (6.0,0.7) {bad luck:\\keep doing it};
+    \node[gridbox=catanred,visible on=<4->] at (2.0,-0.7) {lucky:\\dangerous lesson!};
+    \node[gridbox=catanred,visible on=<5->] at (6.0,-0.7) {learn from it};
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \uncover<6->{A correct decision often loses; a bad one sometimes wins.
+  Judge yourself by results and you learn random lessons.
+  \alert{Judge the decision with the information you had.}}
+\end{frame}
+
+\begin{frame}{Example: holding nine cards}{You plan a city plus a road next turn; three opponents roll first}
+  \centering
+  \begin{tikzpicture}[d/.style={box=gray,text width=2.0cm,minimum height=1.1cm,font=\small}]
+    \node[d,visible on=<1->] (a) at (0,1.2) {Orange\\no 7: $\frac{5}{6}$};
+    \node at (1.5,1.2) {$\times$};
+    \node[d,visible on=<1->] (b) at (3,1.2) {White\\no 7: $\frac{5}{6}$};
+    \node at (4.5,1.2) {$\times$};
+    \node[d,visible on=<1->] (c) at (6,1.2) {Rival\\no 7: $\frac{5}{6}$};
+    \node[visible on=<2->] at (8.5,1.2) {$= \frac{125}{216}\approx 58\%$ no 7};
+    \node[box=catanred,visible on=<3->,font=\small,text width=6.2cm] (r) at (4.6,-0.4)
+      {At least one 7: $1-\left(\frac{5}{6}\right)^3 = \frac{91}{216}\approx\mathbf{42\%}$\\
+       then you discard 4 of your 9 cards};
+  \end{tikzpicture}
+
+  \vspace{3mm}
+  \small
+  \begin{itemize}
+    \item<4-> That was a risky decision \emph{whether or not} the 7 actually came.
+    \item<5-> Traded down to 7 and no 7 came? You wasted nothing: you bought insurance at a fair price.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Your own tilt}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+    \small
+    \textbf{Typical adult symptoms:}
+    \begin{itemize}
+      \item you stop tracking: ``it doesn't matter anyway'';
+      \item a revenge robber placement;
+      \item a bad trade ``just to get something moving'';
+      \item quietly giving up.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[font=\scriptsize\bfseries,gray] at (0,0) {reset ritual};
+      \node[ritbox=catanred,visible on=<2->] (a) at (0,1.6) {notice the frustration};
+      \node[ritbox=catanwheat,visible on=<3->] (b) at (2.3,0) {count everyone's visible and ``could be'' points};
+      \node[ritbox=catanwheat,visible on=<4->] (c) at (0,-1.6) {name the leader to yourself};
+      \node[ritbox=catanwood,visible on=<5->] (d) at (-2.3,0) {back in thinking mode};
+      \draw[flow,visible on=<3->] (a) to[bend left=20] (b);
+      \draw[flow,visible on=<4->] (b) to[bend left=20] (c);
+      \draw[flow,visible on=<5->] (c) to[bend left=20] (d);
+    \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Keep the game fun}{The point of playing is that the family keeps wanting to play}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \pawn{0}{-1.5}{catanblue}{You}
+      \pawn{4.6}{-1.5}{catanred}{Rival}
+      \saybubble{2-}{e}{1.9,1.3}{catanblue}{4.0cm}{``I took the 12-pip spot before you because you had no \wheat.''}
+      \saybubble{3-}{f}{1.9,-0.2}{catanblue}{4.0cm}{``What would you have done differently?''}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{itemize}
+      \item<1-> Win graciously: congratulate the others on their good moves.
+      \item<2-> Offer to explain one decision that made the difference.
+      \item<3-> Ask him what he would have done differently.
+      \item<4-> Strong players love this: you treat them as the serious opponent they are.
+        You will learn as much as he does.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The post-game log (1/2)}{Five minutes after each game; one notebook page per game}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.4cm}X@{}}
+    \toprule
+    Field & Notes \\
+    \midrule
+    Date, players, seat order & \\[0.6em]
+    \midrule
+    My two starting spots (resources, pips) & \\[0.6em]
+    \midrule
+    His two starting spots (resources, pips) & \\[0.6em]
+    \midrule
+    His main plan (cities, roads, army, dev cards) & \\[0.6em]
+    \midrule
+    How he reacted to the robber and bad luck & \\[0.6em]
+    \midrule
+    Did I track his hand? Where did I lose track? & \\[0.6em]
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{The post-game log (2/2)}{Copy both pages into a notebook}
+  \small
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{6.4cm}X@{}}
+    \toprule
+    Field & Notes \\
+    \midrule
+    Trades I regret (and what they completed) & \\[0.6em]
+    \midrule
+    Robber placements: target and reason & \\[0.6em]
+    \midrule
+    Did I look like the leader? When? & \\[0.6em]
+    \midrule
+    Final score (visible + hidden) for everyone & \\[0.6em]
+    \midrule
+    Three key decisions: good or bad, regardless of result & \\[0.6em]
+    \midrule
+    \textbf{One thing to do differently next game} & \\[0.6em]
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Keep the review short and honest}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \foreach \i in {0,...,9} \node[font=\scriptsize,gray!60,anchor=west] at (0,1.8-0.3*\i) {good intention \the\numexpr\i+1\relax};
+      \draw[catanred,line width=1.5pt,visible on=<2->] (-0.1,2.0) -- (2.4,-1.1);
+      \node[box=catanwood,visible on=<2->,font=\small] at (1.2,-1.8) {\textbf{one} concrete change};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+    \begin{itemize}
+      \item<1-> The important line is the last one: one concrete change, not ten good intentions.
+      \item<3-> After a month, read the whole log: the patterns in his play and in your mistakes become obvious.
+    \end{itemize}
+    \begin{uncoverenv}<4->\begin{keyidea}[Three decisions]
+      \small Do not rehash the dice. Pick three decisions (a placement, a trade, a robber move,
+      a build) and ask: given what I knew, was it right? Decisions are what you control,
+      and over many games they decide who wins.
+    \end{keyidea}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Homework}
+  \begin{practice}
+  \small
+  \begin{itemize}
+    \item \textbf{Game 1: income only.} At the start and after each of his builds, write his
+      income table (number $\rightarrow$ cards). Use it for every robber placement.
+    \item \textbf{Game 2: count his cards.} At the start of each of his turns, count his hand.
+      Keep a running ``known cards'' line on paper. Note every trade request that revealed something.
+    \item \textbf{Game 3: two scores.} Whenever anyone reaches 7 visible points, write visible and
+      ``could be'' scores for everyone.
+    \item \textbf{Every game: one factual statement.} At least once, name the leader with a
+      verifiable fact at the moment it matters. Watch the table react.
+    \item \textbf{Every game: the log.} Fill in the template, plus three lines about his habits.
+  \end{itemize}
+  \end{practice}
+\end{frame}
+
+\begin{frame}{Summary (1/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Almost everything is public: production, trades, builds, discards, played cards.
+      Only steals and unplayed development cards are hidden.
+    \item Write his income table first: shortages, best robber hex, likely hand content.
+    \item Track with a routine: count at the start of his turn, add inflow, subtract outflow,
+      mark unknowns, ask ``what is he one card from?''.
+    \item Trade requests and discards are information: what he asks for and keeps reveals his plan.
+    \item Keep two scores: visible and ``could be''. An unseen dev card is a VP card with
+      probability (VP cards unseen)/(cards unseen), often 20--25\%.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+\begin{frame}{Summary (2/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Deny the decisive builds: refuse the missing card, rob it, take the spot first
+      (road and settlement in the same turn).
+    \item Name the leader with facts, not complaints; look average yourself; keep every promise.
+    \item When you cannot win, keep playing for your own best result; never kingmake or play revenge.
+    \item Learn his habits across games and manage your own tilt; judge decisions, not outcomes.
+    \item Win graciously, explain your key move, and review each game with the log.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+
+\begin{frame}{Quiz (1/10)}
+  \begin{quiz}{1}
+    \item Which of these is genuinely hidden from a player who is not involved?
+    \begin{choices}
+      \item The cards a player receives from a roll.
+      \item The card taken in a robber steal.
+      \item The cards a player discards on a 7.
+      \item The cards a player gives to the bank in a 4:1 trade.
+    \end{choices}
+    \item Your rival has a city and a settlement both on the \ore\ \tok{8}. An 8 is rolled
+      (robber elsewhere). How many \ore\ does he receive?
+    \begin{choices}
+      \item 1 \quad (b) 2 \quad (c) 3 \quad (d) 4
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (2/10)}
+  \begin{quiz}{3}
+    \item Your rival holds 9 cards when a 7 is rolled. How many must he discard?
+      In the worked example, what did his choice of discards reveal?
+    \item According to the tracking routine, when should you re-count his cards
+      to correct your mistakes?
+    \begin{choices}
+      \item Only when a 7 is rolled.
+      \item At the start of each of his turns.
+      \item Only when he builds a city.
+      \item Once, at the end of the game.
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (3/10)}
+  \begin{quiz}{5}
+    \item In the income figure your rival produces \ore, \wheat\ and \wood. Which two resources
+      will he most likely ask the table for, and why does that matter for your trades?
+    \item Five development cards have been played (four Knights, one Monopoly) and you hold none.
+      What is the probability that a particular unplayed card in your rival's hand is a VP card?
+    \begin{choices}
+      \item 5\% \quad (b) 20\% \quad (c) 25\% \quad (d) 50\%
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (4/10)}
+  \begin{quiz}{7}
+    \item Same situation. Your rival holds two unplayed development cards. Calculate the
+      probability that at least one of them is a VP card.
+    \item Which statement to the table is most effective?
+    \begin{choices}
+      \item ``He always wins, nobody trade with him!''
+      \item ``He's at 7 visible with two unplayed dev cards.''
+      \item Saying nothing and hoping someone notices.
+      \item ``Please, everyone gang up on him this game.''
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (5/10)}
+  \begin{quiz}{9}
+    \item Which is a good way to look less threatening without weakening your position?
+    \begin{choices}
+      \item Announcing ``I'm at 8, careful!'' to seem honest.
+      \item Holding a big hand of 10 cards to build everything at once.
+      \item Holding back the third Knight until Largest Army helps you finish.
+      \item Racing for Longest Road in the middle of the board at 5 points.
+    \end{choices}
+    \item You promised Orange not to rob them this turn in exchange for a \brick. Now you roll
+      a 7, and robbing Orange would be slightly better than robbing your rival. What do you do?
+    \begin{choices}
+      \item Rob Orange; the promise was not binding.
+      \item Keep the promise and rob someone else.
+      \item Rob Orange but give the card back.
+      \item Skip moving the robber.
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (6/10)}
+  \begin{quiz}{11}
+    \item You cannot win any more. Your rival and Orange are both at 9. What is the fairest approach?
+    \begin{choices}
+      \item Help whoever you like more.
+      \item Help your rival, so he is in a good mood.
+      \item Keep playing for your own best result; rob and refuse trades based on the score.
+      \item Stop trading and robbing entirely.
+    \end{choices}
+    \item Your rival has been robbed twice and has missed his numbers for four rounds.
+      What is the most likely effect on his play?
+    \begin{choices}
+      \item He becomes slower and more careful.
+      \item He speeds up, trades riskily or plays the robber out of revenge.
+      \item No effect; strong players never tilt.
+      \item He stops trading completely.
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (7/10)}
+  \begin{columns}[T]
+  \begin{column}{0.62\textwidth}
+  \begin{quiz}{13}
+    \item You hold 9 cards at the end of your turn and three opponents roll before your next
+      turn. What is the probability that at least one 7 is rolled? Was keeping 9 cards a good
+      decision if no 7 came?
+    \item Board scenario (right): you and your rival are each one road from spot A, and your
+      turn comes first. You are missing \sheep\ and cannot build the settlement this turn.
+      Your ledger says his hand is 2 \wood, 2 \brick, 1 \sheep.
+      What should you do, and what should you avoid?
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.34\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.55,transform shape]
+      \raceboard
+      \spotat{0}{0}{5}{A}
+    \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (8/10)}
+  \begin{quiz}{15}
+    \item Which kind of note from previous games helps most to predict his next game?
+    \begin{choices}
+      \item How many times he rolled a 6.
+      \item His opening resources and his main plan in each game.
+      \item Who sat next to whom.
+      \item How long each game lasted.
+    \end{choices}
+    \item Your ledger shows he holds exactly 3 \ore\ and 1 \wheat. He offers you a \sheep\
+      for a \wheat. What is the best response?
+    \begin{choices}
+      \item Accept; a 1:1 trade is always fair.
+      \item Decline; the \wheat\ completes his city.
+      \item Accept only if he adds a second \sheep.
+      \item Accept and ask the table to rob him afterwards.
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (9/10)}
+  \begin{quiz}{17}
+    \item Name four public sources of information about your rival's hand.
+    \item What should a post-game review focus on?
+    \begin{choices}
+      \item How unlucky the dice were.
+      \item Who was rude during the game.
+      \item Three key decisions and whether they were right given what you knew.
+      \item A list of ten things to improve next time.
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (10/10)}
+  \begin{quiz}{19}
+    \item You win against a strong opponent. Describe one concrete thing you should do afterwards to
+      keep the game fun and to help both of you improve.
+    \item Your rival has 7 visible points and two development cards bought five turns ago.
+      Last round the robber sat on his best hex and he did not play a Knight.
+      Estimate his situation and say what you would tell the table.
+  \end{quiz}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+
+\begin{frame}{Solutions (1/5)}
+  \begin{solutions}{1}
+    \item \answer{(b) The card taken in a robber steal.} Production, discards and bank trades
+      happen in full view; a steal is random and face down, seen only by thief and victim.
+    \item \answer{(c) 3.} The city produces 2 and the settlement 1 from the same hex. That is why
+      the \ore\ \tok{8} is the natural robber target in that position.
+    \item \answer{4 cards.} More than 7 cards: discard half, rounded down: $9/2=4.5\rightarrow 4$.
+      He threw 2 \ore, 1 \wheat\ and his only \sheep\ to keep exactly 3 \ore\ + 2 \wheat:
+      a city was his top priority.
+    \item \answer{(b) At the start of each of his turns.} The count anchors your ledger once per
+      round and fixes any missed roll or trade. 7s and cities are far too rare.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/5)}
+  \begin{solutions}{5}
+    \item \answer{\brick\ and \sheep.} None of his buildings touches a \brick\ or \sheep\ hex,
+      yet roads, settlements and dev cards need them. Give them only at a high price, never when
+      they complete a decisive build.
+    \item \answer{(c) 25\%.} 20 cards are unseen ($25-5$), all 5 VP cards among them: $5/20$.
+      20\% is the value before any card is played.
+    \item \answer{About 45\%.} $1-\frac{15}{20}\cdot\frac{14}{19} = 1-\frac{210}{380}\approx 0.45$.
+      Not $25\%+25\%$: the events overlap, and the second card comes from 19 cards.
+    \item \answer{(b).} Factual and verifiable. Complaints and pleas (a, d) sound self-serving
+      and get you robbed; silence (c) wastes your best diplomatic tool.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/5)}
+  \begin{solutions}{9}
+    \item \answer{(c).} Delaying visible points keeps you off the radar while keeping the option
+      to take 2\VP\ when it matters. (a), (b) and (d) make you the obvious target.
+    \item \answer{(b) Keep the promise.} In repeated family games a reputation for keeping deals
+      is worth far more than one slightly better steal. Break it once and every promise is worthless.
+    \item \answer{(c).} Play as if you could still win. Choosing by preference (a, b) is
+      kingmaking; stopping play (d) is also a choice that hands the game to someone.
+    \item \answer{(b).} Tilt shows as faster, riskier play: bad trades, too many cards, revenge
+      robbers. Strong players tilt too. Stay calm; do not provoke it.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/5)}
+  \begin{solutions}{13}
+    \item \answer{About 42\%; it was still a risky decision.} $1-(5/6)^3=91/216\approx 0.42$.
+      You took a 42\% chance of losing 4 cards; getting lucky does not make that risk good.
+    \item \answer{Deny him the \wheat; do not build the road alone.} He has no \wheat. Refuse every
+      \wheat\ trade, tell the table that one \wheat\ gives him the 12-pip spot, and on a 7 rob his
+      \wheat\ hex or steal from him. A lone road does not block and announces the race; build
+      road + settlement together next turn.
+    \item \answer{(b) His opening and main plan.} Placement and strategy habits repeat and let you
+      prepare. Dice results (a) are random.
+    \item \answer{(b) Decline.} 3 \ore\ + 1 \wheat\ + your \wheat\ = a city. A ``fair'' 1:1 trade
+      that completes the leader's city is a bad trade for you.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/5)}
+  \begin{solutions}{17}
+    \item \answer{Any four of: rolls, player trades, bank/harbour trades, builds and dev-card buys,
+      discards on a 7, played dev cards.} Each moves cards in public with known content;
+      steals reveal only the count.
+    \item \answer{(c).} Decisions are what you control. Dice (a) are variance; ten intentions (d)
+      are too many to act on: pick one concrete change.
+    \item \answer{E.g.\ congratulate him and explain one key decision} (``I took spot A because you
+      had no \wheat''), then ask what he would do differently. It treats him as a serious opponent
+      and you learn from his answer.
+    \item \answer{Treat him as ``could be 9'', likely 8.} Cards unplayed for five turns, even when a
+      Knight would have freed his best hex, are probably VP. Say: ``He's at 7 with two dev cards
+      unplayed for five turns; he might be at 9.'' Refuse his trades; make him the robber target.
+  \end{solutions}
+\end{frame}
+
+\end{document}

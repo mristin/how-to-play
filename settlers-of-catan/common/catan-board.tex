@@ -1,0 +1,165 @@
+% =====================================================================
+%  Shared Catan definitions: colours, inline helpers and board drawing.
+%  Requires xcolor (with dvipsnames) and tikz to be loaded.
+% =====================================================================
+\usetikzlibrary{calc,positioning,arrows.meta}
+
+\definecolor{catanaccent}{HTML}{B5452B}   % brick red, used for headings
+\definecolor{catansea}{HTML}{7FB3D5}
+\definecolor{catanwood}{HTML}{2E7D32}
+\definecolor{catanbrick}{HTML}{C0603A}
+\definecolor{catansheep}{HTML}{9CCC65}
+\definecolor{catanwheat}{HTML}{F2C94C}
+\definecolor{catanore}{HTML}{8E8E93}
+\definecolor{catandesert}{HTML}{E8D8A8}
+% player colours
+\definecolor{catanred}{HTML}{D32F2F}
+\definecolor{catanblue}{HTML}{1565C0}
+\definecolor{catanorange}{HTML}{EF6C00}
+\definecolor{catanwhite}{HTML}{FAFAFA}
+
+% Resource names, consistently formatted
+\newcommand{\wood}{\textbf{\color{catanwood}wood}}
+\newcommand{\brick}{\textbf{\color{catanbrick}brick}}
+\newcommand{\sheep}{\textbf{\color{catansheep!70!black}sheep}}
+\newcommand{\wheat}{\textbf{\color{catanwheat!70!black}wheat}}
+\newcommand{\ore}{\textbf{\color{catanore!70!black}ore}}
+\newcommand{\VP}{\,VP}
+% Pip colours: one colour per probability class, used for number tokens,
+% pip dots and any chart by number. 6/8 (5 pips) red, 5/9 (4) blue,
+% 4/10 (3) green, 3/11 (2) orange, 2/12 (1) plum; 7 is black.
+\colorlet{pipfive}{catanred}
+\colorlet{pipfour}{catanblue}
+\colorlet{pipthree}{catanwood}
+\colorlet{piptwo}{catanorange}
+\colorlet{pipone}{Plum}
+% \catansetpipcol{<pips>} sets \catanpipcol to the colour of that pip class
+\newcommand{\catansetpipcol}[1]{%
+  \ifcase#1 \def\catanpipcol{black}\or\def\catanpipcol{pipone}%
+  \or\def\catanpipcol{piptwo}\or\def\catanpipcol{pipthree}%
+  \or\def\catanpipcol{pipfour}\or\def\catanpipcol{pipfive}%
+  \else\def\catanpipcol{black}\fi}
+% \catansettokcol{<number>} sets \catantokcol to the colour of a number (2-12)
+\newcommand{\catansettokcol}[1]{%
+  \ifnum#1=7 \def\catantokcol{black}\else
+    \catansetpipcol{\numexpr 6-(\ifnum#1<7 7-#1\else #1-7\fi)\relax}%
+    \let\catantokcol\catanpipcol
+  \fi
+}
+% A number token rendered inline, e.g. \tok{6}; 6 and 8 are red
+\newcommand{\tok}[1]{%
+  \catansettokcol{#1}%
+  \tikz[baseline=(t.base)]{\node[circle,draw=black,fill=catandesert!50,
+    inner sep=1pt,minimum size=1.3em,font=\footnotesize\bfseries,
+    text=\catantokcol] (t) {#1};}}
+% Number of pips (dots) of a number token: \pipcount{6} -> 5
+\newcommand{\pipcount}[1]{\the\numexpr 6-(\ifnum#1<7 7-#1\else #1-7\fi)\relax}
+
+% ---------------------------------------------------------------------
+%  Board drawing (TikZ)
+%
+%  Hexes are pointy-top with circumradius 1 and use axial coordinates
+%  (q, r): moving +1 in q goes one hex to the right; moving +1 in r goes
+%  one row down and half a hex to the right. So the row below hex (0,0)
+%  contains (-1,1) (down-left) and (0,1) (down-right).
+%
+%  Resource keys: wood, brick, sheep, wheat, ore, desert, sea.
+%
+%    \catanhex{q}{r}{resource}{number}   hex with a number token
+%    \catanhexplain{q}{r}{resource}      hex without a token (desert, sea)
+%    \catanlabel{q}{r}{text}             small label in the hex (e.g. "A")
+%
+%  Corners of a hex are numbered k = 0..5 counter-clockwise, starting at
+%  the upper-right corner:
+%      k=1 top, k=0 upper-right, k=5 lower-right,
+%      k=4 bottom, k=3 lower-left, k=2 upper-left.
+%  Edge k joins corner k and corner k+1 (edge 0 is the upper-right edge,
+%  edge 1 the upper-left, edge 2 the left, edge 3 the lower-left,
+%  edge 4 the lower-right, edge 5 the right edge).
+%
+%    \settlementat{q}{r}{k}{colour}      settlement on corner k of hex (q,r)
+%    \cityat{q}{r}{k}{colour}            city on corner k of hex (q,r)
+%    \roadat{q}{r}{k}{colour}            road on edge k of hex (q,r)
+%    \spotat{q}{r}{k}{text}              lettered candidate spot on corner k
+%
+%  Draw all hexes first, then roads, then settlements/cities/spots, so
+%  that pieces appear on top.
+% ---------------------------------------------------------------------
+\tikzset{catanhexshift/.style 2 args={shift={({sqrt(3)*((#1)+0.5*(#2))},{-1.5*(#2)})}}}
+
+\newcommand{\catanhexplain}[3]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \draw[fill=catan#3,draw=black!70,line width=0.6pt]
+      (30:1) -- (90:1) -- (150:1) -- (210:1) -- (270:1) -- (330:1) -- cycle;
+  \end{scope}%
+}
+
+\newcommand{\catanhex}[4]{%
+  \catanhexplain{#1}{#2}{#3}%
+  \catansettokcol{#4}%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \node[circle,draw=black,fill=catandesert!40,minimum size=0.62cm,
+      inner sep=0pt,font=\small\bfseries,text=\catantokcol]
+      at (0,0.05) {#4};
+    \pgfmathtruncatemacro{\catanpips}{6-abs(7-(#4))}
+    \foreach \catani in {1,...,\catanpips} {
+      \fill[fill=\catantokcol]
+        ({(\catani-(\catanpips+1)/2)*0.075},-0.17) circle (0.022);
+    }
+  \end{scope}%
+}
+
+\newcommand{\catanlabel}[3]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \node[font=\scriptsize\bfseries,fill=white,fill opacity=0.8,text opacity=1,
+      inner sep=1pt,rounded corners=1pt] at (0,0.55) {#3};
+  \end{scope}%
+}
+
+\newcommand{\settlementat}[4]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \node[draw=black,fill=#4,minimum size=7pt,inner sep=0pt,line width=0.6pt]
+      at ({30+60*(#3)}:1) {};
+  \end{scope}%
+}
+
+\newcommand{\cityat}[4]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \node[draw=black,fill=#4,minimum width=12pt,minimum height=9pt,
+      inner sep=0pt,line width=1.2pt,double=#4,double distance=0.6pt]
+      at ({30+60*(#3)}:1) {};
+  \end{scope}%
+}
+
+\newcommand{\roadat}[4]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \draw[line width=4.2pt,black,shorten <=5pt,shorten >=5pt]
+      ({30+60*(#3)}:1) -- ({90+60*(#3)}:1);
+    \draw[line width=3pt,#4,shorten <=5.6pt,shorten >=5.6pt]
+      ({30+60*(#3)}:1) -- ({90+60*(#3)}:1);
+  \end{scope}%
+}
+
+\newcommand{\spotat}[4]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \node[circle,draw=black,fill=white,inner sep=0.5pt,minimum size=11pt,
+      font=\scriptsize\bfseries] at ({30+60*(#3)}:1) {#4};
+  \end{scope}%
+}
+
+% The robber pawn, drawn in the lower-right part of hex (q,r).
+\newcommand{\robberat}[2]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \fill[black!85,draw=white,line width=0.4pt]
+      (0.37,-0.58) -- (0.61,-0.58) -- (0.55,-0.34) -- (0.43,-0.34) -- cycle;
+    \fill[black!85,draw=white,line width=0.4pt] (0.49,-0.26) circle (0.085);
+  \end{scope}%
+}
+
+% Small numbered label on edge k of hex (q,r), placed just inside the hex.
+\newcommand{\roadnum}[4]{%
+  \begin{scope}[catanhexshift={#1}{#2}]
+    \node[circle,draw=black,fill=white,inner sep=0pt,minimum size=9pt,
+      font=\tiny\bfseries] at ({60+60*(#3)}:0.6) {#4};
+  \end{scope}%
+}

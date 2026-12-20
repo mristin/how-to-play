@@ -1,0 +1,1600 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{7}{Development Cards}{The hidden half of the game}
+
+% ---------------------------------------------------------------------
+%  Local helpers: small development cards coloured by type
+% ---------------------------------------------------------------------
+\definecolor{devknight}{HTML}{6A4C93}
+\definecolor{devvp}{HTML}{D9A400}
+\definecolor{devroad}{HTML}{C0603A}
+\definecolor{devyop}{HTML}{2E7D32}
+\definecolor{devmono}{HTML}{1F78B4}
+\tikzset{
+  dcard/.style={draw=black!70,rounded corners=1pt,minimum width=4.6mm,
+    minimum height=6.6mm,inner sep=0pt,font=\scriptsize\bfseries,text=white},
+  dK/.style={dcard,fill=devknight},
+  dV/.style={dcard,fill=devvp},
+  dR/.style={dcard,fill=devroad},
+  dY/.style={dcard,fill=devyop},
+  dM/.style={dcard,fill=devmono},
+  dback/.style={dcard,fill=catanaccent!70!black,text=white},
+  rcard/.style={draw=black!70,rounded corners=1pt,minimum width=4mm,
+    minimum height=5.6mm,inner sep=0pt},
+  bar/.style={draw=black!60,line width=0.4pt},
+  fbox/.style={rectangle,rounded corners=1.5mm,draw=catansea!80!black,
+    fill=catansea!15,align=center,font=\footnotesize,inner sep=3pt,line width=0.7pt},
+}
+% \decktype{i}: sets \dt to the type letter of card i in the sorted deck
+\newcommand{\decktype}[1]{%
+  \ifnum#1<15 \def\dt{K}\else\ifnum#1<20 \def\dt{V}\else
+  \ifnum#1<22 \def\dt{R}\else\ifnum#1<24 \def\dt{Y}\else\def\dt{M}\fi\fi\fi\fi}
+% Resource card icon: \rescard{x,y}{resource}
+\newcommand{\rescard}[2]{\node[rcard,fill=catan#2] at (#1) {};}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Last week, this week}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \textbf{Last week: the robber and the 7}
+    \begin{itemize}
+      \item Place the robber where it hurts the leader.
+      \item Keep your hand small.
+      \item Survive being your rival's favourite target.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \textbf{This week: the face-down stack}
+    \begin{itemize}
+      \item The part of Catan the board does not show.
+      \item Each card your rival buys hides information from you.
+      \item The deck is \alert{not a lottery}: its contents are known.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+  \vspace{3mm}
+  \begin{keyidea}[The goal]
+    Buy cards on purpose, not by habit -- and never again be surprised when your
+    rival flips two victory point cards and wins from ``8 points''.
+  \end{keyidea}
+\end{frame}
+
+\begin{frame}{This week}
+  \begin{objectives}
+  \begin{itemize}
+    \item Know the 25-card deck by heart and what a random card is worth.
+    \item Compare a card with a settlement and a city in \VP{} per resource card.
+    \item Decide with a simple flowchart when buying a card is right.
+    \item Use the timing rules (knight before rolling, one card per turn).
+    \item Play knights, Monopoly, Year of Plenty and Road Building for maximum effect.
+    \item Count the deck and estimate your rival's hidden points.
+  \end{itemize}
+  \end{objectives}
+\end{frame}
+
+% =====================================================================
+\section{What is in the deck}
+\partslide{Part 1}{What is in the deck}
+
+\begin{frame}{The 25 cards}{Memorise this picture -- everything else builds on it}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {1,...,25} {
+      \decktype{\i}
+      \ifnum\i<15 \def\st{1}\else\ifnum\i<20 \def\st{2}\else
+      \ifnum\i<22 \def\st{3}\else\ifnum\i<24 \def\st{4}\else\def\st{5}\fi\fi\fi\fi
+      \node[d\dt,visible on=<\st->] at ({(\i-1)*0.56},0) {\dt};
+    }
+    \foreach \t/\txt/\st/\x/\y in {
+        K/{\textbf{14 Knights}: move robber, steal 1, Largest Army}/1/0/-1.2,
+        V/{\textbf{5 Victory Points}: 1\VP, hidden until you win}/2/0/-1.95,
+        R/{\textbf{2 Road Building}: 2 free roads}/3/7.8/-1.2,
+        Y/{\textbf{2 Year of Plenty}: any 2 bank cards}/4/7.8/-1.95,
+        M/{\textbf{2 Monopoly}: all of one resource}/5/7.8/-2.7} {
+      \node[d\t,visible on=<\st->] at (\x,\y) {\t};
+      \node[anchor=west,font=\footnotesize,visible on=<\st->] at (\x+0.35,\y) {\txt};
+    }
+  \end{tikzpicture}\par
+  \vspace{4mm}
+  \begin{uncoverenv}<6->\begin{keyidea}[K14 V5 R2 Y2 M2]
+    14 + 5 + 2 + 2 + 2 = 25 cards. Write this on a scrap of paper before every game.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The deck as probabilities}
+  \begin{columns}[c]
+  \begin{column}{0.50\textwidth}
+    \footnotesize
+    \begin{tabular}{lccc}
+      \toprule
+      Card & Copies & Share & P(draw) \\
+      \midrule
+      Knight         & 14 & 14/25 & 56\% \\
+      Victory Point  &  5 &  5/25 & 20\% \\
+      Road Building  &  2 &  2/25 &  8\% \\
+      Year of Plenty &  2 &  2/25 &  8\% \\
+      Monopoly       &  2 &  2/25 &  8\% \\
+      \midrule
+      Total          & 25 & 25/25 & 100\% \\
+      \bottomrule
+    \end{tabular}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{tikzpicture}[yscale=0.06,xscale=1]
+      \foreach \v/\c/\l [count=\n] in {56/devknight/K,20/devvp/V,8/devroad/R,8/devyop/Y,8/devmono/M} {
+        \fill[\c,bar,visible on=<\n->] ({(\n-1)*1.0},0) rectangle ++(0.7,\v);
+        \node[font=\footnotesize\bfseries,visible on=<\n->] at ({(\n-1)*1.0+0.35},\v+5) {\v\%};
+        \node[font=\footnotesize] at ({(\n-1)*1.0+0.35},-5) {\l};
+      }
+      \draw[thick] (-0.2,0) -- (4.9,0);
+    \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Three numbers to carry in your head}
+  \centering
+  \begin{tikzpicture}
+    % a 100% strip split by type
+    \fill[devknight] (0,0) rectangle (7.84,0.8);
+    \fill[devvp,visible on=<2->] (7.84,0) rectangle (10.64,0.8);
+    \fill[devroad,visible on=<3->] (10.64,0) rectangle (11.76,0.8);
+    \fill[devyop,visible on=<3->] (11.76,0) rectangle (12.88,0.8);
+    \fill[devmono,visible on=<3->] (12.88,0) rectangle (14,0.8);
+    \draw[thick] (0,0) rectangle (14,0.8);
+    \node[text=white,font=\bfseries] at (3.92,0.4) {Knights 56\%};
+    \node[visible on=<2->,font=\bfseries] at (9.24,0.4) {VP 20\%};
+    \node[visible on=<3->,text=white,font=\bfseries] at (12.32,0.4) {24\%};
+    \node[callout,visible on=<1->] at (3.92,-0.8) {\textbf{more than half} are knights};
+    \node[callout,visible on=<2->] at (9.24,-0.8) {\textbf{one in five} is a point};
+    \node[callout,visible on=<3->] at (12.32,-0.8) {\textbf{about one in four}\\is a progress card};
+  \end{tikzpicture}\par
+  \vspace{6mm}
+  \begin{itemize}
+    \item<1-> Plan around knights: they are what you will mostly get.
+    \item<2-> Treat points as a bonus, not as a plan.
+    \item<3-> Progress card = Road Building, Year of Plenty or Monopoly: $6/25 = 24\%$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Drawing without replacement}{The odds shift as cards leave the deck}
+  \centering
+  \begin{tikzpicture}
+    % deck: draw three knights from the front one by one
+    \foreach \i in {1,...,25} {
+      \decktype{\i}
+      \ifnum\i<4 \node[d\dt,visible on=<-\i| handout:0>] at ({(\i-1)*0.56},0) {\dt};
+      \else \node[d\dt] at ({(\i-1)*0.56},0) {\dt}; \fi
+    }
+    \node[dK,visible on=<2->] (h1) at (2.6,-1.8) {K};
+    \node[dK,visible on=<3->] at (3.16,-1.8) {K};
+    \node[dK,visible on=<4->] at (3.72,-1.8) {K};
+    \node[font=\footnotesize,anchor=east] at (2.2,-1.8) {Your hand:};
+        \draw[catanarrowthin,visible on=<2| handout:0>] (0,-0.45) to[bend right=20] (2.5,-1.4);
+    \draw[catanarrowthin,visible on=<3| handout:0>] (0.56,-0.45) to[bend right=20] (3.1,-1.4);
+    \draw[catanarrowthin,visible on=<4| handout:0>] (1.12,-0.45) to[bend right=20] (3.65,-1.4);
+    \node[callout,anchor=west] at (4.6,-1.8) {%
+      \only<1| handout:0>{Fresh deck: P(next is VP) $= 5/25 = 20.0\%$}%
+      \only<2| handout:0>{After 1 knight: P(next is VP) $= 5/24 = 20.8\%$}%
+      \only<3| handout:0>{After 2 knights: P(next is VP) $= 5/23 = 21.7\%$}%
+      \only<4->{After 3 knights: P(next is VP) $= 5/22 = 22.7\%$}};
+  \end{tikzpicture}\par
+  \vspace{5mm}
+  \begin{uncoverenv}<4->\begin{keyidea}
+    Every knight that leaves the deck makes the remaining cards slightly more
+    likely to be points. Remember this when we count the deck at the end.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{How many cards until you get a point?}{P(at least one VP card), fresh deck}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+    \begin{tikzpicture}[xscale=1.0,yscale=0.045]
+      \foreach \y in {25,50,75,100} {
+        \draw[gray!40] (-0.2,\y) -- (5.1,\y);
+        \node[font=\tiny,anchor=east] at (-0.2,\y) {\y\%};
+      }
+      \foreach \v [count=\n] in {20,37,50,62,71} {
+        \fill[devvp,bar,visible on=<\n->] ({(\n-1)*1.0},0) rectangle ++(0.7,\v);
+        \node[font=\footnotesize\bfseries,visible on=<\n->] at ({(\n-1)*1.0+0.35},\v+6) {\v\%};
+        \node[font=\footnotesize] at ({(\n-1)*1.0+0.35},-7) {\n};
+      }
+      \draw[thick] (-0.2,0) -- (5.1,0);
+      \node[font=\footnotesize] at (2.45,-17) {cards bought};
+      \draw[catanaccent,dashed,thick,visible on=<3->] (-0.2,50) -- (5.1,50);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+    \begin{itemize}
+      \item<1-> One card: 20\%.
+      \item<3-> \alert{Three cards: a coin flip} on at least one hidden point.
+      \item<5-> Even five cards miss a point 29\% of the time.
+    \end{itemize}
+    \begin{uncoverenv}<5->\begin{pitfall}[Do not plan on VP cards]
+      Points from cards are a bonus. Never build a plan that needs them.
+    \end{pitfall}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How many cards for three knights?}{P(at least three knights), fresh deck}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+    \begin{tikzpicture}[xscale=1.0,yscale=0.045]
+      \foreach \y in {25,50,75,100} {
+        \draw[gray!40] (-0.2,\y) -- (5.1,\y);
+        \node[font=\tiny,anchor=east] at (-0.2,\y) {\y\%};
+      }
+      \foreach \v/\k [count=\n] in {16/3,40/4,62/5,79/6,90/7} {
+        \fill[devknight,bar,visible on=<\n->] ({(\n-1)*1.0},0) rectangle ++(0.7,\v);
+        \node[font=\footnotesize\bfseries,visible on=<\n->] at ({(\n-1)*1.0+0.35},\v+6) {\v\%};
+        \node[font=\footnotesize] at ({(\n-1)*1.0+0.35},-7) {\k};
+      }
+      \draw[thick] (-0.2,0) -- (5.1,0);
+      \node[font=\footnotesize] at (2.45,-17) {cards bought};
+      \draw[catanwood,very thick,visible on=<4->] (2.85,-2) rectangle (4.85,98);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+    \begin{itemize}
+      \item<1-> Three cards hold three knights only \alert{16\%} of the time.
+      \item<4-> For Largest Army (3 knights, Lecture 8) expect to buy \textbf{five or six} cards.
+      \item<5-> But P(no knight at all in 3 cards) is only about 7\%: you nearly
+            always get one robber-mover.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The deck in one sentence}
+  \vspace{4mm}
+  \centering
+  \begin{tikzpicture}
+    \node[dback,minimum width=12mm,minimum height=17mm,font=\Large\bfseries] (c) at (0,0) {?};
+    \node[dK,minimum width=9mm,minimum height=13mm,visible on=<2->] (k) at (4,1.2) {K};
+    \node[dV,minimum width=9mm,minimum height=13mm,visible on=<3->] (v) at (4,-0.2) {V};
+    \node[dY,minimum width=9mm,minimum height=13mm,visible on=<4->] (y) at (4,-1.6) {Y};
+    \draw[catanarrow,line width=3pt,visible on=<2->] (c) -- (k) node[midway,above,sloped,font=\footnotesize] {probably};
+    \draw[catanarrow,line width=1.6pt,visible on=<3->] (c) -- (v) node[midway,above,sloped,font=\footnotesize] {sometimes};
+    \draw[catanarrow,line width=0.8pt,visible on=<4->] (c) -- (y) node[midway,below,sloped,font=\footnotesize] {now and then};
+    \node[anchor=west,font=\small,visible on=<2->] at (4.7,1.2) {a knight (56\%)};
+    \node[anchor=west,font=\small,visible on=<3->] at (4.7,-0.2) {a point (20\%)};
+    \node[anchor=west,font=\small,visible on=<4->] at (4.7,-1.6) {a gift: a progress card (24\%)};
+  \end{tikzpicture}\par
+  \vspace{3mm}
+  \begin{uncoverenv}<5->\begin{keyidea}[The deck in one sentence]
+    Plan around knights, treat points as a bonus, and never buy a card counting
+    on a specific progress card.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{What a card is worth}
+\partslide{Part 2}{What a card is worth: expected value}
+
+\begin{frame}{One currency: \VP{} per resource card spent}
+  \centering
+  \begin{tikzpicture}
+    \rescard{0,0}{ore} \rescard{0.55,0}{wheat} \rescard{1.1,0}{sheep}
+    \node[font=\footnotesize] at (0.55,-0.6) {3 resource cards};
+    \draw[catanarrow] (1.6,0) -- (3,0);
+    \node[dback,minimum width=7mm,minimum height=10mm] at (3.5,0) {?};
+    \node[font=\footnotesize] at (3.5,-0.75) {1 dev card};
+    \draw[catanarrow,visible on=<2->] (4.1,0) -- (5.5,0);
+    \node[callout,anchor=west,visible on=<2->] at (5.6,0) {how many \VP{} on average?};
+    \node[font=\large\bfseries,visible on=<3->] at (4,-1.8) {%
+      $\displaystyle\frac{\text{expected \VP}}{\text{resource cards spent}}$};
+  \end{tikzpicture}\par
+  \vspace{3mm}
+  \begin{itemize}
+    \item<3-> A rough model -- but it beats gut feeling.
+    \item<4-> It lets you compare cards, settlements and cities on one scale.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Where a card's value comes from}{Four sources, stacked}
+  \begin{columns}[c]
+  \begin{column}{0.40\textwidth}
+    \centering
+    \begin{tikzpicture}[yscale=8]
+      \fill[devvp,bar] (0,0) rectangle (1.4,0.20);
+      \node[font=\footnotesize\bfseries] at (0.7,0.10) {0.20};
+      \fill[devknight!70,bar,visible on=<2->] (0,0.20) rectangle (1.4,0.37);
+      \node[font=\footnotesize\bfseries,text=white,visible on=<2->] at (0.7,0.285) {0.17};
+      \fill[devyop!60,bar,visible on=<3->] (0,0.37) rectangle (1.4,0.47);
+      \node[font=\footnotesize\bfseries,visible on=<3->] at (0.7,0.42) {0.10};
+      \fill[gray!50,bar,visible on=<4->] (0,0.47) rectangle (1.4,0.52);
+      \node[font=\tiny\bfseries,visible on=<4->] at (0.7,0.495) {0.05};
+      \draw[|-|,thick,visible on=<5->]
+        (-0.15,0) -- (-0.15,0.52) node[midway,left=4pt,font=\small\bfseries,align=center] {$\approx$0.5\VP\\per card};
+      \draw[thick] (-0.1,0) -- (1.5,0);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+    \begin{enumerate}
+      \item<1-> \textbf{Direct points:} 5 of 25 cards are 1\VP.
+      \item<2-> \textbf{Share of Largest Army} (2\VP).
+      \item<3-> \textbf{Progress cards:} free resources.
+      \item<4-> \textbf{Robber value} of the knight.
+    \end{enumerate}
+    \begin{uncoverenv}<5->\begin{keyidea}
+      Total $\approx 0.5$\VP{} for 3 cards, so about
+      $0.5/3 \approx \mathbf{0.17}$\VP{} per resource card.
+    \end{keyidea}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Sources 1 and 2: direct points and Largest Army}
+  \begin{workedexample}[Direct points]
+    $\frac{5}{25} \times 1\VP = 0.20$\VP{} per card.
+  \end{workedexample}
+  \begin{uncoverenv}<2->\begin{workedexample}[Share of Largest Army]
+    \begin{itemize}
+      \item Three knights need about $3 / 0.56 \approx 5.4$ cards.
+      \item<3-> If you surely win the race: $2\VP / 5.4 \approx 0.37$\VP{} per card.
+      \item<4-> Against a rival who also buys cards, you win it about half the time:
+            $\approx$ \textbf{0.15 to 0.2}\VP{} per card.
+    \end{itemize}
+  \end{workedexample}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Sources 3 and 4: progress cards and the robber}
+  \begin{workedexample}[Progress cards, in resource cards]
+    \begin{tabular}{lcl}
+      Road Building  & $\approx 4$ & (2 \wood{} + 2 \brick) \\
+      Year of Plenty & $= 2$ & \\
+      Monopoly       & $\approx 4$ & (typically 3--6) \\
+    \end{tabular}\par
+    \uncover<2->{Expected: $0.08 \times 4 + 0.08 \times 2 + 0.08 \times 4 = 0.8$
+    resource cards $\approx$ \textbf{0.1}\VP{} (a point costs roughly 5--8 cards).}
+  \end{workedexample}
+  \begin{uncoverenv}<3->\begin{workedexample}[Robber value of the knight]
+    Steals one card from your rival and frees your own hex: about half a resource
+    card per development card, plus defence $\approx$ \textbf{0.05}\VP.
+  \end{workedexample}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Settlement and city on the same scale}{\VP{} per resource card spent}
+  \centering
+  \begin{tikzpicture}[xscale=22]
+    \foreach \x in {0.05,0.10,0.15,0.20,0.25} {
+      \draw[gray!40] (\x,0.4) -- (\x,-3.7);
+      \node[font=\tiny] at (\x,-3.95) {\x};
+    }
+    \foreach \v/\c/\l/\d [count=\n] in {
+        0.25/catanbrick/Settlement (spot reached)/4 cards for 1\VP,
+        0.20/catanore/City/5 cards for 1\VP,
+        0.17/devknight/Development card/3 cards for $\approx$0.5\VP,
+        0.125/catanwood/Settlement + 2 roads/8 cards for 1\VP} {
+      \fill[\c,bar,visible on=<\n->] (0,{-(\n-1)*0.95}) rectangle (\v,{-(\n-1)*0.95-0.6});
+      \node[anchor=east,font=\small] at (-0.004,{-(\n-1)*0.95-0.3}) {\l};
+      \node[anchor=west,font=\footnotesize,visible on=<\n->] at (\v+0.004,{-(\n-1)*0.95-0.3}) {\textbf{\v} \quad (\d)};
+    }
+    \draw[thick] (0,0.4) -- (0,-3.7);
+  \end{tikzpicture}\par
+  \vspace{2mm}
+  \begin{uncoverenv}<5->
+    \small A card is close to a city and clearly beats a settlement that still needs two roads.
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{What the buildings give that a card never does}
+  \centering\small
+  \begin{tabular}{lccl}
+    \toprule
+    Purchase & Cards & \VP{} per card & Extra value \\
+    \midrule
+    Settlement (spot reached) & 4 & 0.25 & Production, new harbour or hex \\
+    City                      & 5 & 0.20 & Doubles production of one spot \\
+    Development card          & 3 & $\approx$0.17 & Hidden, cannot be stolen, robber control \\
+    Settlement + 2 roads      & 8 & 0.125 & Production, but slow \\
+    \bottomrule
+  \end{tabular}\par
+  \vspace{3mm}
+  \raggedright
+  \begin{uncoverenv}<2->\begin{keyidea}[Production for the rest of the game]
+    A settlement on 12 pips makes about $12/9 \approx 1.3$ cards per round
+    (Lecture 1) -- every round until the end. A city on the same spot adds that much again.
+    A card never produces anything.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Turn 18: should you buy?}
+  \begin{columns}[T]
+  \begin{column}{0.44\textwidth}
+    \textbf{Your hand:}\par\vspace{1mm}
+    \begin{tikzpicture}
+      \rescard{0,0}{ore} \rescard{0.5,0}{wheat} \rescard{1,0}{sheep} \rescard{1.5,0}{wood}
+    \end{tikzpicture}
+    \begin{itemize}
+      \item Only open spot: \textbf{three roads away}.
+      \item Your rival is heading there too.
+      \item Not close to a city.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+    \begin{uncoverenv}<2->\begin{workedexample}[Option A: save for roads + settlement]
+      Still need 3 \wood{} and 4 \brick: 10 cards for 1\VP{}
+      $\approx 0.1$\VP{} per card -- and you may lose the race.
+    \end{workedexample}\end{uncoverenv}
+    \begin{uncoverenv}<3->\begin{workedexample}[Option B: buy a card now]
+      $\approx 0.17$\VP{} per card, immune to the robber and to discards.
+    \end{workedexample}\end{uncoverenv}
+    \begin{uncoverenv}<4->\begin{keyidea}[Verdict]
+      Buy the card.
+    \end{keyidea}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Cards versus buildings over the game}
+  \begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+    \begin{tikzpicture}[xscale=0.33,yscale=16]
+      \draw[-{Stealth},thick] (0,0) -- (18.5,0) node[below left,font=\footnotesize] {game turn};
+      \draw[-{Stealth},thick] (0,0) -- (0,0.33) node[above,font=\footnotesize,align=center] {value per card};
+      \foreach \t in {5,10,15} \node[font=\tiny] at (\t,-0.015) {\t};
+      \draw[catanbrick,line width=1.8pt] plot[smooth] coordinates {(1,0.30) (5,0.27) (9,0.20) (13,0.13) (17,0.09)};
+      \node[catanbrick,font=\footnotesize\bfseries,anchor=west] at (1,0.31) {buildings};
+      \draw[devknight,line width=1.8pt,visible on=<2->] (1,0.17) -- (17,0.17);
+      \node[devknight,font=\footnotesize\bfseries,anchor=south,visible on=<2->] at (15,0.17) {dev card};
+      \fill[catanaccent,visible on=<3->] (9.9,0.17) circle (0.25 and 0.006);
+      \node[callout,visible on=<3->] at (11,0.065) {crossover:\\mid-game};
+      \draw[catanarrowthin,visible on=<3->] (10.6,0.09) -- (9.95,0.16);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.40\textwidth}
+    \begin{itemize}
+      \item<1-> \textbf{Early:} buildings win -- production compounds. A turn-5
+            settlement pays you for 15 more turns.
+      \item<2-> \textbf{Card:} value stays about the same all game.
+      \item<3-> \textbf{Later:} good spots are gone and each point needs long
+            roads; the card catches up and often passes buildings.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Do not buy cards instead of expanding}
+  \begin{pitfall}[Buying cards on turns 3--6]
+    Many players who lose to strong opponents buy cards early because ``it is a
+    nice way to spend \ore''.
+  \end{pitfall}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[dback,minimum width=9mm,minimum height=13mm] (c) at (0,0) {?};
+      \node[font=\footnotesize,align=center] at (0,-1.1) {56\% chance\\of a knight};
+      \node[font=\Large\bfseries,visible on=<2->] at (1.6,0) {$\ll$};
+      \begin{scope}[shift={(3.7,0.8)},scale=0.45,visible on=<2->]
+        \catanhex{0}{0}{wheat}{6}
+        \catanhex{1}{0}{ore}{5}
+        \catanhex{0}{1}{brick}{9}
+        \settlementat{0}{0}{5}{catanblue}
+      \end{scope}
+      \node[font=\footnotesize,align=center,visible on=<2->] at (4.1,-1.1) {4th settlement on a\\good spot, turn 6};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{uncoverenv}<3->\begin{keyidea}
+      Unless you need a knight \emph{right now}, expand first (Lecture 4).
+    \end{keyidea}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{When to buy}
+\partslide{Part 3}{When to buy: the decision}
+
+\begin{frame}{When a card is clearly right}
+  \begin{itemize}
+    \item<1-> \textbf{Your economy is \ore-\wheat-\sheep} (the ``city and cards''
+          archetype of Lecture 3): you produce exactly what cards cost.
+    \item<2-> \textbf{No good spots are left}, or only ones that need long contested roads.
+    \item<3-> \textbf{All five settlements are used} (or there is no space): cities
+          and cards are your only growth.
+    \item<4-> \textbf{You hold 8 or more cards} at the end of your turn.
+    \item<5-> \textbf{You need knights:} the robber sits on your best hex, or
+          Largest Army is in play.
+  \end{itemize}
+  \begin{uncoverenv}<6->\begin{keyidea}
+    If none of these is true, a building is usually the better buy.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Big hand? Spend 3 rather than discard 4}{Chance of at least one 7 before your next turn}
+  \begin{columns}[c]
+  \begin{column}{0.50\textwidth}
+    \begin{tikzpicture}[xscale=1.1,yscale=0.06]
+      \foreach \y in {20,40} {
+        \draw[gray!40] (-0.2,\y) -- (3.3,\y);
+        \node[font=\tiny,anchor=east] at (-0.2,\y) {\y\%};
+      }
+      \foreach \v/\l [count=\n] in {17/1 roll,31/2 rolls,42/3 rolls} {
+        \fill[catanred!70,bar,visible on=<\n->] ({(\n-1)*1.1},0) rectangle ++(0.75,\v);
+        \node[font=\footnotesize\bfseries,visible on=<\n->] at ({(\n-1)*1.1+0.375},\v+4) {\v\%};
+        \node[font=\footnotesize] at ({(\n-1)*1.1+0.375},-5) {\l};
+      }
+      \draw[thick] (-0.2,0) -- (3.3,0);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{itemize}
+      \item<1-> Each roll: P(7) $= 1/6$.
+      \item<3-> Three opponent rolls: $1 - (5/6)^3 \approx 42\%$.
+      \item<4-> With 9 cards a 7 costs you 4 cards.
+      \item<4-> A card costs 3, and it cannot be stolen or discarded.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The ``buy or not?'' flowchart}{You can pay \ore{} + \wheat{} + \sheep{} (or trade for it). Then ask:}
+  \centering
+  \begin{tikzpicture}[
+      q/.style={fbox,font=\scriptsize,text width=6.6cm,minimum height=6mm},
+      yes/.style={fbox,font=\scriptsize,draw=catanwood!80!black,fill=catanwood!12,text width=4.0cm,minimum height=6mm},
+      no/.style={fbox,font=\scriptsize,draw=catanred!80!black,fill=catanred!8,text width=4.0cm,minimum height=6mm},
+      arr/.style={-{Stealth[length=2mm]},line width=0.8pt},
+      lab/.style={font=\scriptsize\bfseries,fill=white,inner sep=1pt}]
+    \node[q] (q1) at (0,0) {1. Can you build a good city or settlement right now?};
+    \node[q,visible on=<2->] (q2) at (0,-1.0) {2. Need a knight now? (robber on your best hex,\\or Largest Army one knight away)};
+    \node[q,visible on=<3->] (q3) at (0,-2.0) {3. Will you hold 8+ cards when the others roll?};
+    \node[q,visible on=<4->] (q4) at (0,-3.0) {4. Good settlement spot open and reachable in 1--2 turns?};
+    \node[q,visible on=<5->] (q5) at (0,-4.0) {5. Already 2 \ore{} and a \wheat{} toward a city?};
+    \node[yes,visible on=<6->] (buy) at (0,-5.0) {\textbf{Buy the development card.}};
+    \node[no] (a1) at (6.6,0) {Build it first. Then come back to the top with what is left.};
+    \node[yes,visible on=<2->] (a2) at (6.6,-1.0) {\textbf{Buy.} Knights are the only answer to the robber.};
+    \node[yes,visible on=<3->] (a3) at (6.6,-2.0) {\textbf{Buy.} Spending 3 cards beats discarding 4.};
+    \node[no,visible on=<4->] (a4) at (6.6,-3.0) {Keep \wheat{} and \sheep{} for the settlement.};
+    \node[no,visible on=<5->] (a5) at (6.6,-4.0) {Keep the \ore: city first, card later.};
+    \draw[arr] (q1) -- node[lab] {yes} (a1);
+    \draw[arr,visible on=<2->] (q1) -- node[lab,right] {no} (q2);
+    \draw[arr,visible on=<2->] (q2) -- node[lab] {yes} (a2);
+    \draw[arr,visible on=<3->] (q2) -- node[lab,right] {no} (q3);
+    \draw[arr,visible on=<3->] (q3) -- node[lab] {yes} (a3);
+    \draw[arr,visible on=<4->] (q3) -- node[lab,right] {no} (q4);
+    \draw[arr,visible on=<4->] (q4) -- node[lab] {yes} (a4);
+    \draw[arr,visible on=<5->] (q4) -- node[lab,right] {no} (q5);
+    \draw[arr,visible on=<5->] (q5) -- node[lab] {yes} (a5);
+    \draw[arr,visible on=<6->] (q5) -- node[lab,right] {no} (buy);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Reading the flowchart}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.9]
+      \node[fbox,draw=catanwood!80!black,fill=catanwood!12,text width=3.4cm] (b) at (0,1.6) {Build \textbf{now}};
+      \node[fbox,draw=devknight,fill=devknight!12,text width=3.4cm,visible on=<2->] (u) at (0,0.2) {Urgent knight or\\oversized hand $\to$ buy};
+      \node[fbox,draw=catanred!80!black,fill=catanred!8,text width=3.4cm,visible on=<3->] (s) at (0,-1.2) {\emph{Saving} for a\\building that is close};
+      \draw[-{Stealth},thick,visible on=<2->] (b) -- node[right,font=\scriptsize] {beats} (u);
+      \draw[-{Stealth},thick,visible on=<3->] (u) -- node[right,font=\scriptsize] {beats} (s);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.60\textwidth}
+    \begin{itemize}
+      \item<1-> Building beats buying when you can build \emph{now}.
+      \item<2-> An urgent knight or an oversized hand beats \emph{saving} for a building.
+      \item<3-> Saving is only worth it when the building is close.
+    \end{itemize}
+    \begin{uncoverenv}<4->\begin{practice}[Habit]
+      Run the flowchart at the end of every turn in which you can afford a card.
+    \end{practice}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{He buys cards when you are not looking}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \draw[thick,-{Stealth}] (0,0) -- (5.6,0) node[below,font=\scriptsize] {turns};
+      \foreach \t/\l in {0.5/9,1.5/10,2.5/11,3.5/12,4.5/13} {
+        \draw (\t,0.08) -- (\t,-0.08); \node[font=\tiny] at (\t,-0.25) {\l};
+      }
+      \node[dback,visible on=<2->] at (0.5,0.6) {};
+      \node[dback,visible on=<3->] at (2.5,0.6) {};
+      \node[dback,visible on=<4->] at (4.5,0.6) {};
+      \node[callout,visible on=<2->,anchor=south] at (2.5,1.15) {``nothing happened''};
+      \node[font=\scriptsize,align=center,visible on=<5->] at (2.5,-0.9) {each time: \ore{} in hand,\\but no city to build};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+    \begin{versusrival}[His quiet purchases]
+      Strong players buy cards at moments that look like nothing happened: end
+      of turn, small hand, no visible plan. That is how they hide points and knights.
+    \end{versusrival}
+    \begin{uncoverenv}<5->
+      \small Write down every card he buys. Within a few games you will see his pattern.
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Timing rules and the knight}
+\partslide{Part 4}{Timing rules and the knight}
+
+\begin{frame}{Development card timing}
+  \begin{rulebox}[Rules reminder]
+  \begin{itemize}
+    \item Play \textbf{at most one} development card per turn.
+    \item \textbf{Not} in the turn you bought it -- except a VP card that brings
+          you to 10\VP: it wins immediately.
+    \item Play \textbf{any time during your turn, including before you roll}.
+    \item VP cards are not ``played''; they stay hidden until you reveal them to win.
+    \item Development cards do \textbf{not} count toward the 7-card limit and
+          cannot be stolen by the robber.
+  \end{itemize}
+  \end{rulebox}
+\end{frame}
+
+\begin{frame}{Where a card fits into your turn}
+  \centering
+  \begin{tikzpicture}[x=0.88cm,st/.style={fbox,text width=2.2cm,minimum height=10mm}]
+    \node[st] (s0) at (0,0) {Start of turn};
+    \node[st] (s1) at (3.3,0) {Roll the dice};
+    \node[st] (s2) at (6.6,0) {Trade};
+    \node[st] (s3) at (9.9,0) {Build / buy};
+    \node[st] (s4) at (13.0,0) {End};
+    \foreach \a/\b in {s0/s1,s1/s2,s2/s3,s3/s4} \draw[-{Stealth},thick] (\a) -- (\b);
+    \draw[devknight,line width=3pt,visible on=<2->] (-1.2,-1) -- (13.9,-1);
+    \node[devknight,font=\footnotesize\bfseries,visible on=<2->] at (6.6,-1.35) {one development card may be played anywhere in here};
+    \node[dK,visible on=<3->] (k) at (0,1.5) {K};
+    \draw[catanarrow,visible on=<3->] (k) -- (s0);
+    \node[callout,anchor=west,visible on=<3->] at (0.5,1.5) {knight \emph{before} the roll!};
+    \node[dback,visible on=<4->] (nb) at (9.9,1.5) {};
+    \draw[catanarrowthin,visible on=<4->] (s3) -- (nb);
+    \node[callout,anchor=east,visible on=<4->] at (9.4,1.5) {bought now: play\\from next turn on};
+  \end{tikzpicture}\par
+  \vspace{4mm}
+  \begin{uncoverenv}<5->\begin{keyidea}
+    The roll is the moment that matters most. Anything that changes the board
+    (moving the robber) is worth doing \emph{before} it.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Play the knight before you roll}{The robber blocks your wheat 6}
+  \begin{columns}[c]
+  \begin{column}{0.50\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.8]
+      \catanhex{0}{0}{wheat}{6}
+      \catanhex{1}{0}{ore}{9}
+      \catanhex{0}{1}{sheep}{5}
+      \catanhex{-1}{1}{brick}{4}
+      \catanhex{-1}{0}{wood}{3}
+      \catanhex{0}{-1}{ore}{10}
+      \catanhex{1}{-1}{wheat}{11}
+      \cityat{0}{0}{3}{catanblue}
+      \settlementat{0}{0}{1}{catanblue}
+      \cityat{1}{0}{4}{catanred}
+      \settlementat{1}{0}{1}{catanred}
+      \only<1-2| handout:0>{\robberat{0}{0}}
+      \only<3->{\robberat{1}{0}}
+      \only<1| handout:0>{\highlighthex{0}{0}{catanred}}
+      \only<2| handout:0>{\draw[catanarrow,dashed] (0.85,-0.3) to[bend right=40] (2.25,-0.3);}
+      \only<3| handout:0>{\highlighthex{1}{0}{catanaccent}}
+      \only<4->{\highlighthex{0}{0}{catanwood}}
+      \node[callout,visible on=<4->] (pay) at (-2.4,-2.9) {a 6 pays you 3 \wheat};
+      \draw[catanarrowthin,visible on=<4->] (pay) -- (\hexcenter{0}{0});
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{itemize}
+      \item<1-> Robber on your wheat 6: your city and settlement get nothing.
+      \item<2-> Play the knight \textbf{before rolling}: move the robber to his ore 9.
+      \item<3-> Steal a card from him; his city and settlement are now blocked.
+      \item<4-> Then roll: a 6 now pays you 3 \wheat.
+    \end{itemize}
+    \begin{uncoverenv}<4->\begin{pitfall}[Knight after the roll]
+      Your hex stays blocked for your own roll.
+    \end{pitfall}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{One knight, three effects}
+  \centering
+  \begin{tikzpicture}
+    \node[dK,minimum width=10mm,minimum height=14mm,font=\large\bfseries] (k) at (0,0) {K};
+    \node[fbox,text width=4.0cm,visible on=<2->] (e1) at (5.5,1.5) {\textbf{Free your hex:} 6 rolls with $5/36 \approx 14\%$ $\to$ 3 \wheat{} this roll};
+    \node[fbox,text width=4.0cm,visible on=<3->] (e2) at (5.5,0) {\textbf{Block your rival:} city + settlement on 4 pips = 12 pips of his weight};
+    \node[fbox,text width=4.0cm,visible on=<4->] (e3) at (5.5,-1.5) {\textbf{Steal} one random card from him};
+    \draw[catanarrow,visible on=<2->] (k) -- (e1.west);
+    \draw[catanarrow,visible on=<3->] (k) -- (e2.west);
+    \draw[catanarrow,visible on=<4->] (k) -- (e3.west);
+  \end{tikzpicture}\par
+  \vspace{4mm}
+  \begin{uncoverenv}<5->\begin{keyidea}
+    A knight played before the roll is the best value a single card can give you
+    in the middle game.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Play the knight or hold it?}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[dK] at (0,0) {K}; \node[dK] at (0.5,0) {K};
+      \node[font=\footnotesize] at (0.25,-0.6) {played: counts for the army};
+    \end{tikzpicture}
+    \begin{itemize}
+      \item<1-> \textbf{Play early} when Largest Army is open and nobody is close,
+      \item<1-> when the robber is on your hex,
+      \item<1-> or when stealing now hurts his next build.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \centering
+    \begin{tikzpicture}[visible on=<2->]
+      \node[dback] at (0,0) {?};
+      \node[font=\footnotesize] at (0,-0.6) {held: a loaded gun};
+    \end{tikzpicture}
+    \begin{itemize}
+      \item<2-> \textbf{Hold} when the robber is not bothering you and the army
+            is not in reach this turn.
+      \item<2-> He hesitates to rob you: you can answer.
+      \item<2-> He cannot tell if your face-down card is a point.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{No last-turn army}
+  \centering
+  \begin{tikzpicture}
+    \draw[thick,-{Stealth}] (0,0) -- (13.6,0) node[below,font=\scriptsize] {turns};
+    \foreach \x/\w/\c in {1/you/catanblue,3/rival/catanred,5/you/catanblue,7/rival/catanred,9/you/catanblue,11/rival/catanred} {
+      \node[font=\scriptsize,text=\c] at (\x,-0.3) {\w};
+      \draw (\x,0.08) -- (\x,-0.08);
+    }
+    \node[dK,visible on=<1->] at (3,0.6) {K};
+    \node[dK,visible on=<3->] at (7,0.6) {K};
+    \node[dK,visible on=<4->] at (11,0.6) {K};
+    \node[callout,visible on=<2->,anchor=south] at (5,1.2) {after the first one,\\you see it coming};
+    \node[font=\footnotesize,visible on=<2->,text=catanblue] at (5,-0.8) {react: buy knights, or race for the win};
+    \node[callout,visible on=<4->,anchor=west] at (11.4,0.6) {army};
+  \end{tikzpicture}\par
+  \vspace{4mm}
+  \begin{pitfall}[Saving three knights for a surprise]
+    You cannot play three knights in one turn: three knights take three of your
+    turns. Play them steadily, one per turn when useful, and keep at most one in reserve.
+  \end{pitfall}
+\end{frame}
+
+\begin{frame}{One card per turn is a real limit}
+  \begin{columns}[c]
+  \begin{column}{0.40\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[dK,minimum width=9mm,minimum height=13mm] (k) at (0,0) {K};
+      \node[dM,minimum width=9mm,minimum height=13mm] (m) at (1.4,0) {M};
+      \node[font=\footnotesize,align=center] at (0.7,-1.1) {you hold both,\\you may play one};
+      \node[font=\footnotesize,align=center] at (0.7,1.3) {robber on your \ore{} hex;\\everyone got \wheat};
+      \node[callout,visible on=<2->] at (0.7,-2.3) {Monopoly gets 4+ \wheat\\$\to$ city now};
+      \node[callout,visible on=<3->] at (0.7,-3.4) {only 1--2 \wheat?\\$\to$ knight before rolling};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+    \begin{workedexample}[Knight or Monopoly?]
+      \begin{itemize}
+        \item<1-> You can only play one card this turn.
+        \item<2-> If a \wheat{} Monopoly gives you the city \emph{now}
+              (say 4 \wheat{} taken), play it; the knight can wait.
+        \item<3-> If it would bring only 1--2 cards, play the knight before
+              rolling and keep the Monopoly for a better moment.
+      \end{itemize}
+    \end{workedexample}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Progress cards}
+\partslide{Part 5}{Using the progress cards well}
+
+\begin{frame}{Monopoly: count first, then strike}
+  \begin{columns}[c]
+  \begin{column}{0.30\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[dM,minimum width=14mm,minimum height=20mm,font=\Large\bfseries] at (0,0) {M};
+      \node[font=\footnotesize,align=center] at (0,-1.5) {value = cards of that\\resource in \emph{their} hands};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.66\textwidth}
+    \textbf{Best moments:}
+    \begin{itemize}
+      \item<2-> \textbf{Right after a heavy production roll}, before anyone spends.
+      \item<3-> \textbf{After a trading round}: you know who holds what.
+      \item<4-> \textbf{Late game, \wheat{} and \ore}: taking all the \ore{} builds
+            your city \emph{and} stops his.
+      \item<5-> \textbf{A resource nobody can use}: if every road spot is
+            blocked, \wood{} and \brick{} pile up in hands.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Counting for a Monopoly}{Watch the \ore{} in the last round}
+  \centering
+  \begin{tikzpicture}[hand/.style={draw,rounded corners=2pt,line width=1pt,minimum width=3.2cm,minimum height=1.25cm}]
+    \node[hand,draw=catanred] (rival) at (0,1.2) {};
+    \node[font=\footnotesize\bfseries,text=catanred,anchor=south] at (rival.north) {rival};
+    \node[hand,draw=catanorange] (or) at (4.2,1.2) {};
+    \node[font=\footnotesize\bfseries,text=catanorange,anchor=south] at (or.north) {orange};
+    \node[hand,draw=black!50] (wh) at (8.4,1.2) {};
+    \node[font=\footnotesize\bfseries,text=black!60,anchor=south] at (wh.north) {white};
+    \node[hand,draw=catanblue] (you) at (4.2,-1.3) {};
+    \node[font=\footnotesize\bfseries,text=catanblue,anchor=north] at (you.south) {you};
+    % step 1: rival receives 2 ore
+    \only<1| handout:0>{\rescard{-0.3,1.2}{ore} \rescard{0.3,1.2}{ore}}
+    \node[callout,anchor=west,visible on=<1| handout:0>] at (10.3,1.2) {rival: +2 \ore{}\\(city on ore 8)};
+    % step 2: rival trades 1 to orange
+    \only<2-3| handout:0>{\rescard{0,1.2}{ore} \rescard{4.2,1.2}{ore}}
+    \draw[catanarrowthin,visible on=<2| handout:0>] (0.5,1.2) -- (3.6,1.2);
+    \node[callout,anchor=west,visible on=<2| handout:0>] at (10.3,1.2) {rival trades\\1 \ore{} to orange};
+    % step 3: white gets 1
+    \only<3| handout:0>{\rescard{8.4,1.2}{ore}}
+    \node[callout,anchor=west,visible on=<3| handout:0>] at (10.3,1.2) {white: +1 \ore,\\not spent};
+    % your hand
+    \only<1-3| handout:0>{\rescard{3.6,-1.3}{ore} \rescard{4.2,-1.3}{wheat} \rescard{4.8,-1.3}{wheat}}
+    % step 4: monopoly
+    \only<4->{\rescard{2.7,-1.3}{ore} \rescard{3.2,-1.3}{ore} \rescard{3.7,-1.3}{ore}
+      \rescard{4.2,-1.3}{ore} \rescard{4.8,-1.3}{wheat} \rescard{5.3,-1.3}{wheat}}
+    \draw[catanarrow,visible on=<4>] (rival.south) -- (you.north west);
+    \draw[catanarrow,visible on=<4>] (or.south) -- (you.north);
+    \draw[catanarrow,visible on=<4>] (wh.south) -- (you.north east);
+    \node[callout,anchor=west,visible on=<4->] at (7,-1.3) {Monopoly on \ore:\\at least 4 \ore{} = a city now};
+  \end{tikzpicture}
+  \begin{uncoverenv}<5->
+    \small Nobody built a city or bought a card, so at least 3 \ore{} are out there
+    (likely more). Your rival's city is delayed too. You counted only one \wheat{}
+    in play -- \ore{} is the right call.
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Monopoly: shock value and a classic waste}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{keyidea}[Shock value]
+      After a big Monopoly the table sees you differently: people hold fewer
+      cards, trade less freely with you, and sometimes misplay out of irritation.
+    \end{keyidea}
+    \uncover<2->{\small Fine -- just do not play it when it makes you the obvious
+    leader with nothing to show for it.}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{uncoverenv}<3->\begin{pitfall}[Monopoly on your own production]
+      The others have little of what you produce most: they trade for it with you.
+      Name the resource that is \textbf{scarce for you} and \textbf{plentiful for them}.
+    \end{pitfall}\end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Year of Plenty: the build completer}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize,anchor=east] at (-0.4,0) {your hand:};
+    \rescard{0,0}{ore} \rescard{0.5,0}{ore} \rescard{1,0}{ore} \rescard{1.5,0}{ore}
+    \rescard{2.1,0}{wheat} \rescard{2.6,0}{wheat}
+    \node[dY,visible on=<2->,minimum width=6mm,minimum height=8.6mm] at (3.8,0) {Y};
+    \node[font=\Large,visible on=<2->] at (3.2,0) {+};
+    \draw[catanarrow,visible on=<2->] (4.3,0) -- (5.2,0);
+    \rescard{5.6,0}{wheat}\only<1| handout:0>{\node[fill=white,minimum width=1.2cm,minimum height=7mm] at (5.85,0) {};}
+    \only<2->{\rescard{6.1,0}{sheep}}
+    \node[font=\scriptsize,visible on=<2->] at (5.85,-0.55) {from the bank};
+    % results
+    \begin{scope}[visible on=<3->]
+      \draw[catanarrow] (1.3,-0.6) -- (1.3,-1.4);
+      \rescard{0,-2}{ore} \rescard{0.5,-2}{ore} \rescard{1,-2}{ore} \rescard{1.5,-2}{wheat} \rescard{2,-2}{wheat}
+      \node[font=\large,anchor=west] at (2.4,-2) {$=$ city};
+      \rescard{5,-2}{ore} \rescard{5.5,-2}{wheat} \rescard{6,-2}{sheep}
+      \node[font=\large,anchor=west] at (6.4,-2) {$=$ development card};
+    \end{scope}
+  \end{tikzpicture}\par
+  \vspace{3mm}
+  \begin{itemize}
+    \item<1-> You hold 4 \ore{} and 2 \wheat{}: one \wheat{} and one \sheep{} short of a city \emph{and} a card.
+    \item<3-> Year of Plenty for \wheat{} + \sheep{}: two purchases in one turn.
+    \item<4-> Never play it just to ``get two cards'': play it when it \textbf{completes a build this turn}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Year of Plenty: more uses}
+  \begin{columns}[c]
+  \begin{column}{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.8]
+      \catanhex{0}{0}{brick}{5}
+      \catanhex{1}{0}{wood}{10}
+      \catanhex{0}{1}{wheat}{9}
+      \settlementat{0}{0}{0}{catanblue}
+      \robberat{0}{0}
+      \highlighthex{0}{0}{catanred}
+      \node[callout,visible on=<2->] at (-1.6,1.2) {Y: take 2 \brick};
+      \draw[catanarrowthin,visible on=<2->] (-1.6,0.95) -- (-0.4,0.2);
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.51\textwidth}
+    \begin{itemize}
+      \item<1-> \textbf{Blocked resource:} the robber sits on your only \brick{} hex.
+      \item<2-> Year of Plenty for 2 \brick{} gets the road and settlement through.
+      \item<3-> You cannot play it the turn you buy it: \textbf{keep it} until it
+            completes something big.
+      \item<3-> In your hand it is safe from the robber and from discards.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Road Building: two free roads, at the right moment}
+  \begin{columns}[c]
+  \begin{column}{0.28\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[dR,minimum width=14mm,minimum height=20mm,font=\Large\bfseries] at (0,0) {R};
+      \node[font=\footnotesize,align=center] at (0,-1.5) {worth 2 \wood{} + 2 \brick,\\but really: \textbf{speed}};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.68\textwidth}
+    Two roads plus, if you have the cards, a settlement -- all in one turn,
+    before your rival can react. Use it for:
+    \begin{itemize}
+      \item<2-> \textbf{Land grab:} reach a contested spot he is also heading for.
+      \item<3-> \textbf{Longest Road steal:} two extra segments are often exactly
+            the margin needed (Lecture 8).
+      \item<4-> \textbf{Reaching a harbour} that turns your surplus into everything else.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Road Building wins the race}{Spot A: wheat 6 + ore 5 + brick 9 = 13 pips}
+  \begin{columns}[c]
+  \begin{column}{0.50\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.8]
+      \catanhex{0}{0}{wheat}{6}
+      \catanhex{1}{0}{ore}{5}
+      \catanhex{1}{-1}{brick}{9}
+      \catanhex{0}{-1}{wood}{11}
+      \catanhex{-1}{0}{sheep}{10}
+      \catanhex{-1}{1}{wood}{3}
+      \catanhex{0}{1}{sheep}{4}
+      \roadat{0}{0}{2}{catanblue}
+      \roadat{1}{0}{0}{catanred}
+      \only<2| handout:0>{\roadat{1}{0}{1}{catanred!35}}
+      \only<4->{\roadat{0}{0}{1}{catanblue} \roadat{0}{0}{0}{catanblue}}
+      \settlementat{0}{0}{3}{catanblue}
+      \settlementat{1}{0}{0}{catanred}
+      \only<1-4| handout:0>{\spotat{0}{0}{0}{A}}
+      \only<5->{\settlementat{0}{0}{0}{catanblue}}
+      \only<2| handout:0>{\node[callout] (s) at (3.3,1.4) {rival: 1 road};}
+      \only<2| handout:0>{\draw[catanarrowthin] (s) -- (\cornerpt{1}{0}{1});}
+      \only<3| handout:0>{\node[callout] (y) at (-2.2,1.6) {you: 2 roads};}
+      \only<3| handout:0>{\draw[catanarrowthin] (y) -- (\cornerpt{0}{0}{1});}
+      \only<5->{\node[callout] (w) at (3.3,1.4) {yours!};}
+      \only<5->{\draw[catanarrow] (w) -- (\cornerpt{0}{0}{0});}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{itemize}
+      \item<1-> A is contested.
+      \item<2-> Your rival (red) needs \textbf{one} more road.
+      \item<3-> You (blue) need \textbf{two}: normally he wins.
+      \item<4-> Road Building: both roads at once.
+      \item<5-> With \wood, \brick, \wheat, \sheep{} in hand you settle A
+            in the same turn.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The race he thinks he has won}
+  \begin{versusrival}[He counts roads]
+    When he sees he is one road from a spot and you are two away, he relaxes
+    and maybe builds something else first. \alert{That} is the moment Road
+    Building wins you the spot.
+  \end{versusrival}
+  \begin{uncoverenv}<2->\begin{practice}[How to set it up]
+    \begin{itemize}
+      \item Hold the card until such a race appears.
+      \item Collect \wood, \brick, \wheat, \sheep{} for the settlement.
+      \item Play it at the start of your turn, then build.
+    \end{itemize}
+  \end{practice}\end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Victory point cards}
+\partslide{Part 6}{Victory point cards and the surprise win}
+
+\begin{frame}{The only invisible point in the game}
+  \begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+    \centering
+    \begin{tikzpicture}[yscale=0.42]
+      \foreach \y in {0,2,...,10} \node[font=\tiny,anchor=east] at (-0.1,\y) {\y};
+      \draw[catanaccent,dashed,thick] (-0.1,10) -- (3.6,10) node[right,font=\scriptsize] {win};
+      \fill[catanblue!60,bar] (0.3,0) rectangle (1.3,7);
+      \node[font=\scriptsize,align=center] at (0.8,-1.2) {what they\\see};
+      \fill[catanblue!60,bar,visible on=<2->] (2.2,0) rectangle (3.2,7);
+      \fill[devvp,bar,visible on=<2->] (2.2,7) rectangle (3.2,9);
+      \node[font=\scriptsize\bfseries,visible on=<2->] at (2.7,8) {+2};
+      \node[font=\scriptsize,align=center,visible on=<2->] at (2.7,-1.2) {your real\\score};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.54\textwidth}
+    \begin{itemize}
+      \item<1-> Opponents cannot see it, steal it or block it.
+      \item<2-> At 7 visible + 2 hidden you are robbed and refused trades like a
+            7-point player, not like a 9-point player.
+      \item<3-> \textbf{Keep it hidden:} do not reveal it, do not smile, do not say
+            ``nice''. Treat every card you buy the same way.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The surprise win}
+  \centering
+  \begin{tikzpicture}[yscale=0.36]
+    \foreach \y in {0,2,...,10} \node[font=\tiny,anchor=east] at (-0.1,\y) {\y};
+    \draw[catanaccent,dashed,thick] (-0.1,10) -- (9.3,10) node[right,font=\scriptsize] {10\VP};
+    % case 1
+    \fill[catanblue!60,bar] (0.5,0) rectangle (1.7,8);
+    \fill[devvp,bar] (0.5,8) rectangle (1.7,10);
+    \node[font=\scriptsize,align=center] at (1.1,-1.5) {8 visible + 2 VP cards:\\win with any \VP{} you build};
+    \fill[catanwood!60,bar,visible on=<2->] (0.5,10) rectangle (1.7,11);
+    % case 2
+    \begin{scope}[visible on=<3->]
+      \fill[catanblue!60,bar] (4.2,0) rectangle (5.4,7);
+      \fill[devvp,bar] (4.2,7) rectangle (5.4,10);
+      \node[font=\scriptsize,align=center] at (4.8,-1.5) {7 visible + 3 VP cards:\\reveal and win};
+    \end{scope}
+    % case 3
+    \begin{scope}[visible on=<4->]
+      \fill[catanblue!60,bar] (7.8,0) rectangle (9,9);
+      \fill[devvp,bar] (7.8,9) rectangle (9,10);
+      \node[font=\scriptsize\bfseries] at (8.4,9.5) {new};
+      \node[font=\scriptsize,align=center] at (8.4,-1.5) {VP card bought this turn:\\may be revealed to win};
+    \end{scope}
+  \end{tikzpicture}\par
+  \vspace{2mm}
+  \begin{uncoverenv}<5->
+    \small Reaching 10\VP{} on your own turn ends the game immediately.
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{A quiet 10}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+    \centering
+    \begin{tikzpicture}[yscale=0.36]
+      \foreach \y in {0,2,...,10} \node[font=\tiny,anchor=east] at (-0.1,\y) {\y};
+      \draw[catanaccent,dashed,thick] (-0.1,10) -- (5.2,10);
+      \foreach \x/\l/\s in {0.3/start/1,2.0/turn 1/2,3.7/turn 2/3} {
+        \begin{scope}[visible on=<\s->]
+          \fill[catanblue!60,bar] (\x,0) rectangle ++(1.1,8);
+          \fill[devvp,bar] (\x,8) rectangle ++(1.1,1);
+          \node[font=\scriptsize] at (\x+0.55,-0.9) {\l};
+        \end{scope}
+      }
+      \node[dK,visible on=<2->] at (2.55,10.9) {K};
+      \fill[devvp,bar,visible on=<3->] (3.7,9) rectangle ++(1.1,1);
+      \node[font=\scriptsize\bfseries,visible on=<3->] at (4.25,11.3) {WIN};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.50\textwidth}
+    \begin{itemize}
+      \item<1-> 2 cities, 2 settlements (6\VP) + Largest Army (2\VP) = 8 visible;
+            one hidden VP card = 9 real.
+      \item<1-> The table thinks you need two more points.
+      \item<2-> You trade for \ore, \wheat, \sheep{} and buy: a knight. No win.
+      \item<3-> Next turn you buy a VP card, reveal both and win at 10 -- allowed,
+            although the second was bought this turn.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Do not show off the point}
+  \vspace{3mm}
+  \begin{pitfall}[Showing off the point]
+    Revealing a VP card early (``look, I have a point!'') gives up the only
+    advantage it has over a settlement: \textbf{secrecy}. Strong players never
+    do it. Keep it until it wins the game.
+  \end{pitfall}
+  \begin{uncoverenv}<2->\begin{versusrival}
+    Your rival is a strong player: assume \emph{he} never shows his. The next part
+    shows how to estimate them anyway.
+  \end{versusrival}\end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Counting the deck}
+\partslide{Part 7}{Counting the deck and reading his hand}
+
+\begin{frame}{Hidden, but not unknown}
+  \begin{itemize}
+    \item<1-> Every \textbf{played} card removes one known card from the pool.
+    \item<2-> Every card \textbf{bought} is a card someone is holding.
+    \item<3-> Start from K14 V5 R2 Y2 M2, subtract everything played face up
+          (knights in front of players, used progress cards), and subtract the
+          cards in your own hand.
+    \item<4-> What is left is the \textbf{unseen pool}: the deck plus all hidden
+          cards in your opponents' hands.
+  \end{itemize}
+  \begin{uncoverenv}<4->\begin{keyidea}
+    Unseen pool = full deck $-$ played cards $-$ your own cards.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Building the unseen pool}{Played: 6 knights, 1 Road Building, 1 Monopoly. You hold a knight.}
+  \centering
+  \begin{tikzpicture}[scale=0.97]
+    \foreach \i in {1,...,25} {
+      \decktype{\i}
+      \node[d\dt] (c\i) at ({(\i-1)*0.56},0) {\dt};
+    }
+    % played knights
+    \foreach \i in {1,...,6} {
+      \fill[white,opacity=0.7,visible on=<2->] ({(\i-1)*0.56-0.23},-0.33) rectangle ++(0.46,0.66);
+      \draw[catanred,thick,visible on=<2->] ({(\i-1)*0.56-0.2},-0.3) -- ++(0.4,0.6)
+        ({(\i-1)*0.56-0.2},0.3) -- ++(0.4,-0.6);
+    }
+    \foreach \i in {20,24} {
+      \fill[white,opacity=0.7,visible on=<3->] ({(\i-1)*0.56-0.23},-0.33) rectangle ++(0.46,0.66);
+      \draw[catanred,thick,visible on=<3->] ({(\i-1)*0.56-0.2},-0.3) -- ++(0.4,0.6)
+        ({(\i-1)*0.56-0.2},0.3) -- ++(0.4,-0.6);
+    }
+    \draw[catanblue,line width=2pt,rounded corners=1pt,visible on=<4->] (3.36-0.27,-0.37) rectangle ++(0.54,0.74);
+    \node[callout,visible on=<2->] at (1.4,-1.1) {played: 6 knights};
+    \node[callout,visible on=<3->] at (12,-1.1) {played: R, M};
+    \node[callout,visible on=<4->,text=catanblue] at (4.2,1.0) {your knight};
+    % remaining strip
+    \begin{scope}[visible on=<5->]
+      \foreach \t/\n [count=\k] in {K/7,V/5,R/1,Y/2,M/1} {
+        \node[d\t] at ({(\k-1)*2.0+2.5},-1.95) {\t};
+        \node[font=\small\bfseries,anchor=west] at ({(\k-1)*2.0+2.8},-1.95) {$\times$\n};
+      }
+      \node[font=\small,anchor=east] at (2.1,-1.95) {Unseen pool (16):};
+      \draw[catanaccent,very thick,rounded corners] (4.2,-2.4) rectangle (5.4,-1.5);
+    \end{scope}
+  \end{tikzpicture}\par
+  \vspace{1mm}
+  \begin{uncoverenv}<6->\begin{keyidea}[Points are now more likely]
+    5 of 16 unseen cards are points: $5/16 \approx 31\%$, well above the 20\% of a fresh deck.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The tally as a table}
+  \centering\small
+  \begin{tabular}{lccccc}
+    \toprule
+     & Knight & VP & Road Bld. & Year of Pl. & Monopoly \\
+    \midrule
+    Full deck            & 14 & 5 & 2 & 2 & 2 \\
+    Played (all players) & 6  & 0 & 1 & 0 & 1 \\
+    In your hand         & 1  & 0 & 0 & 0 & 0 \\
+    \midrule
+    Unseen pool (16)     & 7  & \textbf{5} & 1 & 2 & 1 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{4mm}
+  \begin{keyidea}
+    Every knight that hits the table makes the remaining cards more likely to be points.
+  \end{keyidea}
+\end{frame}
+
+\begin{frame}{How many points is he hiding?}{He holds 3 unplayed cards, drawn from the pool of 16 (5 VP)}
+  \begin{columns}[c]
+  \begin{column}{0.50\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \foreach \x in {0,1,2} \node[dback,minimum width=8mm,minimum height=11mm] at (\x,0) {?};
+      \node[font=\footnotesize,text=catanred] at (1,-0.9) {rival's hidden cards};
+      \begin{scope}[visible on=<3->]
+        \fill[catanred!20] (-0.5,-2.0) rectangle (2.5,-1.6);
+        \fill[devvp] (-0.5,-2.0) rectangle ({-0.5+3*0.71},-1.6);
+        \draw (-0.5,-2.0) rectangle (2.5,-1.6);
+        \node[font=\scriptsize\bfseries] at (0.6,-1.8) {71\%};
+        \node[font=\scriptsize] at (1,-2.3) {P(at least one VP)};
+      \end{scope}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{itemize}
+      \item<1-> If his cards were a random sample of the pool:
+      \item<2-> Expected VP cards: $3 \times \frac{5}{16} \approx 0.94$.
+      \item<3-> P(at least one) $= 1 - \frac{11}{16}\cdot\frac{10}{15}\cdot\frac{9}{14}$
+            $\approx 1 - 0.29 = 71\%$.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Adjust for behaviour}{A card held through every reason to play it}
+  \centering
+  \begin{tikzpicture}
+    \draw[thick,-{Stealth}] (0,0) -- (13.5,0) node[below,font=\scriptsize] {turns};
+    \foreach \t in {12,...,20} {
+      \draw ({(\t-12)*1.5+0.5},0.08) -- ++(0,-0.16);
+      \node[font=\scriptsize] at ({(\t-12)*1.5+0.5},-0.3) {\t};
+    }
+    \node[dback] (b) at (0.5,0.7) {?};
+    \node[callout,anchor=south] at (0.5,1.15) {bought};
+    \draw[catanred,line width=2pt,visible on=<2->] (0.5,0.7) -- (12.5,0.7);
+    \begin{scope}[visible on=<3->]
+      \fill[black!85] (5.0,0.25) -- (5.2,0.25) -- (5.16,0.45) -- (5.04,0.45) -- cycle;
+      \fill[black!85] (5.1,0.52) circle (0.07);
+      \node[callout,anchor=south] at (5.1,1.15) {robber on his best hex -- no knight played};
+    \end{scope}
+    \node[dV,visible on=<4->] at (12.5,0.7) {V?};
+    \node[callout,anchor=south,visible on=<4->] at (12.0,1.15) {still unplayed};
+  \end{tikzpicture}\par
+  \vspace{4mm}
+  \begin{itemize}
+    \item<2-> A knight is usually played within a turn or two, especially with the robber on his hexes.
+    \item<3-> Monopoly or Year of Plenty is usually used once it completes something.
+    \item<4-> So a card held for many turns through such situations is \alert{very likely a VP card}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{His real score}
+  \centering
+  \begin{tikzpicture}[yscale=0.3]
+    \foreach \y in {0,2,...,10} \node[font=\tiny,anchor=east] at (-0.1,\y) {\y};
+    \draw[catanaccent,dashed,thick] (-0.1,10) -- (4.3,10) node[right,font=\scriptsize] {10};
+    \fill[catanred!60,bar] (0.3,0) rectangle (1.5,8);
+    \node[font=\scriptsize] at (0.9,-0.8) {visible};
+    \fill[catanred!60,bar,visible on=<2->] (2.6,0) rectangle (3.8,8);
+    \fill[devvp,bar,visible on=<2->] (2.6,8) rectangle (3.8,10);
+    \node[font=\scriptsize,visible on=<2->] at (3.2,-0.8) {+ 2 long-held cards};
+    \node[callout,visible on=<2->,anchor=west] at (4.6,8.5) {treat him as at 10 -- \textbf{right now}};
+  \end{tikzpicture}\par
+  \vspace{2mm}
+  \begin{uncoverenv}<3->\begin{keyidea}[Real score = visible score + suspected VP cards]
+    Count his long-held development cards as points. If the total is 9 or more:
+    no trades, robber on his best hex, and race for the win yourself.
+  \end{keyidea}\end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Tracking his development cards}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+    \centering\footnotesize
+    \begin{tabular}{cll}
+      \toprule
+      Turn & Event & Read \\
+      \midrule
+      12 & buys card \#1 & ? \\
+      \uncover<2->{14} & \uncover<2->{plays knight} & \uncover<2->{\#1 was K?} \\
+      \uncover<3->{15} & \uncover<3->{buys card \#2} & \uncover<3->{?} \\
+      \uncover<4->{17} & \uncover<4->{robber on him,} & \uncover<4->{\#2 not K} \\
+                       & \uncover<4->{no knight} & \\
+      \uncover<5->{20} & \uncover<5->{still holds \#2} & \uncover<5->{\alert{likely VP}} \\
+      \bottomrule
+    \end{tabular}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    Keep a mental (or, in practice games, a paper) record of:
+    \begin{itemize}
+      \item the turn he bought each card,
+      \item every card he plays, and when,
+      \item turns where he \emph{had a reason} to play a knight or a progress
+            card and did not.
+    \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{He counts too}
+  \begin{versusrival}[Make his reads unreliable]
+    Your rival may already track your cards. Use it:
+    \begin{itemize}
+      \item Buy a card and leave it in hand for a while, even if it is a knight:
+            he must respect the possibility of a hidden point.
+      \item Mix your timing: sometimes play a knight at once, sometimes hold it.
+    \end{itemize}
+  \end{versusrival}
+  \begin{uncoverenv}<2->\begin{pitfall}[Forgetting his cards in the endgame]
+    You count his visible 8, plan to win in two turns -- and he flips two cards
+    on his next turn. If he has two or more unplayed cards that are not obviously
+    knights, he is \textbf{not} at 8.
+  \end{pitfall}\end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Wrap-up}
+
+\begin{frame}{Homework}
+  \begin{practice}
+  \begin{itemize}
+    \item Before each game write \textbf{K14 V5 R2 Y2 M2}; cross off cards as they
+          are played. At the end compare your unseen pool with what was really left.
+    \item Record every card your rival buys (turn) and plays. Afterwards ask him,
+          casually, which were points -- check your guesses.
+    \item Run the flowchart every time you can afford a card; note how many you
+          bought and when.
+    \item At least once, play a knight \emph{before} rolling to free your own hex.
+    \item With a Monopoly, estimate the target resource first; note estimate vs.\ actual.
+    \item Never reveal a VP card until it wins the game.
+  \end{itemize}
+  \end{practice}
+\end{frame}
+
+\begin{frame}{Summary (1/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Deck: 25 cards; 14 knights (56\%), 5 VP (20\%), 2 each of Road
+          Building, Year of Plenty, Monopoly (8\% each).
+    \item A card is worth about 0.5\VP: about 0.17\VP{} per resource card --
+          close to a city (0.2), better than a settlement needing two roads (0.125).
+    \item Early, expand with buildings. Buy cards when your economy is
+          \ore-\wheat-\sheep, spots are gone, your hand is 8+, or you need knights.
+    \item One card per turn, never the turn bought (except a winning VP card),
+          any time in your turn -- including before rolling.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+\begin{frame}{Summary (2/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Play a knight before rolling to free your hex; do not hoard knights
+          for a last-minute army.
+    \item Monopoly: count first; best after heavy production or trading,
+          \wheat{} and \ore{} late.
+    \item Year of Plenty completes a build; Road Building wins races for spots
+          and Longest Road.
+    \item Keep VP cards hidden: they win games by surprise.
+    \item Count the unseen pool, and treat your rival's long-held cards as points.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+
+\begin{frame}{Quiz (1/8)}
+  \small
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{1}
+    \item How many development cards are in the base game deck?
+      \begin{choices}\item 20 \item 24 \item 25 \item 30\end{choices}
+    \item What fraction of the deck are knights?
+      \begin{choices}\item 40\% \item 50\% \item 56\% \item 64\%\end{choices}
+  \end{quiz}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{quiz}{3}
+    \item Probability that a card from a fresh deck is a victory point card?
+      \begin{choices}\item 8\% \item 14\% \item 20\% \item 25\%\end{choices}
+  \end{quiz}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quiz (2/8)}
+  \small
+  \begin{quiz}{4}
+    \item Which statement about timing is correct?
+      \begin{choices}
+        \item You may play two development cards per turn if one is a knight.
+        \item You may play a knight before rolling the dice.
+        \item You may play a Monopoly on the turn you buy it.
+        \item Development cards may only be played after the dice roll.
+      \end{choices}
+    \item The robber is on your best wheat hex at the start of your turn and you
+      hold a knight. When should you play it?
+      \begin{choices}
+        \item After rolling, so you know whether a 7 came up.
+        \item Before rolling, so the hex can produce on this roll.
+        \item Never; save it for Largest Army at the end.
+        \item At the end of your turn, after building.
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (3/8)}
+  \small
+  \begin{quiz}{6}
+    \item Do development cards in your hand count toward the 7-card discard limit?
+      \begin{choices}
+        \item Yes, all of them.
+        \item Only knights.
+        \item Only victory point cards.
+        \item No, only resource cards count.
+      \end{choices}
+    \item You buy a card and it is a victory point card that brings you to 10\VP.
+      What happens?
+      \begin{choices}
+        \item You must wait until your next turn to reveal it.
+        \item You reveal it and win immediately.
+        \item You win only if no other player has 10.
+        \item It counts only after you play a knight.
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (4/8)}
+  \small
+  \begin{quiz}{8}
+    \item Which is the best time to play Monopoly on \wheat?
+      \begin{choices}
+        \item Right after you rolled lots of \wheat{} yourself.
+        \item Right after a roll gave several opponents \wheat{} and nobody has spent it.
+        \item At the start of the game, when everyone has setup cards.
+        \item Whenever you draw it, to avoid it being stolen.
+      \end{choices}
+    \item Year of Plenty is best used to:
+      \begin{choices}
+        \item Collect two cards every time it is your turn.
+        \item Complete a build (for example a city) in the same turn.
+        \item Avoid discarding on a 7.
+        \item Steal two cards from the leader.
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (5/8)}
+  \small
+  \begin{quiz}{10}
+    \item Your rival is one road from a contested spot; you are two roads away.
+      Which card lets you win the race this turn?
+      \begin{choices}
+        \item Year of Plenty, always.
+        \item A knight.
+        \item Road Building (plus settlement cards in hand).
+        \item A victory point card.
+      \end{choices}
+    \item Your rival has 8 visible points and has held two development cards for
+      many turns, including turns where the robber sat on his best hex. Best estimate?
+      \begin{choices}
+        \item He is at 8 points.
+        \item The cards are probably knights.
+        \item He may well be at 10 already, waiting for his turn; treat him as 9--10.
+        \item The cards are probably Monopolies.
+      \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (6/8)}
+  \small
+  \begin{quiz}{12}
+    \item Why should you not reveal a victory point card when you draw it?
+      \begin{choices}
+        \item The rules forbid ever revealing it.
+        \item Secrecy keeps your visible score low, so you are robbed and
+              embargoed less and can win by surprise.
+        \item It can be stolen once revealed.
+        \item It loses its point after one round.
+      \end{choices}
+    \item Compute the expected number of direct victory points in one random
+      development card from a fresh deck, and in three cards.
+    \item Using the lecture's model, compare the \VP{} per resource card of
+      (a) a city, (b) a settlement that needs two roads, (c) a development card.
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (7/8)}
+  \small
+  \begin{quiz}{15}
+    \item You want Largest Army and have no knights. Roughly how many cards should
+      you expect to buy to collect three knights, and why is ``three cards'' a bad plan?
+    \item Played so far: 6 knights, 1 Road Building, 1 Monopoly. You hold one
+      knight. How many cards are in the unseen pool, and what fraction are VP cards?
+    \item Your turn: you hold 9 resource cards, cannot build a city or a settlement,
+      and you have \ore, \wheat{} and \sheep. What should you do and why?
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (8/8)}
+  \small
+  \begin{quiz}{18}
+    \item You hold a knight and a Monopoly. The robber is on your \ore{} hex.
+      Last roll, your rival and two others each collected two \wheat{} and nobody
+      spent them; you need 2 \wheat{} for a city (you have 3 \ore). Which card do
+      you play this turn, and why?
+    \item Your rival needs three more knights to take Largest Army from you. Can he
+      surprise you by playing them all on one turn? Explain.
+    \item Give two reasons why buying cards on turns 3--6 is usually worse than
+      expanding, and one situation in which buying early is right.
+  \end{quiz}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+
+\begin{frame}{Solutions (1/5)}
+  \begin{solutions}{1}
+    \item \answer{(c) 25.} 14 knights, 5 VP cards and 2 each of Road Building,
+      Year of Plenty and Monopoly.
+    \item \answer{(c) 56\%.} $14/25 = 0.56$: plan on mostly getting knights.
+    \item \answer{(c) 20\%.} $5/25 = 0.20$. 8\% is the share of each single
+      progress card, not of points.
+    \item \answer{(b)} Any time during your turn, including before the roll. Only
+      one per turn and never one bought this turn (except a winning VP card), so
+      (a) and (c) are wrong.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/5)}
+  \begin{solutions}{5}
+    \item \answer{(b) Before rolling.} Moving the robber first lets your hex produce
+      on this roll. Hoarding for a last-turn army fails: one knight per turn.
+    \item \answer{(d) No.} Only resource cards count for the 7-card limit, and
+      development cards cannot be stolen -- buying one is a good way to shrink a big hand.
+    \item \answer{(b) You reveal it and win.} The one exception to ``not the turn
+      you bought it'': a VP card that brings you to 10\VP{} on your turn.
+    \item \answer{(b)} Monopoly takes from \emph{opponents}; their hands are fullest
+      right after a roll gave them the resource, before they spend it. Your own
+      production (a) is irrelevant, and early hands (c) are tiny.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/5)}
+  \begin{solutions}{9}
+    \item \answer{(b) Complete a build.} A one-time gift of two bank cards, worth
+      most when it turns an almost-city into a city this turn. It does not steal
+      (d) and is played only once (a).
+    \item \answer{(c) Road Building.} Two free roads reach the spot; with \wood,
+      \brick, \wheat, \sheep{} in hand you settle before he places his one road.
+    \item \answer{(c)} Cards held while a knight would have helped are probably not
+      knights, and progress cards are usually played once useful. Each long-held
+      card is likely a point: he may be at 10, winning when his turn comes.
+    \item \answer{(b)} A low visible score means less robbing, fewer embargoes and a
+      surprise win. Revealing to win is allowed (not a), and a revealed VP card
+      can never be stolen (not c).
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/5)}
+  \begin{solutions}{13}
+    \item \answer{0.2\VP{} per card, 0.6\VP{} in three.} $5/25 \times 1 = 0.2$;
+      expectations add up: $3 \times 0.2 = 0.6$ (drawing without replacement does
+      not change the expectation).
+    \item \answer{City 0.20, settlement + 2 roads 0.125, card $\approx$ 0.17.}
+      City: 1\VP{} for 5 cards. Settlement: 1\VP{} for 4 + 4 = 8 cards. Card:
+      $\approx$0.5\VP{} (0.2 + 0.17 + 0.1 + 0.05) for 3 cards.
+    \item \answer{About 5--6 cards.} $3/0.56 \approx 5.4$. Three cards hold three
+      knights only about 16\% of the time; five give about 62\%, six about 79\%.
+    \item \answer{16 cards; 5/16 $\approx$ 31\% are VP.} $25 - 8$ played $- 1$ in
+      your hand $= 16$. No VP card has been seen, so all 5 are in the pool.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/5)}
+  \begin{solutions}{17}
+    \item \answer{Buy a development card.} A 7 would cost you 4 cards, and there is
+      about a 42\% chance of one in the next three rolls. The card brings you to 6,
+      cannot be stolen or discarded, and is worth about 0.5\VP.
+    \item \answer{Monopoly on \wheat.} About 6 \wheat{} (two from each of three
+      players): your city this turn, and they are denied \wheat. Only one card per
+      turn -- the knight can free your \ore{} hex next turn; played first, it would
+      leave the \wheat{} for the others to spend.
+    \item \answer{No.} One card per turn: three knights take three of his turns.
+      After the first you see it coming and can react (your own knights, or racing to win).
+    \item \answer{Reasons:} early buildings produce all game (production compounds);
+      an open good spot gives 0.25\VP{} per card plus income vs.\ 0.17 and no income;
+      and good spots vanish if you wait. \answer{Buy early} if you urgently need a
+      knight, hold 8+ cards and cannot build, or have a pure \ore-\wheat-\sheep{} economy.
+  \end{solutions}
+\end{frame}
+
+\end{document}

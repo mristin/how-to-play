@@ -1,0 +1,1856 @@
+\documentclass[aspectratio=169,11pt,xcolor={dvipsnames,table}]{beamer}
+\input{../common/catan-slides}
+\lecturesetup{6}{The Robber and the Seven}{Defending your hand and hurting the right player}
+
+% ---------------------------------------------------------------------
+%  Local drawing helpers for this deck
+% ---------------------------------------------------------------------
+\tikzset{
+  rcard/.style={draw=black!70,rounded corners=1.5pt,minimum width=0.42cm,
+    minimum height=0.6cm,inner sep=0pt,line width=0.5pt,font=\tiny\bfseries},
+  fbox/.style={draw=catanaccent,fill=white,rounded corners=2pt,font=\footnotesize,
+    align=center,inner sep=3pt,line width=0.8pt},
+  seat/.style={circle,draw=black,line width=0.8pt,minimum size=0.95cm,
+    font=\scriptsize\bfseries,align=center,inner sep=0pt},
+}
+% \rcard{x}{y}{resource}{label}: a resource card
+\newcommand{\rcard}[4]{\node[rcard,fill=catan#3] at (#1,#2) {#4};}
+% \xcard{x}{y}: cross out a card
+\newcommand{\xcard}[2]{%
+  \draw[catanred,line width=1.6pt] (#1-0.25,#2-0.34) -- (#1+0.25,#2+0.34);
+  \draw[catanred,line width=1.6pt] (#1-0.25,#2+0.34) -- (#1+0.25,#2-0.34);}
+
+% \hand{y}: the 9-card hand of the worked example
+\newcommand{\hand}[1]{%
+  \foreach \x/\r/\l in {0/ore/O,0.5/ore/O,1/wheat/W,1.5/wheat/W,2/wheat/W,2.5/sheep/S,3/sheep/S,3.5/wood/\textcolor{white}{L},4/brick/B} { \rcard{\x}{#1}{\r}{\l} }}
+
+\begin{document}
+\makelecturetitle
+
+% =====================================================================
+\begin{frame}{Last week, this week}
+  \begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \textbf{Last week: trading}
+    \begin{itemize}
+      \item Getting the cards you need from the bank, the harbours and the
+            other players.
+      \item Not feeding your rival.
+    \end{itemize}
+    \vspace{2mm}
+    \textbf{This week: the seven}
+    \begin{itemize}
+      \item The number printed on no hex, yet rolled more than any other.
+      \item It punishes big hands \emph{and} hands the roller a weapon: the robber.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{keyidea}[Weather or resource?]
+      Casual players treat the seven as weather: something that happens to
+      them. Strong players (your rival!) treat it as a resource: they keep a
+      hand a seven cannot hurt, and they know what each robber move costs
+      each opponent.
+    \end{keyidea}
+    \begin{uncoverenv}<2->
+    \small Goal: stop being the person who discards four cards every other game.
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Objectives}
+  \begin{objectives}
+  \begin{itemize}
+    \item Know how often a seven comes: about 42\% before your next turn from
+          the opponents, about 52\% counting your own roll.
+    \item Know the discard table by heart: why 7 cards is safe and 8 is the
+          worst hand size.
+    \item Manage your hand: spend before you pass, trade down, and spot the few
+          times a big hand is worth the risk.
+    \item Compute the damage of a robber placement in cards per round, and
+          choose between blocking and stealing.
+    \item Keep the robber off your own hexes and handle the politics of who
+          robs whom.
+  \end{itemize}
+  \end{objectives}
+\end{frame}
+
+% =====================================================================
+\section{The most common number}
+\partslide{The most common number}{One roll in six}
+
+\begin{frame}{Six ways to make a seven}{36 equally likely combinations of two dice}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.62]
+    \foreach \i in {1,...,6} {
+      \node[font=\scriptsize\bfseries] at (\i,0.1) {\i};
+      \node[font=\scriptsize\bfseries] at (0.1,-\i) {\i};
+      \foreach \j in {1,...,6} {
+        \pgfmathtruncatemacro{\s}{\i+\j}
+        \draw[black!40,fill=white] (\i-0.5,-\j-0.5) rectangle (\i+0.5,-\j+0.5);
+        \node[font=\scriptsize] at (\i,-\j) {\s};
+      }
+    }
+    \node[font=\scriptsize,gray] at (3.5,0.75) {die 1};
+    \node[font=\scriptsize,gray,rotate=90] at (-0.55,-3.5) {die 2};
+    \only<2->{
+      \foreach \i in {1,...,6} {
+        \pgfmathtruncatemacro{\j}{7-\i}
+        \draw[fill=catanaccent,draw=black!40] (\i-0.5,-\j-0.5) rectangle (\i+0.5,-\j+0.5);
+        \node[font=\scriptsize\bfseries,white] at (\i,-\j) {7};
+      }
+    }
+    \only<3->{
+      \foreach \i in {1,...,5} {
+        \pgfmathtruncatemacro{\j}{6-\i}
+        \draw[fill=catanwheat!60,draw=black!40] (\i-0.5,-\j-0.5) rectangle (\i+0.5,-\j+0.5);
+        \node[font=\scriptsize] at (\i,-\j) {6};
+      }
+    }
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<1-> Two dice: $6 \times 6 = 36$ combinations, all equally likely.
+    \item<2-> Six of them sum to 7: 1+6, 2+5, 3+4, 4+3, 5+2, 6+1.
+          \[ P(7) = \tfrac{6}{36} = \tfrac{1}{6} \approx 16.7\% \]
+    \item<3-> A six or an eight has only five: $\tfrac{5}{36}$ each.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{If the seven were printed on a hex\ldots}{\ldots it would be the best hex on the board}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.52cm,y=0.55cm]
+    \draw[->] (1.3,0) -- (12.8,0) node[right,font=\scriptsize] {sum};
+    \draw[->] (1.3,0) -- (1.3,6.8) node[above,font=\scriptsize] {ways (of 36)};
+    \foreach \s/\w in {2/1,3/2,4/3,5/4,6/5,8/5,9/4,10/3,11/2,12/1} {
+      \fill[catanore!60] (\s-0.38,0) rectangle (\s+0.38,\w);
+      \node[below,font=\scriptsize] at (\s,0) {\s};
+      \node[above,font=\tiny] at (\s,\w) {\w};
+    }
+    \node[below,font=\scriptsize] at (7,0) {7};
+    \only<2->{\fill[catanred!70] (6-0.38,0) rectangle (6+0.38,5);
+              \fill[catanred!70] (8-0.38,0) rectangle (8+0.38,5);}
+    \only<3->{\fill[catanaccent] (7-0.38,0) rectangle (7+0.38,6);
+              \node[above,font=\tiny\bfseries] at (7,6) {6};}
+    \node[callout,visible on=<3->] (c7) at (10.6,6.1) {the most common roll};
+    \draw[catanarrowthin,visible on=<3->] (c7) -- (7.45,5.7);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+  \begin{itemize}
+    \item<1-> Every hex number is rarer than the seven.
+    \item<2-> Even the red numbers \tok{6} and \tok{8}: 5 ways each.
+    \item<3-> The seven: 6 ways. But it makes \emph{nobody} produce.
+    \item<4-> Instead it shrinks greedy hands and moves the robber.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{How many sevens per game?}{An example game of 70 rolls}
+  \centering
+  \begin{tikzpicture}[x=0.19cm]
+    \foreach \k in {1,...,70} {
+      \draw[black!30,fill=catandesert!40] (\k-1,0) rectangle (\k-0.1,0.6);
+    }
+    \foreach \r in {0,4,...,68} { \draw[black!60] (\r-0.05,-0.15) -- (\r-0.05,0.75); }
+    \node[font=\scriptsize,gray,anchor=east] at (-0.5,0.3) {rolls};
+    \only<2->{
+      \foreach \k in {4,9,17,22,23,31,38,44,52,57,63,69} {
+        \fill[catanaccent] (\k-1,0) rectangle (\k-0.1,0.6);
+        \node[font=\tiny\bfseries,catanaccent] at (\k-0.55,0.95) {7};
+      }
+    }
+    \draw[black!60] (0,-0.3) -- (15.9,-0.3);
+    \node[font=\scriptsize,below] at (8,-0.3) {4 rounds = 16 rolls};
+    \node[font=\scriptsize,below,visible on=<2->] at (50,-0.3) {12 sevens in this game};
+  \end{tikzpicture}
+  \vspace{4mm}
+  \begin{itemize}
+    \item<1-> A four-player game lasts about 60--80 rolls.
+    \item<2-> One seven per six rolls: \alert{10 to 13 sevens per game}.
+    \item<3-> That is one every one and a half rounds: the robber moves about
+          as often as you take a turn and a half.
+    \item<3-> Add the knights (Lecture~7) and it moves even more often.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The question that matters}{Will a seven come before I can spend my cards?}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> Not ``what is the chance of a 7 on one roll?'' but ``what is the
+          chance of \emph{at least one} 7 before I spend my cards?''
+    \item<2-> Trick: compute the opposite. No seven in one roll: $\tfrac56$.
+    \item<3-> No seven in $k$ rolls: $\left(\tfrac56\right)^k$.
+    \item<4-> At least one seven in $k$ rolls:
+          \[ 1-\left(\tfrac56\right)^k \]
+  \end{itemize}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1.05cm,y=1cm]
+    \foreach \k in {1,2,3} {
+      \node[fbox,minimum width=0.85cm,visible on=<3->] (r\k) at (\k,0) {roll \k};
+      \node[font=\scriptsize,above,visible on=<3->] at (\k,0.35) {no 7: $\tfrac56$};
+    }
+    \node[visible on=<3->] at (3.85,0) {$\cdots$};
+    \node[font=\footnotesize,align=center,visible on=<3->] at (2.2,-1.0)
+      {$\tfrac56 \times \tfrac56 \times \tfrac56 \times\cdots$};
+    \node[callout,visible on=<4->] at (2.2,-2.1) {at least one 7 $=$ 1 $-$ (no 7 at all)};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Chance of at least one seven within \texorpdfstring{$k$}{k} rolls}
+  \centering
+  \begin{tikzpicture}[x=1.15cm,y=0.042cm]
+    \draw[->] (0,0) -- (8.9,0) node[right,font=\scriptsize] {rolls $k$};
+    \draw[->] (0,0) -- (0,105) node[above,font=\scriptsize] {\%};
+    \foreach \yy in {0,25,50,75,100} {
+      \draw (-0.08,\yy) -- (0,\yy);
+      \node[left,font=\tiny] at (-0.08,\yy) {\yy};
+    }
+    \draw[dashed,gray] (0,50) -- (8.7,50);
+    \foreach \kk in {1,...,8} { \node[below,font=\scriptsize] at (\kk,0) {\kk}; }
+    \foreach \kk/\pp in {1/16.7,2/30.6} {
+      \fill[catanore!70] (\kk-0.3,0) rectangle (\kk+0.3,\pp);
+      \node[above,font=\scriptsize] at (\kk,\pp) {\pp};
+    }
+    \only<2->{
+      \fill[catanblue!70] (2.7,0) rectangle (3.3,42.1);
+      \node[above,font=\scriptsize\bfseries] at (3,42.1) {42.1};
+    }
+    \only<3->{
+      \fill[catanaccent] (3.7,0) rectangle (4.3,51.8);
+      \node[above,font=\scriptsize\bfseries] at (4,51.8) {51.8};
+    }
+    \only<4->{
+      \foreach \kk/\pp in {5/59.8,6/66.5,7/72.1,8/76.7} {
+        \fill[catanore!70] (\kk-0.3,0) rectangle (\kk+0.3,\pp);
+        \node[above,font=\scriptsize] at (\kk,\pp) {\pp};
+      }
+    }
+    \node[callout,visible on=<2->] (o3) at (1.6,80) {3 rolls: your\\three opponents};
+    \draw[catanarrowthin,visible on=<2->] (o3) -- (2.95,45);
+    \node[callout,visible on=<3->] (o4) at (6.3,95) {4 rolls: opponents\\plus your own roll};
+    \draw[catanarrowthin,visible on=<3->] (o4) -- (4.1,55);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Around the table}{Your cards from the end of your turn to the moment you can spend them}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \draw[black!20,line width=6pt] (0,0) circle (1.6);
+    \node[seat,fill=catanblue!80,text=white] (you) at (0,-1.6) {You};
+    \node[seat,fill=catanorange!80] (or) at (-1.6,0) {Orange};
+    \node[seat,fill=catanred!80,text=white] (rival) at (0,1.6) {Rival};
+    \node[seat,fill=catanwhite] (wh) at (1.6,0) {White};
+    \draw[catanarrow,visible on=<2->] (you) to[bend left=25] node[midway,below left,font=\scriptsize] {1} (or);
+    \draw[catanarrow,visible on=<3->] (or) to[bend left=25] node[midway,above left,font=\scriptsize] {2} (rival);
+    \draw[catanarrow,visible on=<4->] (rival) to[bend left=25] node[midway,above right,font=\scriptsize] {3} (wh);
+    \draw[catanarrow,catanblue,visible on=<5->] (wh) to[bend left=25] node[midway,below right,font=\scriptsize] {4} (you);
+    \node[font=\large\bfseries,catanaccent] at (0,0) {%
+      \only<1| handout:0>{0\%}\only<2| handout:0>{17\%}\only<3| handout:0>{31\%}\only<4| handout:0>{42\%}\only<5->{52\%}};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{itemize}
+    \item<1-> You end your turn holding cards for next turn.
+    \item<2-4> Each opponent rolls once: $1-\left(\tfrac56\right)^3 = 1-\tfrac{125}{216} \approx 42\%$.
+    \item<5-> But the discard happens the moment a 7 is rolled, \emph{before}
+          you can build or trade. So your own roll counts too:
+          \[ 1-\left(\tfrac56\right)^4 = 1-\tfrac{625}{1296} \approx 52\% \]
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A coin flip}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \fill[catanaccent] (0,0) -- (90:1.5) arc (90:-97:1.5) -- cycle;
+    \fill[catanore!40] (0,0) -- (-97:1.5) arc (-97:-270:1.5) -- cycle;
+    \node[white,font=\small\bfseries,align=center] at (0.6,-0.1) {52\%\\a 7};
+    \node[font=\small\bfseries,align=center] at (-0.6,-0.1) {48\%\\safe};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.6\textwidth}
+  \begin{keyidea}[A coin flip]
+    If you end your turn holding 8 or more cards that you want to spend next
+    turn, you are flipping a coin: about half the time a seven comes first and
+    you lose half your hand.
+  \end{keyidea}
+  \begin{uncoverenv}<2->
+  \begin{rulebox}[Three-player game]
+    Only three rolls (yours included): about 42\%. Better, but still far from
+    safe.
+  \end{rulebox}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What happens when a 7 is rolled}{Nobody collects resources on a 7}
+  \centering
+  \begin{tikzpicture}
+    \node[fbox,text width=3.6cm,minimum height=2cm] (d) at (0,0)
+      {\textbf{1. Discard}\\[1mm] Everyone with 8 or more cards discards half,
+      rounded down, and \emph{chooses} which cards.};
+    \node[fbox,text width=3.6cm,minimum height=2cm,visible on=<2->] (m) at (4.7,0)
+      {\textbf{2. Move the robber}\\[1mm] The roller moves it to a
+      \emph{different} hex. That hex produces nothing while it stays.};
+    \node[fbox,text width=3.6cm,minimum height=2cm,visible on=<3->] (s) at (9.4,0)
+      {\textbf{3. Steal}\\[1mm] The roller takes one random card from one player
+      with a settlement or city on that hex.};
+    \draw[catanarrow,visible on=<2->] (d) -- (m);
+    \draw[catanarrow,visible on=<3->] (m) -- (s);
+    \begin{scope}[shift={(4.7,-2.4)},scale=0.55]
+      \only<2->{\catanhex{0}{0}{wheat}{8}\robberat{0}{0}}
+    \end{scope}
+    \node[font=\footnotesize,anchor=west,visible on=<2->] at (5.4,-2.4) {blocked hex};
+    \node[font=\footnotesize,align=center,visible on=<4->,text width=12cm] at (4.7,-3.7)
+      {The roller decides steps 2 and 3. Steps 2 and 3 are this lecture's weapon; step 1 is your hand's enemy.};
+  \end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+\section{The discard rule}
+\partslide{The discard rule}{Why 7 is safe and 8 is the worst}
+
+\begin{frame}{The discard table}{Half the hand, rounded down, for 8 cards or more}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering\small
+  \begin{tabular}{ccccc}
+    \toprule
+    Hand & Discard & Kept & Lost & Expected loss \\
+         &         &      &      & (52\%) \\
+    \midrule
+    7 or fewer & 0 & all & 0\% & 0 \\
+    \rowcolor{catanred!12} 8  & 4 & 4 & 50\% & 2.1 \\
+    9  & 4 & 5 & 44\% & 2.1 \\
+    10 & 5 & 5 & 50\% & 2.6 \\
+    11 & 5 & 6 & 45\% & 2.6 \\
+    12 & 6 & 6 & 50\% & 3.1 \\
+    13 & 6 & 7 & 46\% & 3.1 \\
+    14 & 7 & 7 & 50\% & 3.6 \\
+    \bottomrule
+  \end{tabular}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+  \begin{itemize}
+    \item<1-> \textbf{Expected loss} $=$ discard $\times$ 52\%: what you lose
+          on average if you end your turn with that hand and keep it.
+    \item<2-> Example: 10 cards $\to$ discard 5, $0.52 \times 5 \approx 2.6$ cards.
+    \item<3-> Learn the table by heart. Three lessons follow.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Kept versus discarded}{What a seven leaves you with}
+  \centering
+  \begin{tikzpicture}[x=0.85cm,y=0.26cm]
+    \draw[->] (3.4,0) -- (14.8,0) node[right,font=\scriptsize] {hand};
+    \draw[->] (3.4,0) -- (3.4,15) node[above,font=\scriptsize] {cards};
+    \foreach \n in {4,...,14} { \node[below,font=\scriptsize] at (\n,0) {\n}; }
+    \foreach \n in {4,...,7} {
+      \fill[catanblue!70] (\n-0.32,0) rectangle (\n+0.32,\n);
+    }
+    \only<2->{
+      \fill[catanblue!70] (8-0.32,0) rectangle (8+0.32,4);
+      \fill[catanred!30,draw=catanred,dashed] (8-0.32,4) rectangle (8+0.32,8);
+      \node[font=\scriptsize\bfseries,catanred] at (8,9) {$-4$};
+    }
+    \only<3->{
+      \foreach \n in {9,...,14} {
+        \pgfmathtruncatemacro{\d}{floor(\n/2)}
+        \pgfmathtruncatemacro{\kp}{\n-\d}
+        \fill[catanblue!70] (\n-0.32,0) rectangle (\n+0.32,\kp);
+        \fill[catanred!30,draw=catanred,dashed] (\n-0.32,\kp) rectangle (\n+0.32,\n);
+        \node[font=\scriptsize\bfseries,catanred] at (\n,\n+1) {$-\d$};
+      }
+    }
+    \draw[dashed,catanblue] (3.4,7) -- (14.6,7);
+    \node[font=\tiny,catanblue,anchor=south west] at (3.5,7) {7 kept};
+    \node[callout,visible on=<2->] (cl) at (6,12.5) {one card over the limit\\costs four};
+    \draw[catanarrowthin,visible on=<2->] (cl) -- (7.6,7.8);
+    \fill[catanblue!70] (10.2,-3.6) rectangle (10.6,-2.8);
+    \node[font=\scriptsize,anchor=west] at (10.6,-3.2) {kept};
+    \fill[catanred!30,draw=catanred,dashed] (12,-3.6) rectangle (12.4,-2.8);
+    \node[font=\scriptsize,anchor=west] at (12.4,-3.2) {discarded};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Lesson 1: seven is the magic number}{The largest hand that is completely safe}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.3,0.75) {City + road};
+    \foreach \x/\r/\l in {0/ore/O,0.5/ore/O,1/ore/O,1.5/wheat/W,2/wheat/W} { \rcard{\x}{0}{\r}{\l} }
+    \node at (2.5,0) {+};
+    \rcard{3}{0}{wood}{\textcolor{white}{L}}
+    \rcard{3.5}{0}{brick}{B}
+    \node[font=\footnotesize\bfseries,anchor=west,visible on=<2->] at (-0.3,-0.75) {Settlement + development card};
+    \only<2->{
+      \foreach \x/\r/\l in {0/wood/\textcolor{white}{L},0.5/brick/B,1/sheep/S,1.5/wheat/W} { \rcard{\x}{-1.5}{\r}{\l} }
+      \node at (2,-1.5) {+};
+      \rcard{2.5}{-1.5}{ore}{O}
+      \rcard{3}{-1.5}{wheat}{W}
+      \rcard{3.5}{-1.5}{sheep}{S}
+    }
+    \node[font=\scriptsize,gray,anchor=west] at (-0.3,-2.3) {both exactly 7 cards};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> A city (5 cards) plus a road (2) is 7 cards.
+    \item<2-> A settlement (4) plus a development card (3) is 7 cards.
+    \item<3-> You almost never need more than seven cards at once.
+  \end{itemize}
+  \begin{uncoverenv}<3->
+  \begin{keyidea}
+    Hold 7 or fewer at the end of your turn, and the seven cannot touch you.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lesson 2: eight is the worst hand size in the game}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.95cm,y=0.42cm]
+    \node[font=\scriptsize\bfseries] at (2,8.3) {cards kept after a 7};
+    \foreach \n/\k in {6/6,7/7,8/4,9/5,10/5} {
+      \fill[catanblue!70] (\n-6+0.6,0) rectangle (\n-6+1.4,\k);
+      \node[above,font=\scriptsize] at (\n-5,\k) {\k};
+      \node[below,font=\scriptsize] at (\n-5,0) {\n};
+    }
+    \only<2->{\fill[catanred] (2.6,0) rectangle (3.4,4);}
+    \draw (0.4,0) -- (5.6,0);
+    \node[below,font=\scriptsize] at (3,-0.9) {cards in hand};
+    \node[callout,visible on=<3->] (n9) at (4.9,7.6) {9 keeps 5!};
+    \draw[catanarrowthin,visible on=<3->] (n9) -- (4.3,5.9);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> With 8 cards you lose 4 and keep 4: half your hand for a single
+          card over the limit.
+    \item<2-> Going from 7 to 8 costs nothing on most turns, and \alert{four
+          cards} on the turn a seven comes.
+    \item<3-> With 9 you keep 5. The ninth card is ``free'' (8 and 9 both
+          lose 4): if you are already over, an odd count is slightly less bad.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Lesson 3: every extra pair costs one more discard}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {0,...,11} {
+      \pgfmathsetmacro{\xx}{mod(\i,6)*0.5}
+      \pgfmathsetmacro{\yy}{-floor(\i/6)*0.75}
+      \rcard{\xx}{\yy}{desert}{}
+    }
+    \only<2->{
+      \foreach \i in {0,...,5} {
+        \pgfmathsetmacro{\xx}{\i*0.5}
+        \xcard{\xx}{-0.75}
+      }
+    }
+    \node[font=\footnotesize,anchor=west] at (3.0,0) {12 cards};
+    \node[font=\footnotesize,anchor=west,catanred,visible on=<2->] at (3.0,-0.75) {6 in the bin};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> Holding 12 cards is not ``a bit worse'' than holding 8.
+    \item<2-> It means 6 cards in the bin when the seven comes.
+    \item<3-> Big hands are not savings accounts. They are piles of money left
+          on the pavement.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{``I'll just hold it for one more round''}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[fbox] (h) at (0,0) {pass with 8 cards};
+    \node[fbox,fill=catanwood!15,visible on=<2->] (ok) at (-1.5,-1.7) {48\%: no 7\\you feel clever};
+    \node[fbox,fill=catanred!15,visible on=<3->] (bad) at (1.5,-1.7) {52\%: a 7\\lose 4 cards};
+    \draw[catanarrow,visible on=<2->] (h) -- (ok);
+    \draw[catanarrow,visible on=<3->] (h) -- (bad);
+    \node[callout,visible on=<4->] at (1.5,-3.1) {$\approx$ two whole rounds\\of production};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{pitfall}[Hoping instead of spending]
+    You have 8 cards and nothing quite fits, so you pass and hope. Half the
+    time it works. The other half you lose four cards: roughly two whole rounds
+    of production (a typical opening produces two to three cards per round,
+    Lecture~1).
+  \end{pitfall}
+  \begin{uncoverenv}<4->
+  \small Say it in your head every time: \emph{``I am betting two rounds of
+  production on a coin flip.''}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{You choose what to discard}{The rules soften the blow}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.3,0.7) {Your 8 cards};
+    \foreach \x/\r/\l in {0/ore/O,0.5/ore/O,1/ore/O,1.5/wheat/W,2/wheat/W} { \rcard{\x}{0}{\r}{\l} }
+    \rcard{2.7}{0}{sheep}{S}
+    \rcard{3.2}{0}{sheep}{S}
+    \rcard{3.7}{0}{wood}{\textcolor{white}{L}}
+    \draw[black!60] (-0.25,-0.45) -- (2.25,-0.45);
+    \node[font=\scriptsize,below] at (1,-0.45) {a complete city};
+    \node[font=\scriptsize,below] at (3.2,-0.45) {leftovers};
+    \only<2->{\xcard{2.7}{0}\xcard{3.2}{0}\xcard{3.7}{0}}
+    \only<3->{\xcard{1.5}{0}}
+    \node[callout,visible on=<3->,text width=4cm] at (1.7,-1.7) {Discard 4: three leftovers and one \wheat. The city is one card away, not gone.};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<1-> You pick the discarded cards, not the roller.
+    \item<2-> Throw away the cards you will roll again soon, and leftovers that
+          are not part of your next purchase.
+    \item<3-> Keep the cards that are hardest for you to get (usually the ones
+          you do not produce).
+    \item<4-> Your rival sees your discards: dumping all your \ore{} tells him
+          you are no longer threatening a city.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Watch his hand size}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[seat,fill=catanred!80,text=white,minimum size=1.2cm] (s) at (0,0) {Rival};
+    \foreach \i in {0,...,8} {
+      \pgfmathsetmacro{\a}{120-\i*15}
+      \node[rcard,fill=catandesert,rotate=\a-90] at (\a:1.3) {};
+    }
+    \node[callout] at (0,-1.3) {9 cards!};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.6\textwidth}
+  \begin{versusrival}
+    \begin{itemize}
+      \item Strong players often sit on exactly 7 cards.
+      \item When he goes to 8 or more, he is about to make a big play next turn
+            (city plus development card, or settlement plus road), or he made
+            a mistake.
+      \item If you hold a knight, the threat of a seven is now on your side.
+      \item Count his discards: they tell you how many he had, and his choice
+            tells you what he is saving for.
+    \end{itemize}
+  \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Hand management}
+\partslide{Hand management}{The boring skill that wins games}
+
+\begin{frame}{The golden rule}{End every turn with 7 or fewer cards, unless you have a specific reason}
+  \centering
+  \begin{tikzpicture}[node distance=5mm]
+    \node[fbox] (c) at (0,0) {Before saying ``done'':\\count your cards};
+    \node[fbox,visible on=<2->] (q) at (4,0) {8 or more?};
+    \node[fbox,fill=catanwood!15,visible on=<2->] (done) at (4,-1.7) {no: pass, you are safe};
+    \node[fbox,visible on=<3->] (b) at (8.6,0) {build the cheapest\\useful thing};
+    \node[fbox,visible on=<4->] (t) at (8.6,-1.7) {still 8+? trade down\\(players, harbours)};
+    \node[fbox,fill=catanwheat!25,visible on=<5->] (cmp) at (8.6,-3.4) {still 8+? compare: expected loss\\of holding vs.\ certain loss of shedding};
+    \draw[catanarrow,visible on=<2->] (c) -- (q);
+    \draw[catanarrow,visible on=<2->] (q) -- (done);
+    \draw[catanarrow,visible on=<3->] (q) -- node[above,font=\scriptsize] {yes} (b);
+    \draw[catanarrow,visible on=<4->] (b) -- (t);
+    \draw[catanarrow,visible on=<5->] (t) -- (cmp);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Spend before you pass}{The cheapest useful thing}
+  \begin{columns}[T]
+  \begin{column}{0.32\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \rcard{0}{0}{wood}{\textcolor{white}{L}}\rcard{0.5}{0}{brick}{B}
+      \node[font=\footnotesize\bfseries,catanaccent] at (0.25,-0.65) {$-2$ cards};
+    \end{tikzpicture}\par
+    \textbf{A road}\par\footnotesize
+    Even a ``spare'' road has value: it prepares the next settlement spot,
+    extends toward Longest Road (Lecture~8) or blocks your rival.
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \centering
+    \begin{uncoverenv}<2->
+    \begin{tikzpicture}
+      \rcard{0}{0}{ore}{O}\rcard{0.5}{0}{wheat}{W}\rcard{1}{0}{sheep}{S}
+      \node[font=\footnotesize\bfseries,catanaccent] at (0.5,-0.65) {$-3$ cards};
+    \end{tikzpicture}\par
+    \textbf{A development card}\par\footnotesize
+    Never useless: at worst a knight that moves the robber off your own hex
+    (Lecture~7).\par
+    \end{uncoverenv}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \centering
+    \begin{uncoverenv}<3->
+    \begin{tikzpicture}
+      \rcard{0}{0}{wood}{\textcolor{white}{L}}\rcard{0.5}{0}{brick}{B}\rcard{1}{0}{sheep}{S}\rcard{1.5}{0}{wheat}{W}
+      \node[font=\footnotesize\bfseries,catanaccent] at (0.75,-0.65) {$-4$ or $-5$};
+    \end{tikzpicture}\par
+    \textbf{A settlement or city}\par\footnotesize
+    Obviously, whenever you can.\par
+    \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Trade down}{If nothing can be built, trade your way to 7}
+  \begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.9cm,y=0.6cm]
+    \node[font=\scriptsize\bfseries,anchor=west] at (0,0.7) {cards removed from your hand};
+    \begin{scope}[visible on=<1->]
+      \node[font=\scriptsize,anchor=east] at (2.4,-1) {Player 2-for-1};
+      \fill[catanwood!70] (2.5,-1.3) rectangle (3.7,-0.7);
+      \node[font=\scriptsize\bfseries,anchor=west] at (3.75,-1) {$-1$};
+    \end{scope}
+    \begin{scope}[visible on=<2->]
+      \node[font=\scriptsize,anchor=east] at (2.4,-2) {Harbour 2:1};
+      \fill[catansea!70] (2.5,-2.3) rectangle (3.7,-1.7);
+      \node[font=\scriptsize\bfseries,anchor=west] at (3.75,-2) {$-1$};
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+      \node[font=\scriptsize,anchor=east] at (2.4,-3) {Harbour 3:1};
+      \fill[catansea!70] (2.5,-3.3) rectangle (4.9,-2.7);
+      \node[font=\scriptsize\bfseries,anchor=west] at (4.95,-3) {$-2$};
+    \end{scope}
+    \begin{scope}[visible on=<4->]
+      \node[font=\scriptsize,anchor=east] at (2.4,-4) {Bank 4:1};
+      \fill[catanred!70] (2.5,-4.3) rectangle (6.1,-3.7);
+      \node[font=\scriptsize\bfseries,anchor=west] at (6.15,-4) {$-3$};
+    \end{scope}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.41\textwidth}
+  \begin{itemize}
+    \item<1-> A 2-for-1 with a player brings you one card closer to 7, and is
+          easy to get: the other player gains a card (Lecture~5).
+    \item<2-> Harbours do it without negotiation.
+    \item<4-> The bank sheds 3 cards\ldots{} but read the next slide first.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Careful with the bank}{Certain loss versus expected loss}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=0.75cm]
+    \draw (0,0) -- (4.2,0);
+    \fill[catanred!70] (0.5,0) rectangle (1.5,3);
+    \node[above,font=\scriptsize\bfseries] at (1,3) {3.0};
+    \node[below,font=\scriptsize,align=center] at (1,0) {4:1 trade\\(certain)};
+    \only<2->{
+      \draw[catanred,dashed] (2.7,0) rectangle (3.7,4);
+      \fill[catanred!40] (2.7,0) rectangle (3.7,2.08);
+      \node[above,font=\scriptsize\bfseries] at (3.2,2.08) {2.1};
+      \node[font=\tiny,catanred] at (3.2,3.4) {4 if a 7};
+    }
+    \node[below,font=\scriptsize,align=center,visible on=<2->] at (3.2,0) {hold 8\\(on average)};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item<1-> A 4:1 trade made \emph{only} to escape the discard costs you 3
+          cards for certain.
+    \item<2-> Holding 8 cards costs about $0.52 \times 4 \approx 2.1$ cards on
+          average.
+    \item<3-> So the 4:1 trade is only worth it if the card you get is useful
+          \emph{now}: it completes a road or development card that you build
+          this turn.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Worked example: getting from 9 to 7}{You need one more \ore{} for a city next turn}
+  \begin{tikzpicture}
+    \node[font=\footnotesize\bfseries,anchor=east] at (-0.4,0) {Pass with 9};
+    \hand{0}
+    \node[font=\footnotesize,anchor=west,text width=6.5cm] at (4.5,0)
+      {52\% of the time: discard 4, the city is probably gone for two more rounds.};
+    \begin{scope}[visible on=<2->]
+      \node[font=\footnotesize\bfseries,anchor=east] at (-0.4,-1) {Build a road};
+      \hand{-1}
+      \xcard{3.5}{-1}\xcard{4}{-1}
+      \node[font=\footnotesize,anchor=west,text width=6.5cm] at (4.5,-1)
+        {7 cards, completely safe; still 2~\ore, 3~\wheat, 2~\sheep.};
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+      \node[font=\footnotesize\bfseries,anchor=east] at (-0.4,-2) {Buy a dev card};
+      \hand{-2}
+      \xcard{0.5}{-2}\xcard{2}{-2}\xcard{3}{-2}
+      \node[font=\footnotesize,anchor=west,text width=6.5cm] at (4.5,-2)
+        {6 cards, safe, but only 1~\ore{} left: two \ore{} away from the city.};
+    \end{scope}
+    \draw[catanwood,line width=2pt,rounded corners,visible on=<4->] (-2.6,-1.45) rectangle (11.2,-0.55);
+    \node[callout,visible on=<4->] at (4.5,-3.1) {The road wins: it sheds exactly the cards the city does not need.};
+  \end{tikzpicture}
+  \vspace{1mm}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[The general rule]
+    Shed the cards that are \emph{not} part of your next big purchase.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{When a big hand is worth the risk}
+  \begin{itemize}
+    \item<1-> \textbf{Shedding would cost more than holding.} The only way under
+          8 is a 4:1 bank trade for a card you have no use for: you pay 3 for
+          certain to avoid an expected loss of about 2. And since you choose
+          the discards, a seven takes your junk first.
+    \item<2-> \textbf{A surprise winning turn} (next slide).
+    \item<3-> \textbf{The opponents cannot roll a seven before you.} This never
+          happens, so forget it.
+  \end{itemize}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[The test is always the same comparison]
+    \emph{Expected loss of holding} (about half the discard) versus
+    \emph{certain loss of shedding} (what the trade or the build costs you in
+    progress toward your plan).
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{The surprise winning turn}{You are at 8\VP{} with 9 cards: a city and a settlement}
+  \centering
+  \begin{tikzpicture}
+    \node[fbox,text width=3cm] (now) at (0,0) {\textbf{Now}\\8\VP, 9 cards};
+    \node[fbox,text width=3.6cm,visible on=<2->] (show) at (4.8,1.1) {build the city now\\shows 9\VP};
+    \node[fbox,fill=catanred!15,text width=3.6cm,visible on=<2->] (stop) at (9.6,1.1) {every robber and trade\\embargo hits you};
+    \node[fbox,text width=3.6cm,visible on=<3->] (hold) at (4.8,-1.1) {hold all 9 cards\\(52\% gamble)};
+    \node[fbox,fill=catanwood!15,text width=3.6cm,visible on=<3->] (win) at (9.6,-1.1) {next turn: city +\\settlement = 10\VP, win};
+    \draw[catanarrow,visible on=<2->] (now) -- (show);
+    \draw[catanarrow,visible on=<2->] (show) -- (stop);
+    \draw[catanarrow,visible on=<3->] (now) -- (hold);
+    \draw[catanarrow,visible on=<3->] (hold) -- (win);
+  \end{tikzpicture}
+  \vspace{3mm}
+  \begin{uncoverenv}<4->
+  \begin{rulebox}[When to gamble]
+    Take the 52\% gamble only when showing 9\VP{} would almost certainly get
+    you stopped (more in Lecture~10).
+  \end{rulebox}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Hoarding for the perfect trade}
+  \begin{columns}[c]
+  \begin{column}{0.58\textwidth}
+  \begin{pitfall}[Waiting for gifts]
+    Some players collect 10 or 11 cards because they ``are waiting for someone
+    to offer \ore''. Your rival will never offer it: he sees your hand size and
+    knows what you are saving for.
+  \end{pitfall}
+  \begin{uncoverenv}<2->
+  Every round you wait is a 52\% risk of losing 5 cards. Trade with the bank,
+  build what you can, and stop waiting.
+  \end{uncoverenv}
+  \end{column}
+  \begin{column}{0.38\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {0,...,9} {
+      \pgfmathsetmacro{\xx}{mod(\i,5)*0.5}
+      \pgfmathsetmacro{\yy}{-floor(\i/5)*0.75}
+      \rcard{\xx}{\yy}{desert}{}
+    }
+    \node[font=\scriptsize] at (1,0.6) {10 cards, waiting for \ore};
+    \only<2->{\foreach \i in {0,...,4} { \pgfmathsetmacro{\xx}{\i*0.5} \xcard{\xx}{-0.75} }}
+    \node[callout,visible on=<2->] at (1,-1.6) {52\% every round:\\lose 5};
+  \end{tikzpicture}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Measuring robber damage}
+\partslide{Measuring robber damage}{Pips times units}
+
+\begin{frame}{Cards blocked per round}{The tools from Lecture~1}
+  \begin{columns}[T]
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> A hex with $p$ pips produces on one roll with probability
+          $\tfrac{p}{36}$.
+    \item<2-> Four players: a round is 4 rolls, so a settlement collects
+          $\tfrac{4p}{36} = \tfrac{p}{9}$ cards per round.
+    \item<3-> A city collects twice as much: settlement $=1$ unit, city $=2$ units.
+  \end{itemize}
+  \centering
+  \begin{tikzpicture}[x=0.95cm,y=1.15cm]
+    \draw[->] (0.3,0) -- (5.8,0);
+    \draw[->] (0.3,0) -- (0.3,1.3);
+    \node[font=\tiny,anchor=south west] at (0.35,1.15) {cards / round};
+    \foreach \yy in {0.5,1.0} { \node[left,font=\tiny] at (0.3,\yy) {\yy}; \draw (0.25,\yy) -- (0.3,\yy); }
+    \foreach \p/\t in {1/{2,12},2/{3,11},3/{4,10},4/{5,9},5/{6,8}} {
+      \fill[catanblue!70,visible on=<2->] (\p-0.35,0) rectangle (\p,\p/9);
+      \fill[catanaccent,visible on=<3->] (\p,0) rectangle (\p+0.35,2*\p/9);
+      \node[below,font=\tiny] at (\p,0) {\t};
+    }
+    \fill[catanblue!70,visible on=<2->] (2.3,1.2) rectangle (2.5,1.28);
+    \node[font=\tiny,anchor=west,visible on=<2->] at (2.5,1.24) {settlement};
+    \fill[catanaccent,visible on=<3->] (3.9,1.2) rectangle (4.1,1.28);
+    \node[font=\tiny,anchor=west,visible on=<3->] at (4.1,1.24) {city};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[The robber damage formula]
+    \[ \text{blocked per round} = \frac{\text{pips} \times \text{units}}{9} \]
+    Example: a city on a \tok{6} blocks $\tfrac{5 \times 2}{9} \approx 1.1$
+    cards per round.
+  \end{keyidea}
+  \end{uncoverenv}
+  \begin{uncoverenv}<5->
+  \begin{rulebox}[Three-player game]
+    A round is 3 rolls: divide by 12 instead of 9.
+  \end{rulebox}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Cards blocked in total}{How long does the robber stay?}
+  \centering
+  \begin{tikzpicture}
+    \node[fbox,fill=catanaccent!20] (p) at (0,0) {robber\\placed};
+    \foreach \i in {1,...,5} {
+      \node[fbox,minimum width=1cm,visible on=<2->] (r\i) at (1.2+\i*1.35,0) {roll\\not 7};
+      \node[font=\scriptsize,below,visible on=<3->] at (1.2+\i*1.35,-0.5) {$\tfrac{p}{30}$};
+    }
+    \node[fbox,fill=catanaccent!20,visible on=<2->] (n) at (9.6,0) {next\\7};
+    \draw[catanarrowthin,visible on=<2->] (p) -- (r1);
+    \draw[catanarrowthin,visible on=<2->] (r5) -- (n);
+    \draw[black!60,visible on=<2->] (2.0,0.65) -- (9.1,0.65);
+    \node[font=\scriptsize,above,visible on=<2->] at (5.25,0.65) {on average 5 non-seven rolls};
+  \end{tikzpicture}
+  \vspace{2mm}
+  \begin{itemize}
+    \item<3-> On each of those rolls the hex produces with probability
+          $\tfrac{p}{30}$ (the seven is already excluded).
+    \item<4-> Expected total: $5 \times \tfrac{p}{30} = \tfrac{p}{6}$ cards per
+          unit. A city on a \tok{6} or \tok{8}: $\tfrac{5 \times 2}{6}
+          \approx 1.7$ cards from one placement.
+    \item<5-> Knights shorten the stay, so $\tfrac{p}{6}$ is an upper estimate.
+          For \emph{comparing} hexes the per-round number is enough: the
+          ranking is the same.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Worked example: you rolled a seven}{Where does the robber go?}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{1}{-1}{ore}{5}
+    \catanhex{0}{0}{wheat}{8}
+    \catanhex{0}{-1}{wood}{9}
+    \catanhex{1}{0}{sheep}{10}
+    \catanhex{-1}{0}{brick}{5}
+    \catanhex{0}{1}{ore}{11}
+    \catanhex{-1}{1}{wood}{4}
+    \catanlabel{1}{-1}{A}
+    \catanlabel{0}{0}{B}
+    \catanlabel{0}{-1}{C}
+    \catanlabel{1}{0}{D}
+    \catanlabel{-1}{0}{E}
+    \catanlabel{0}{1}{F}
+    \catanlabel{-1}{1}{G}
+    \only<2->{\roadat{0}{0}{0}{catanred}\roadat{1}{-1}{4}{catanred}
+      \cityat{0}{0}{1}{catanred}\settlementat{1}{-1}{5}{catanred}}
+    \only<3->{\roadat{0}{0}{4}{catanorange}\settlementat{0}{0}{5}{catanorange}}
+    \only<4->{\roadat{0}{0}{2}{catanblue}\settlementat{0}{0}{3}{catanblue}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> You are blue and just rolled a 7.
+    \item<2-> \textcolor{catanred}{\textbf{Rival}}: a city on top of B
+          (touches A, B, C) and a settlement below A (touches A, D).
+    \item<3-> \textcolor{catanorange}{\textbf{Orange}}: a settlement right
+          below B (touches B, D, F).
+    \item<4-> \textcolor{catanblue}{\textbf{You}}: a settlement left below B
+          (touches B, E, G).
+    \item<5-> Seven candidates: pips $\times$ units $/\,9$ for each.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Trying every hex}{Cards blocked per round}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{1}{-1}{ore}{5}
+    \catanhex{0}{0}{wheat}{8}
+    \catanhex{0}{-1}{wood}{9}
+    \catanhex{1}{0}{sheep}{10}
+    \catanhex{-1}{0}{brick}{5}
+    \catanhex{0}{1}{ore}{11}
+    \catanhex{-1}{1}{wood}{4}
+    \catanlabel{1}{-1}{A}
+    \catanlabel{0}{0}{B}
+    \catanlabel{0}{-1}{C}
+    \catanlabel{1}{0}{D}
+    \catanlabel{-1}{0}{E}
+    \catanlabel{0}{1}{F}
+    \catanlabel{-1}{1}{G}
+    \roadat{0}{0}{0}{catanred}\roadat{1}{-1}{4}{catanred}
+    \roadat{0}{0}{4}{catanorange}\roadat{0}{0}{2}{catanblue}
+    \cityat{0}{0}{1}{catanred}\settlementat{1}{-1}{5}{catanred}
+    \settlementat{0}{0}{5}{catanorange}\settlementat{0}{0}{3}{catanblue}
+    \only<1| handout:0>{\highlighthex{0}{0}{catanaccent}\robberat{0}{0}}
+    \only<2| handout:0>{\highlighthex{0}{-1}{catanaccent}\robberat{0}{-1}}
+    \only<3| handout:0>{\highlighthex{1}{0}{catanaccent}\robberat{1}{0}}
+    \only<4| handout:0>{\highlighthex{-1}{0}{catanaccent}\robberat{-1}{0}}
+    \only<5| handout:0>{\highlighthex{0}{1}{catanaccent}\robberat{0}{1}}
+    \only<6| handout:0>{\highlighthex{-1}{1}{catanaccent}\robberat{-1}{1}}
+    \only<7->{\highlighthex{1}{-1}{catanwood}\robberat{1}{-1}}
+    \node[callout,visible on=<7->] (best) at (2.9,2.3) {best!};
+    \draw[catanarrowthin,visible on=<7->] (best) -- (\hexcenter{1}{-1});
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \footnotesize
+  \begin{itemize}
+    \item<1-> \textbf{B} \tok{8} (5 pips): rival city 2 $\to$ \textcolor{catanred}{1.11};
+          orange \textcolor{catanorange}{0.56}; \alert{you 0.56}
+    \item<2-> \textbf{C} \tok{9} (4): rival city 2 $\to$ \textcolor{catanred}{0.89}
+    \item<3-> \textbf{D} \tok{10} (3): rival \textcolor{catanred}{0.33}; orange \textcolor{catanorange}{0.33}
+    \item<4-> \textbf{E} \tok{5} (4): only \alert{you 0.44}
+    \item<5-> \textbf{F} \tok{11} (2): only orange \textcolor{catanorange}{0.22}
+    \item<6-> \textbf{G} \tok{4} (3): only \alert{you 0.33}
+    \item<7-> \textbf{A} \tok{5} (4): rival city $+$ settlement $=3$ units
+          $\to \tfrac{4 \times 3}{9} \approx$ \textcolor{catanred}{\textbf{1.33}}; nobody else
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The damage table}
+  \centering\small
+  \begin{tabular}{llcccccc}
+    \toprule
+    & Hex & Pips & Rival units & Rival loses & Orange loses & You lose & Steal from \\
+    \midrule
+    \rowcolor{catanwood!15} A & \ore{} 5 & 4 & 3 & \textbf{1.33} & 0 & 0 & rival only \\
+    B & \wheat{} 8 & 5 & 2 & 1.11 & 0.56 & 0.56 & rival or orange \\
+    C & \wood{} 9  & 4 & 2 & 0.89 & 0 & 0 & rival only \\
+    D & \sheep{} 10 & 3 & 1 & 0.33 & 0.33 & 0 & rival or orange \\
+    E & \brick{} 5 & 4 & 0 & 0 & 0 & 0.44 & nobody \\
+    F & \ore{} 11 & 2 & 0 & 0 & 0.22 & 0 & orange \\
+    G & \wood{} 4 & 3 & 0 & 0 & 0 & 0.33 & nobody \\
+    \bottomrule
+  \end{tabular}
+  \vspace{3mm}
+  \begin{itemize}
+    \item<2-> \textbf{A wins}: the most damage to your rival, nothing to you, and the steal can only hit him.
+    \item<3-> And A is \emph{his only \ore}: without \ore{} he can build no cities and buy no development cards.
+    \item<4-> B is tempting (the big \tok{8}, his city), but it blocks you and orange as well.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Robbing the biggest number}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.85]
+    \catanhex{0}{0}{wheat}{8}
+    \catanhex{2}{0}{ore}{5}
+    \settlementat{0}{0}{1}{catanred}\settlementat{0}{0}{3}{catanblue}\settlementat{0}{0}{5}{catanorange}
+    \cityat{2}{0}{1}{catanred}
+    \node[font=\scriptsize,align=center] at (0,-1.4) {5 pips, shared\\rival loses 0.56};
+    \node[font=\scriptsize,align=center] at (3.46,-1.4) {4 pips, his alone\\rival loses 0.89};
+    \only<2->{\robberat{2}{0}\highlighthex{2}{0}{catanwood}}
+    \only<1| handout:0>{\robberat{0}{0}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{pitfall}[The visible 6 or 8]
+    Many players simply put the robber on the most visible \tok{6} or \tok{8}.
+    That number is often shared with you or with a harmless third player.
+  \end{pitfall}
+  \begin{uncoverenv}<2->
+  \begin{keyidea}
+    Do the table in your head: pips $\times$ units, for each player, for each
+    candidate hex. A smaller hex where only your rival sits may hurt him more.
+  \end{keyidea}
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Whom to rob}
+\partslide{Whom to rob and what to block}{How much is not the same as whom}
+
+\begin{frame}{Target the leader}{Cards taken from players behind you help the leader}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=0.3cm]
+    \draw (0.4,0) -- (4.6,0);
+    \foreach \x/\v/\h/\c/\n in {1/7/2/catanred/Rival,2/6/0/catanorange/Orange,3/5/0/catanblue/You,4/4/0/catanwhite/White} {
+      \fill[\c,draw=black!60] (\x-0.3,0) rectangle (\x+0.3,\v);
+      \node[below,font=\scriptsize] at (\x,0) {\n};
+      \node[font=\tiny] at (\x,\v-0.5) {\v};
+    }
+    \draw[catanred,dashed,fill=catanred!20,visible on=<2->] (0.7,7) rectangle (1.3,9);
+    \node[font=\tiny,visible on=<2->] at (1,8) {?};
+    \node[callout,visible on=<2->] (h) at (3.1,10) {3 dev cards bought,\\1 played: maybe 1--2 VP};
+    \draw[catanarrowthin,visible on=<2->] (h) -- (1.35,8.3);
+    \node[font=\scriptsize,gray] at (2.5,-2.4) {visible VP (+ hidden estimate)};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \small
+  \begin{itemize}
+    \item<1-> Default target: the player most likely to win next. Count
+          settlements, cities, Longest Road, Largest Army.
+    \item<2-> Add hidden VP cards: many development cards bought, few played
+          may mean one or two (Lecture~7).
+    \item<3-> Nine times out of ten, that is your rival.
+    \item<4-> Exception: if he is far behind for once, do not rob him out of
+          habit. Rob the leader, even your partner.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Block what is scarce for him}{Cards are not all worth the same}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.3]
+    \foreach \res/\n/\lab [count=\row] in {wood/4/wood,sheep/4/sheep,wheat/4/wheat,brick/3/brick,ore/3/ore} {
+      \begin{scope}[shift={(0,-2.1*\row)}]
+        \foreach \i in {1,...,\n} { \catanhexplain{\i}{0}{\res} }
+        \node[font=\scriptsize,anchor=west] at (8.8,0) {\n\ \lab};
+      \end{scope}
+    }
+    \draw[catanaccent,line width=1.5pt,rounded corners] (0.4,-7.25) rectangle (13.5,-11.6);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  Look for:
+  \begin{itemize}
+    \item<1-> his \emph{only} source of a resource (one \ore{} hex: blocked $=$ crippled; three \wood{} hexes: he barely notices);
+    \item<2-> the resource of his current plan: \ore{} and \wheat{} for cities,
+          \wood{} and \brick{} for Longest Road or a new settlement;
+    \item<3-> a resource scarce on the whole board: only 3 \ore{} and 3
+          \brick{} hexes exist. If two have bad numbers, the good one is gold.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Raw damage versus bottleneck}{Score: rival 7\VP, orange 6\VP, you 5\VP, white 4\VP. The robber is on the desert.}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.72]
+    \catanhex{0}{0}{brick}{4}
+    \catanhex{1}{0}{wheat}{6}
+    \catanhex{2}{0}{ore}{5}
+    \catanhex{0}{1}{sheep}{9}
+    \catanhexplain{-1}{1}{desert}
+    \catanhex{1}{1}{wood}{10}
+    \catanlabel{0}{0}{A}
+    \catanlabel{1}{0}{B}
+    \catanlabel{0}{1}{C}
+    \catanlabel{-1}{1}{D}
+    \catanlabel{1}{1}{E}
+    \roadat{0}{0}{4}{catanred}
+    \roadat{0}{1}{2}{catanred}
+    \settlementat{0}{0}{5}{catanred}
+    \cityat{1}{0}{1}{catanorange}
+    \settlementat{1}{0}{5}{catanwhite}
+    \settlementat{2}{0}{0}{catanblue}
+    \spotat{0}{1}{3}{?}
+    \only<1| handout:0>{\robberat{-1}{1}}
+    \only<2| handout:0>{\robberat{1}{0}\highlighthex{1}{0}{catanaccent}}
+    \only<3| handout:0>{\robberat{0}{1}\highlighthex{0}{1}{catanaccent}}
+    \only<4| handout:0>{\robberat{1}{1}\highlighthex{1}{1}{catanaccent}}
+    \only<5->{\robberat{0}{0}\highlighthex{0}{0}{catanwood}}
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \footnotesize
+  Rival's settlement touches A, B, C. His roads point at an open spot (?), and he needs \brick.
+  \begin{itemize}
+    \item<2-> \textbf{B} \tok{6}: rival 0.56, orange 1.11, white 0.56. Most damage in total, mostly on orange.
+    \item<3-> \textbf{C} \tok{9}: rival 0.44. Most damage to him alone.
+    \item<4-> \textbf{E} \tok{10}: white 0.33. Hurts the last player.
+    \item<5-> \textbf{A} \tok{4}: rival 0.33. Least raw damage, but his \emph{only} \brick.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Verdict: block A}{A 0.33-card block turned into a stalled plan}
+  \begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+  \centering\scriptsize
+  \begin{tabular}{llcccl}
+    \toprule
+    & Hex & Rival & Orange & White & Note \\
+    \midrule
+    \rowcolor{catanwood!15} A & \brick{} 4 & 0.33 & 0 & 0 & only \brick \\
+    B & \wheat{} 6 & 0.56 & 1.11 & 0.56 & most total \\
+    C & \sheep{} 9 & 0.44 & 0 & 0 & most on rival \\
+    E & \wood{} 10 & 0 & 0 & 0.33 & last player \\
+    \bottomrule
+  \end{tabular}
+  \end{column}
+  \begin{column}{0.4\textwidth}
+  \begin{itemize}
+    \item<1-> Your rival is in the middle of a plan that needs \brick.
+    \item<2-> A is his only \brick, and the rest of the table can refuse to
+          trade him \brick{} (Lecture~5).
+    \item<3-> Steal from him either way: A, B and C all let you.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+  \vspace{3mm}
+  \begin{uncoverenv}<4->
+  \begin{keyidea}[Bottleneck beats raw damage]
+    Hit the resource that stops his \emph{current plan}, not the hex with the
+    most pips.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Steal versus deny}{The robber gives you two weapons}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.8cm,y=0.4cm]
+    \draw (0.4,0) -- (5.6,0);
+    \node[font=\scriptsize\bfseries] at (1.5,8.3) {before};
+    \node[font=\scriptsize\bfseries] at (4.5,8.3) {after the steal};
+    \fill[catanblue!80] (0.7,0) rectangle (1.3,5); \node[below,font=\scriptsize] at (1,0) {you};
+    \fill[catanred!80] (1.7,0) rectangle (2.3,6); \node[below,font=\scriptsize] at (2,0) {rival};
+    \node[font=\tiny] at (1,5.5) {5}; \node[font=\tiny] at (2,6.5) {6};
+    \only<2->{
+      \fill[catanblue!80] (3.7,0) rectangle (4.3,6); \node[font=\tiny] at (4,6.5) {6};
+      \fill[catanred!80] (4.7,0) rectangle (5.3,5); \node[font=\tiny] at (5,5.5) {5};
+    }
+    \node[below,font=\scriptsize] at (4,0) {you};
+    \node[below,font=\scriptsize] at (5,0) {rival};
+    \draw[catanarrowthin,visible on=<2->] (2.4,6) to[bend left=20] (3.6,6);
+    \node[callout,visible on=<3->] at (3,-2.2) {gap: $-1 \to +1$ $=$ a 2-card swing};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> \textbf{Block}: production denied over the next round or two,
+          typically 0.5--1.7 cards per round.
+    \item<2-> \textbf{Steal}: one random card right now. He loses one and you
+          gain one.
+    \item<3-> The steal is often worth as much as the block.
+    \item<4-> So never place the robber where you cannot steal from the
+          player you want to hurt (unless the block is huge).
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tilt the odds of the steal}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[seat,fill=catanred!80,text=white,minimum size=1.1cm] at (0,0) {Rival};
+    \foreach \x/\r/\l in {-0.75/ore/O,-0.25/ore/O,0.25/wheat/W,0.75/sheep/S} { \rcard{\x}{-1.1}{\r}{\l} }
+    \node[font=\scriptsize,align=center] at (0,-1.85) {two \ore{} hexes, saving for a city};
+    \node[callout,visible on=<2->] at (0,1.1) {75\% \ore{} or \wheat};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{itemize}
+    \item<1-> What you steal is random, but players hold what they produce and
+          what they are saving for.
+    \item<2-> Your rival sits on two \ore{} hexes and collects for a city: a steal
+          is likely \ore{} or \wheat. It hurts him and probably helps you.
+    \item<3-> Two players on the hex? Steal from the one whose hand more likely
+          holds what you need, provided that player is also a reasonable
+          target.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Do not hand the thief his card}
+  \begin{columns}[c]
+  \begin{column}{0.36\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \rcard{-0.5}{0}{ore}{O}\rcard{0}{0}{ore}{O}\rcard{0.5}{0}{sheep}{S}
+    \node[font=\scriptsize,align=center] at (0,-0.75) {your hand};
+    \node[callout,visible on=<2->] at (0,0.9) {67\% \ore{} for the thief};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.6\textwidth}
+  \begin{versusrival}
+    Your rival is probably tracking what you hold (Lecture~9). When he robs you,
+    he usually knows which card he is likely to get. Make it harder:
+    \begin{itemize}
+      \item when you are close to a build, build it;
+      \item do not end your turn with exactly the one card he needs most in a
+            small hand.
+    \end{itemize}
+    A hand of three cards where two are \ore{} is a gift to the thief.
+  \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Keeping the robber away}
+\partslide{Keeping the robber away}{Be a less attractive target}
+
+\begin{frame}{Do not look like the leader}{The table judges the leader by what it sees}
+  \begin{columns}[c]
+  \begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[x=1.3cm,y=0.42cm]
+    \draw (0.4,0) -- (2.6,0);
+    \fill[catanred!80,draw=black!60] (0.7,0) rectangle (1.3,7);
+    \node[font=\tiny,white] at (1,6.4) {7};
+    \fill[catanblue!80,draw=black!60] (1.7,0) rectangle (2.3,5);
+    \node[font=\tiny,white] at (2,4.4) {5};
+    \draw[catanblue,dashed,fill=catanblue!15,visible on=<2->] (1.7,5) rectangle (2.3,7);
+    \node[font=\tiny,visible on=<2->] at (2,6) {+2?};
+    \node[below,font=\scriptsize] at (1,0) {rival};
+    \node[below,font=\scriptsize] at (2,0) {you};
+    \node[callout,visible on=<3->] (r) at (1,9.3) {robber goes here};
+    \draw[catanarrowthin,visible on=<3->] (r) -- (1,7.2);
+    \node[font=\scriptsize,gray,visible on=<2->] at (1.5,-2) {dashed: VP cards in hand};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<1-> ``The leader'' $=$ visible points, big hands, cities on red numbers.
+    \item<2-> Victory points in your hand (development cards) are invisible.
+    \item<3-> Build quietly: a development card here, a city there, rather than
+          a flashy third settlement on a \tok{6}.
+    \item<3-> If he is visibly ahead, he collects the robber all game. Exactly
+          what you want.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The 6/8 robber magnet: spread production}{The best hexes are the ones the robber visits most}
+  \begin{columns}[c]
+  \begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}[x=0.42cm]
+    \node[font=\scriptsize\bfseries,anchor=west] at (0,0.75) {12 pips on two hexes};
+    \fill[catanwheat] (0,0) rectangle (6,0.5); \fill[catanore] (6,0) rectangle (12,0.5);
+    \draw (0,0) rectangle (12,0.5);
+    \only<2->{\fill[black!70,opacity=0.6] (0,0) rectangle (6,0.5);
+      \node[font=\scriptsize,catanred,anchor=west] at (12.2,0.25) {$-50\%$};}
+    \begin{scope}[yshift=-1.6cm]
+      \node[font=\scriptsize\bfseries,anchor=west,visible on=<3->] at (0,0.75) {12 pips on five hexes};
+      \only<3->{
+        \fill[catanwheat] (0,0) rectangle (3,0.5); \fill[catanore] (3,0) rectangle (6,0.5);
+        \fill[catanwood] (6,0) rectangle (8.5,0.5); \fill[catanbrick] (8.5,0) rectangle (10.5,0.5);
+        \fill[catansheep] (10.5,0) rectangle (12,0.5);
+        \draw (0,0) rectangle (12,0.5);
+        \foreach \x in {3,6,8.5,10.5} { \draw (\x,0) -- (\x,0.5); }
+      }
+      \only<4->{\fill[black!70,opacity=0.6] (0,0) rectangle (3,0.5);
+        \node[font=\scriptsize,catanwood,anchor=west] at (12.2,0.25) {$-25\%$};}
+    \end{scope}
+    \node[font=\scriptsize,gray] at (6,-2.3) {dark: the hex under the robber};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+  \begin{itemize}
+    \item<1-> A \tok{6} or \tok{8} with your city is the first thing every
+          opponent looks at on a seven.
+    \item<2-> If all your production comes from one or two such hexes, one
+          placement takes away half your income.
+    \item<3-> Twelve pips spread over five hexes is more robust: no single block
+          is a disaster.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The 6/8 robber magnet: share your best hex}
+  \centering
+  \begin{tikzpicture}[scale=0.85]
+    \catanhex{0}{0}{wheat}{6}
+    \cityat{0}{0}{1}{catanblue}
+    \node[font=\scriptsize\bfseries,align=center] at (0,-1.45) {only you};
+    \only<2->{\draw[catanred,line width=1.2pt] (0,0) circle (1.15) (0,0) circle (0.8);
+      \draw[catanred,line width=1.2pt] (-1.35,0) -- (1.35,0) (0,-1.35) -- (0,1.35);}
+    \node[font=\scriptsize,catanred,visible on=<2->] at (0,-1.9) {a bullseye};
+    \begin{scope}[xshift=4.5cm]
+      \catanhex{0}{0}{wheat}{6}
+      \cityat{0}{0}{1}{catanblue}\settlementat{0}{0}{4}{catanred}
+      \node[font=\scriptsize\bfseries,align=center] at (0,-1.45) {shared with your rival};
+      \node[font=\scriptsize,visible on=<3->,align=center] at (0,-2.0) {he will not rob it:\\it hurts him too};
+    \end{scope}
+    \begin{scope}[xshift=9cm]
+      \catanhex{0}{0}{wheat}{6}
+      \cityat{0}{0}{1}{catanblue}\settlementat{0}{0}{4}{catanwhite}
+      \node[font=\scriptsize\bfseries,align=center] at (0,-1.45) {shared with the weakest};
+      \node[font=\scriptsize,visible on=<4->,align=center] at (0,-2.0) {rarely targeted\\by anyone};
+    \end{scope}
+  \end{tikzpicture}
+  \vspace{1mm}
+  \begin{uncoverenv}<5->
+  \begin{keyidea}[Robber exposure]
+    For each of your hexes ask: ``If I were my rival, would I put the robber
+    here?'' Yes when it has many pips, many of your units and none of his.
+    Keep that list short.
+  \end{keyidea}
+  \end{uncoverenv}
+\end{frame}
+
+\begin{frame}{Knights: your get-out-of-jail card}{Preview of Lecture~7}
+  \begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \catanhex{0}{0}{wheat}{8}
+    \catanhex{1}{0}{sheep}{10}
+    \catanhex{2}{0}{ore}{6}
+    \settlementat{0}{0}{3}{catanblue}
+    \cityat{2}{0}{0}{catanred}
+    \only<1| handout:0>{\robberat{0}{0}}
+    \only<2->{\robberat{2}{0}}
+    \draw[catanarrow,visible on=<2->] (\hexcenter{0}{0}) to[bend left=50] node[above,font=\scriptsize,fill=white,inner sep=1pt] {knight} (\hexcenter{2}{0});
+    \node[callout,visible on=<3->] (rl) at (-0.4,-1.95) {roll an 8:\\your hex produces};
+    \draw[catanarrowthin,visible on=<3->] (rl) -- (\cornerpt{0}{0}{4});
+    \node[callout,visible on=<2->] at (3.46,-1.95) {+ steal\\a card};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+  \begin{enumerate}
+    \item<1-> The robber sits on your \tok{8} at the start of your turn.
+    \item<2-> \emph{Before} rolling, play a knight: move the robber onto your
+          rival's best hex and steal from him, exactly as on a seven.
+    \item<3-> Now roll: your \tok{8} can produce on this very roll.
+  \end{enumerate}
+  \begin{uncoverenv}<3->
+  \small One knight in hand is the best insurance against the robber.
+  \end{uncoverenv}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The desert: the neutral spot}
+  \begin{columns}[c]
+  \begin{column}{0.3\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \catanhexplain{0}{0}{desert}
+    \robberat{0}{0}
+    \node[font=\scriptsize,align=center] at (0,-1.5) {blocks nobody\\steals nothing};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.66\textwidth}
+  The robber starts on the desert, and you may move it back there. Usually a
+  wasted seven, but reasonable when:
+  \begin{itemize}
+    \item<2-> every productive hex would hurt you or an ally as much as your
+          rival, and you just want the robber off your own hex;
+    \item<3-> very early, with even scores, when you do not want to start a feud
+          over a 0.3-card block;
+    \item<4-> you want to free a hex your rival is \emph{not} on, so everyone else
+          has full production for a big round of trading.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Being nice with the robber}
+  \begin{pitfall}[``I don't want to be mean'']
+    Putting the robber on the desert out of kindness is a gift to the leader.
+    Your rival will not return the favour.
+  \end{pitfall}
+  \begin{uncoverenv}<2->
+  \begin{versusrival}
+    If he is ahead, hit him. It is part of the game, and he knows it.
+  \end{versusrival}
+  \end{uncoverenv}
+\end{frame}
+
+% =====================================================================
+\section{Politics}
+\partslide{The politics of the robber}{People remember who robbed them}
+
+\begin{frame}{Retaliation}{Most players rob whoever robbed them last}
+  \begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \node[seat,fill=catanblue!80,text=white] (you) at (0,-1.6) {You};
+    \node[seat,fill=catanorange!80] (or) at (-1.8,0) {Orange};
+    \node[seat,fill=catanred!80,text=white] (rival) at (0,1.6) {Rival};
+    \node[seat,fill=catanwhite] (wh) at (1.8,0) {White};
+    \draw[catanarrow,visible on=<2->] (you) to[bend left=12] node[left,font=\scriptsize] {rob} (rival);
+    \draw[catanarrow,catanred,visible on=<3->] (rival) to[bend left=12] node[right,font=\scriptsize] {back} (you);
+    \draw[catanarrow,visible on=<4->] (you) to[bend right=15] (wh);
+    \draw[catanarrow,catanred!50!black,visible on=<5->] (wh) to[bend right=15] (you);
+    \node[callout,visible on=<5->] at (0,2.55) {ha ha};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.5\textwidth}
+  \begin{itemize}
+    \item<1-> Not rational (the target should be the leader), but human.
+    \item<2-3> Rob your rival and expect his next robber on you.
+    \item<3-> Acceptable when he leads; not worth it for a 0.3-card block.
+    \item<4-> Rob a third player who is not leading and you make an enemy
+          who robs \emph{you} back\ldots
+    \item<5-> \ldots{} while your rival laughs.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Let the table gang up on him}
+  \begin{columns}[c]
+  \begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95]
+    \node[seat,fill=catanblue!80,text=white] (you) at (0,-1.6) {You};
+    \node[seat,fill=catanorange!80] (or) at (-1.8,0) {Orange};
+    \node[seat,fill=catanred!80,text=white] (rival) at (0,1.6) {Rival};
+    \node[seat,fill=catanwhite] (wh) at (1.8,0) {White};
+    \draw[catanarrow,visible on=<2->] (or) -- (rival);
+    \draw[catanarrow,visible on=<3->] (wh) -- (rival);
+    \draw[catanarrow,visible on=<4->] (you) -- (rival);
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+  \begin{itemize}
+    \item<1-> Best outcome: \emph{everyone} robs your rival. That happens when the
+          whole table sees him as the leader.
+    \item<2-> Help, honestly and without whining: ``He's on 7 with a city on an
+          8. Someone has to slow him down.''
+    \item<3-> Say it when \emph{another} player is about to move the robber.
+          When you move it, it sounds like an excuse.
+    \item<4-> More on table talk in Lecture~9.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Do not become the obvious second target}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i/\c in {0/catanred,1/catanblue,2/catanred,3/catanblue} {
+      \node[seat,minimum size=0.7cm,fill=\c!80,text=white,font=\tiny] at (\i*0.95,0) {\ifnum\i=1 you\else\ifnum\i=3 you\else rival\fi\fi};
+    }
+    \node[font=\scriptsize] at (1.4,-0.75) {robber after robber\ldots};
+    \only<2->{
+      \foreach \i in {0,...,3} {
+        \node[seat,minimum size=0.7cm,fill=catanred!80,text=white,font=\tiny] at (\i*0.95,-1.7) {rival};
+      }
+      \node[font=\scriptsize] at (1.4,-2.45) {\ldots what you want};
+    }
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{versusrival}
+    Clearly second? The table will alternate: one robber on him, one on you.
+    Two ways out:
+    \begin{itemize}
+      \item keep your visible point count modest (development cards);
+      \item when you move the robber, always hit him, never the third players.
+    \end{itemize}
+    You earn the reputation of ``the one keeping him in check'', and the
+    others are less likely to rob you.
+  \end{versusrival}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Choosing the victim on a shared hex}
+  \begin{columns}[c]
+  \begin{column}{0.4\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.9]
+    \catanhex{0}{0}{ore}{9}
+    \settlementat{0}{0}{1}{catanred}\settlementat{0}{0}{4}{catanorange}
+    \robberat{0}{0}
+    \node[font=\scriptsize,anchor=west] at (0.25,1.3) {rival: 2 cards};
+    \node[font=\scriptsize,anchor=west] at (0.25,-1.3) {orange: 9 cards};
+  \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.56\textwidth}
+  \begin{itemize}
+    \item<1-> Two opponents touch the hex you block: you pick whom to steal from.
+    \item<2-> Default: the leader.
+    \item<3-> But if the leader holds one or two cards and the other player has a
+          big hand, the big hand is more likely to give a useful card.
+    \item<4-> Weigh what you gain against whom you anger. Usually the leader is
+          still right.
+  \end{itemize}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Wrap-up}
+
+\begin{frame}{Homework}
+  \begin{practice}
+  \begin{itemize}
+    \item \textbf{Count before you pass.} Every turn, count your cards before
+          ``done''. Note how often you ended a turn with 8+ cards and how many
+          you discarded this week. Target: zero discards.
+    \item \textbf{Do the damage table.} Each time you move the robber, compute
+          pips $\times$ units for your rival on the top two or three hexes. After
+          the game, note one placement you are proud of and one you would change.
+    \item \textbf{Watch his hand size.} Note every turn he ends with 8+ cards and
+          what he built next turn.
+    \item \textbf{Exposure check.} After setup, list your hexes a rational
+          opponent would rob. Was the robber on them? How often?
+    \item \textbf{One knight in reserve} for when the robber lands on your best hex.
+  \end{itemize}
+  \end{practice}
+\end{frame}
+
+\begin{frame}{Summary (1/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item A 7 comes on one roll in six: expect 10--13 sevens per game.
+    \item A seven before your next turn: about 42\% from the three opponents,
+          about 52\% including your own roll.
+    \item With 8 or more cards you discard half, rounded down, and you choose
+          which. Holding 7 is safe; 8 is the worst (lose 4, keep 4).
+    \item Spend before you pass: shed the cards not part of your next big
+          purchase, with a road, a development card or a trade.
+    \item A 4:1 bank trade just to get under 8 costs 3 cards for sure; holding
+          costs about 2 on average. Shed only if the result is useful.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+\begin{frame}{Summary (2/2)}
+  \begin{summarybox}
+  \begin{itemize}
+    \item Robber damage: pips $\times$ units $/\,9$ cards per round (city $=2$
+          units), about pips $\times$ units $/\,6$ in total until the next seven.
+    \item Rob the leader; block his only or most needed resource; make sure you
+          can steal from him.
+    \item Stay off the radar: spread production, share your best hex, keep
+          visible points modest, hold a knight.
+    \item The desert is neutral, rarely right when your rival leads.
+    \item Robbery is remembered: hit the leader consistently and let the table
+          gang up on him.
+  \end{itemize}
+  \end{summarybox}
+\end{frame}
+
+% =====================================================================
+\partslide{Quiz}{20 questions -- answers at the end}
+
+\begin{frame}{Quiz (1/8)}
+  \small
+  \begin{quiz}{1}
+    \item What is the probability of rolling a 7 on a single roll of two dice?
+    \begin{choices}
+      \item $\frac{1}{12}$ \quad (b) $\frac{5}{36}$ \quad (c) $\frac{1}{6}$ \quad (d) $\frac{7}{36}$
+    \end{choices}
+    \item In a four-player game, what is the probability that at least one of
+          your three opponents rolls a 7 between the end of your turn and the
+          start of your next turn?
+    \begin{choices}
+      \item about 17\% \quad (b) about 42\% \quad (c) about 50\% \quad (d) about 58\%
+    \end{choices}
+    \item You end your turn with cards you intend to spend next turn. Compute
+          the probability that a 7 is rolled before you can spend them in a
+          four-player game, and explain why the number of rolls you use is
+          not three.
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (2/8)}
+  \small
+  \begin{quiz}{4}
+    \item A 7 is rolled and you hold exactly 7 cards. How many do you discard?
+    \begin{choices}
+      \item 0 \quad (b) 3 \quad (c) 4 \quad (d) 7
+    \end{choices}
+    \item How many cards does a player discard on a 7 when holding 8, 9, 10 and
+          13 cards respectively?
+    \item Which hand size loses the largest \emph{fraction} of its cards on a 7?
+    \begin{choices}
+      \item 7 \quad (b) 8 \quad (c) 9 \quad (d) 11
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (3/8)}
+  \small
+  \begin{quiz}{7}
+    \item At the end of your main phase you hold 9 cards, including one \wood{}
+          and one \brick. You are saving for a city and need one more \ore.
+          What is usually best?
+    \begin{choices}
+      \item Pass and hope no 7 comes.
+      \item Build a road with the \wood{} and \brick, leaving 7 cards.
+      \item Trade four cards 4:1 to the bank for a \sheep{} you do not need.
+      \item Buy a development card, even though it uses an \ore.
+    \end{choices}
+    \item When you have to discard on a 7, who chooses which cards are
+          discarded, and how should you use that choice?
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (4/8)}
+  \small
+  \begin{quiz}{9}
+    \item You end your turn holding 10 cards and keep them until your next
+          turn. Using the four-roll probability, how many cards should you
+          expect to lose to the discard rule, on average?
+    \item You hold 8 cards and consider a 4:1 bank trade solely to get under 8.
+          Which statement is correct?
+    \begin{choices}
+      \item The trade is always right because 8 is the worst hand size.
+      \item The trade costs 3 cards for certain while holding costs about 2 on
+            average, so it is only worth it if the received card is useful now.
+      \item The trade is pointless because you still hold 8 cards afterwards.
+      \item The trade is always wrong because the bank never helps.
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (5/8)}
+  \small
+  \begin{quiz}{11}
+    \item In a four-player game, the robber is placed on a \tok{6} hex where
+          your rival has a city and a settlement. How many cards per round does
+          this block for him?
+    \item Ignoring knights, roughly how many cards in total will a single
+          settlement on an \tok{8} hex lose from one robber placement (until the
+          robber moves at the next 7)?
+    \item You rolled a 7. Hex X is a \tok{6} with only your rival's city on it.
+          Hex Y is an \tok{8} with your rival's settlement, your settlement and
+          orange's city. Hex Z is a \tok{4} with only your rival's settlement; it
+          is his only \ore, but he is not saving for anything that needs \ore.
+          Where should the robber go?
+    \begin{choices}
+      \item X \quad (b) Y \quad (c) Z \quad (d) the desert
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (6/8)}
+  \small
+  \begin{quiz}{14}
+    \item Why is the leader the default robber target in a four-player game?
+    \begin{choices}
+      \item Because the leader always holds the most cards.
+      \item Because the rules require it.
+      \item Because cards taken from players who trail you help the leader
+            relatively; slowing the leader is what keeps you in the game.
+      \item Because the leader cannot retaliate.
+    \end{choices}
+    \item When is moving the robber to the desert most reasonable?
+    \begin{choices}
+      \item Whenever your rival is leading, to avoid making him angry.
+      \item When every productive hex would hurt you or a weak ally about as
+            much as the leader, and you mainly want the robber off your own hex.
+      \item Never; it is against the rules to put the robber back on the desert.
+      \item Always on the first 7 of the game.
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (7/8)}
+  \small
+  \begin{quiz}{16}
+    \item Why is a \tok{6} or \tok{8} hex on which only you have buildings
+          dangerous?
+    \begin{choices}
+      \item It is not dangerous; high numbers are always good.
+      \item Players with high numbers must discard earlier.
+      \item It is the most attractive robber target for every opponent: many
+            pips, many of your units, none of theirs.
+      \item The robber cannot be moved off a red number.
+    \end{choices}
+    \item The robber sits on your best hex at the start of your turn and you
+          have a knight. What is the main advantage of playing it before rolling?
+    \begin{choices}
+      \item You get to roll twice.
+      \item Your hex is freed before the roll, so it can produce on this roll.
+      \item Knights can only be played before rolling.
+      \item You avoid having to discard if you roll a 7.
+    \end{choices}
+  \end{quiz}
+\end{frame}
+
+\begin{frame}{Quiz (8/8)}
+  \small
+  \begin{quiz}{18}
+    \item Explain why a single steal is often worth about as much as the block,
+          in terms of the ``card swing'' between you and your rival.
+    \item You are clearly in second place behind your rival, and the other two
+          players keep alternating the robber between you and him. Which
+          approach best helps you?
+    \begin{choices}
+      \item Rob the third players so they stop targeting you.
+      \item Always put the robber on the desert to show you are harmless.
+      \item Keep your visible points modest and consistently rob your rival,
+            while pointing out his lead when others move the robber.
+      \item Hold big hands so you can rebuild quickly after robberies.
+    \end{choices}
+    \item In a three-player game, what is the probability that a 7 is rolled
+          before you can spend cards that you hold at the end of your turn? And
+          how many cards per round does a robber on a 5-pip hex block for one
+          settlement in a three-player game?
+  \end{quiz}
+\end{frame}
+
+% =====================================================================
+\partslide{Solutions}{}
+
+\begin{frame}{Solutions (1/5)}
+  \begin{solutions}{1}
+    \item \answer{(c) $\frac{1}{6}$.} Six of the 36 combinations sum to 7.
+          $\frac{5}{36}$ is the chance of a 6 or of an 8; the 7 is more likely
+          than either.
+    \item \answer{(b) about 42\%.} $1-\left(\frac{5}{6}\right)^3 = 1 -
+          \frac{125}{216} \approx 0.42$. Adding $3 \times \frac{1}{6} = 50\%$
+          overcounts the cases with two or more sevens.
+    \item \answer{About 52\%: $1-\left(\frac{5}{6}\right)^4 \approx 0.52$.} Your
+          own roll counts too: the discard happens as soon as the 7 is rolled,
+          before you can trade or build. Three opponent rolls plus yours.
+    \item \answer{(a) 0.} Only players with more than 7 cards (8 or more)
+          discard. Seven is the largest completely safe hand.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (2/5)}
+  \begin{solutions}{5}
+    \item \answer{4, 4, 5 and 6.} Half, rounded down: $8/2=4$, $9/2=4.5 \to 4$,
+          $10/2=5$, $13/2=6.5 \to 6$.
+    \item \answer{(b) 8.} 8 loses 4 (50\%), 9 loses 4 of 9 (44\%), 11 loses 5 of
+          11 (45\%), 7 loses nothing. (10, 12, 14 also lose exactly half, but 8
+          is the one you reach with a single extra card.)
+    \item \answer{(b) build a road.} It drops you to exactly 7 and sheds the two
+          cards the city does not need. Passing is a 52\% gamble on 4 cards; the
+          4:1 trade throws away 3 cards; the development card spends the \ore.
+    \item \answer{You choose.} Discard what you can easily get again and what is
+          not part of your next big purchase; keep the scarce cards. Opponents
+          see your discards, so they reveal your plan.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (3/5)}
+  \begin{solutions}{9}
+    \item \answer{About 2.6 cards.} You would discard 5, and a 7 within four
+          rolls has about 52\% chance: $0.52 \times 5 \approx 2.6$.
+    \item \answer{(b).} The trade turns 4 cards into 1, a certain loss of 3;
+          holding 8 loses 4 cards about 52\% of the time, about 2.1 on average.
+          Only worth it if the new card lets you build now. (c) is wrong: after
+          the trade you hold 5.
+    \item \answer{About 1.67 cards per round.} The \tok{6} has 5 pips; city plus
+          settlement is $2+1=3$ units; $\frac{5 \times 3}{9} = \frac{15}{9}
+          \approx 1.67$.
+    \item \answer{About 0.83 cards.} On average 5 non-seven rolls before the next
+          7, each producing with probability $\frac{5}{30}$: $5 \times
+          \frac{5}{30} = \frac{5}{6}$. Knights would make it less.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (4/5)}
+  \begin{solutions}{13}
+    \item \answer{(a) X.} X blocks $\frac{5 \times 2}{9} \approx 1.11$ per round
+          for him and nothing for you. Y blocks only 0.56 for him and hurts you
+          too. Z is his only \ore, but at 3 pips (0.33) and with no \ore-hungry
+          plan the bottleneck argument is weak. The desert wastes the seven.
+    \item \answer{(c).} Only one player wins. Damage to someone behind you does
+          not stop the leader and even helps him relatively. (a) is often false,
+          (b) is no rule, (d) is false: everyone can retaliate.
+    \item \answer{(b).} The desert blocks nobody, so it only makes sense when
+          every real target hurts you or a harmless ally as much. It is legal,
+          so (c) is wrong; using it to avoid upsetting a leading rival (a) hands
+          him the game.
+    \item \answer{(c).} Many pips times your units, at no cost to the robber
+          mover: the bullseye of the board. Spread production or share your best
+          hex with your rival.
+  \end{solutions}
+\end{frame}
+
+\begin{frame}{Solutions (5/5)}
+  \begin{solutions}{17}
+    \item \answer{(b).} A knight may be played before the roll: freeing your hex
+          first lets it produce on this very roll, and you steal a card. (d) is
+          wrong: a knight does not protect you from a discard.
+    \item \answer{A steal is a two-card swing.} He loses a card and you gain one,
+          so the gap changes by 2 immediately. A typical block costs him
+          0.5--1.7 cards per round: comparable. So always pick a hex where you
+          can steal from your target.
+    \item \answer{(c).} Modest visible points make you a smaller target,
+          consistently hitting your rival makes you ``the one keeping him in
+          check'', and pointing out his lead steers the others. (a) makes
+          enemies, (b) helps the leader, (d) loses cards to sevens.
+    \item \answer{About 42\%, and about 0.42 cards per round.} Two opponent
+          rolls plus yours: $1-\left(\frac{5}{6}\right)^3 \approx 0.42$. A round
+          has 3 rolls: $\frac{3 \times 5}{36} = \frac{5}{12} \approx 0.42$.
+  \end{solutions}
+\end{frame}
+
+\end{document}
